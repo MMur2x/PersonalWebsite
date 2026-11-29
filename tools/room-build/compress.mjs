@@ -50,7 +50,9 @@ console.log("materials", JSON.stringify(fixMaterials(doc)));
 // 3. no normal maps (lighting is baked; they cost a texture fetch + memory per pixel)
 if (!SIZE.normal) for (const m of root.listMaterials()) m.setNormalTexture(null);
 await doc.transform(dedup(), prune({ keepLeaves: true, keepAttributes: true }), weld());
-await doc.transform(simplify({ simplifier: MeshoptSimplifier, ratio: MOBILE ? 0.5 : 0.75, error: MOBILE ? 0.0005 : 0.0002, lockBorder: true }));
+// simplify: SIMPLIFY="ratio,error" overrides (for A/B tests). Desktop 0.5: measured on Intel Iris Xe, ~4 ms a frame cheaper at the opening view
+const [SR, SE] = (process.env.SIMPLIFY || (MOBILE ? "0.5,0.0005" : "0.5,0.0005")).split(",").map(Number);
+await doc.transform(simplify({ simplifier: MeshoptSimplifier, ratio: SR, error: SE, lockBorder: true }));
 
 // 4. textures
 const rep = [];
@@ -103,7 +105,7 @@ if (LM_IN) {
     if (!fs.existsSync(dst)) fs.writeFileSync(dst, (await ktx(fs.readFileSync(path.join(LM_IN, e.file)), { srgb: false, normal: false, max: SIZE.lightmap })).out);
     e.file = path.basename(dst); e.size = Math.min(e.size, SIZE.lightmap); total += fs.statSync(dst).size;
   }
-  man.encoding = "linear KTX2 (not sRGB-flagged): irradiance = pow(texel, 2.2) * scale";
+  man.encoding = `linear KTX2 (not sRGB-flagged): irradiance = pow(texel, ${man.gamma || 2.2}) * scale`;
   fs.writeFileSync(path.join(LM_OUT, "manifest.json"), JSON.stringify(man, null, 1));
   console.log("LIGHTMAPS", PROFILE, (total / 1e6).toFixed(2), "MB");
 }

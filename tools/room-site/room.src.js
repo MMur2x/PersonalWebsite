@@ -9,7 +9,7 @@
 import {
   WebGLRenderer, Scene, PerspectiveCamera, Vector3, Vector4, Box3, Color, DataTexture, RGBAFormat,
   UnsignedByteType, LinearFilter, NoColorSpace, MeshBasicMaterial, FrontSide, OrthographicCamera, WebGLRenderTarget, HalfFloatType, PlaneGeometry, AgXToneMapping, SRGBColorSpace, ShaderChunk, Mesh, SphereGeometry,
-  ShaderMaterial, BackSide, Object3D, MathUtils
+  ShaderMaterial, BackSide, Object3D, MathUtils, CustomBlending, OneFactor, OneMinusSrcAlphaFactor
 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
@@ -79,7 +79,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
   /* hotspots: name: [x, y, z, stops where it is offered (the last one is its home), viewing distance].
      x, y, z are replaced by the spot_<name> markers in room.glb once it has loaded. */
   var SPOT = {
-    monitor: [1.5, 1.31, .45, [0, 1], 1.25], laptop: [2.45, 1.02, .56, [1], 1.05], paper: [.73, .82, .83, [1], .95], lamp: [.92, 1.3, .32, [1], 1.15],
+    monitor: [1.66, 1.225, .33, [0, 1], 1.45], laptop: [2.45, 1.02, .56, [1], 1.05], paper: [.73, .82, .83, [1], .95], lamp: [.92, 1.3, .32, [1], 1.15],
     calendar: [.71, 1.8, .02, [1], 1.35], qr: [2.58, 1.83, .02, [1], 1.35], books: [.3, .72, 2.62, [0, 2], 1.35], diploma: [.05, 1.61, 3.06, [2], 1.1], cap: [.17, 2.0, 2.41, [2], 1.15],
     frames: [.04, 2.05, 4.2, [0], 1.6], f0: [.04, 1.6, 3.72, [3], 1.15], f1: [.04, 1.6, 4.22, [3], 1.15], f2: [.04, 1.6, 4.72, [3], 1.15], f3: [.04, 2.28, 3.97, [3], 1.15], f4: [.04, 2.28, 4.47, [3], 1.15],
     portrait: [3.21, .69, .24, [4], 1.0], phone: [3.2, .52, .49, [4], .95], window: [4.55, 1.92, -.06, [0, 4], 2.0], bag: [3.95, .82, 2.22, [4], 1.2]
@@ -102,11 +102,12 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
   var OCC = [];   // the same boxes in 3D, used to hide dots that furniture is in front of
 
   /* ------------------------------------------------------------ baked light: four layers per area of the room.
-     Files store (irradiance / scale) ^ (1/2.2); manifest.json has each file's scale.
+     Files store (irradiance / scale) ^ (1/gamma); manifest.json has each file's scale and the gamma (2.2 before room v2, 3.0 since).
      light = fill(night * room + lamps * a + desklamp * b) + day * daylight * room   (lamps still add a little by day) */
   var LAYERS = ['night', 'practical', 'desklamp', 'day'];
   var black = new DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1, RGBAFormat, UnsignedByteType); black.channel = 1; black.needsUpdate = true;
   var uW = { value: new Vector4(0, 0, 0, 0) };          // room light (moon), lamps, desk lamp, daylight amount
+  var uLG = { value: 2.2 };                              // lightmap decode gamma, from manifest.json
   var uAmb = { value: new Color(0, 0, 0) };              // a little light for the few small things that have no baked light (cables, mug handle)
   var uVS = { value: new Vector4(0, 0, 0, 0) };          // plant vertex-light scales
   /* night fill: the bake leaves the corners away from the lamps very dark. Night light below 'ref' is raised along a
@@ -122,7 +123,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
      The two ways are two compiled versions of the shader (MR_LIVE), so the pre-mixed one carries none of the live work. */
   var LM_PARS = LIFT_FN + 'uniform sampler2D lmN; uniform sampler2D lmP; uniform sampler2D lmL; uniform sampler2D lmD; uniform vec4 uS; uniform vec4 uW; uniform float uDm;\n' +
     // explicit level 0 (the lightmaps have no mipmaps): reads inside the branches below can then really be skipped
-    'vec3 mrDec(sampler2D t, vec2 uv) { return pow(textureLod(t, uv, 0.).rgb, vec3(2.2)); }\n' +
+    'uniform float uLG; vec3 mrDec(sampler2D t, vec2 uv) { return pow(textureLod(t, uv, 0.).rgb, vec3(uLG)); }\n' +
     'vec3 mrLM(vec2 uv) { vec3 n; float dd = uW.w;\n' +
     '#ifdef MR_LIVE\n' +
     '  n = mrDec(lmN, uv) * (uS.x * uW.x);\n' +
@@ -144,11 +145,11 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
   var mixCam = new OrthographicCamera(-1, 1, 1, -1, 0, 1), mixScene = new Scene();
   var mixMat = new ShaderMaterial({
     depthTest: false, depthWrite: false,
-    uniforms: { t0: { value: black }, t1: { value: black }, t2: { value: black }, t3: { value: black }, uDm: { value: 0 }, uS: { value: new Vector4() }, uW: uW, uL: uL, uB: { value: +((q.match(/[?&]lmblur=([\d.]+)/) || [0, 1])[1]) } },
+    uniforms: { t0: { value: black }, t1: { value: black }, t2: { value: black }, t3: { value: black }, uDm: { value: 0 }, uS: { value: new Vector4() }, uW: uW, uL: uL, uLG: uLG, uB: { value: +((q.match(/[?&]lmblur=([\d.]+)/) || [0, 1])[1]) } },
     vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }',
     fragmentShader: LIFT_FN + 'uniform sampler2D t0; uniform sampler2D t1; uniform sampler2D t2; uniform sampler2D t3; uniform float uDm; uniform vec4 uS; uniform vec4 uW; varying vec2 vUv;\n' +
       // 4 bilinear taps 1 texel off-centre = a 4x4 box: smooths the 4x4 compression blocks that the night fill would otherwise show
-      'uniform float uB; vec3 e(sampler2D t, vec2 p) { return pow(texture2D(t, p).rgb, vec3(2.2)); }\n' +
+      'uniform float uB; uniform float uLG; vec3 e(sampler2D t, vec2 p) { return pow(texture2D(t, p).rgb, vec3(uLG)); }\n' +
       'vec3 d(sampler2D t) { vec2 o = uB / vec2(textureSize(t, 0));\n' +
       '  return .25 * (e(t, vUv + vec2(-o.x, -o.y)) + e(t, vUv + vec2(o.x, -o.y)) + e(t, vUv + vec2(-o.x, o.y)) + e(t, vUv + o)); }\n' +
       'void main() { vec3 n = d(t0) * uS.x * uW.x; if (uW.y > .001) n += d(t1) * uS.y * uW.y; if (uW.z > .001) n += d(t2) * uS.z * uW.z;\n' +
@@ -207,7 +208,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
   function patch(m, kind) {   // kind: 'lm' (lightmap on UV1), 'vtx' (plants: light per vertex), 'amb' (nothing baked)
     m.userData.kind = kind; m.userData.uHi = { value: 0 };
     m.onBeforeCompile = function (sh) {
-      var u = this.userData; sh.uniforms.uW = uW; sh.uniforms.uL = uL; sh.uniforms.uHi = u.uHi;
+      var u = this.userData; sh.uniforms.uW = uW; sh.uniforms.uL = uL; sh.uniforms.uLG = uLG; sh.uniforms.uHi = u.uHi;
       if (this.isMeshBasicMaterial) return patchBasic(sh, u);
       sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'uniform float uHi;\nvoid main() {').replace('#include <emissivemap_fragment>', HI);
       if (u.kind === 'lm') {
@@ -257,6 +258,29 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
   }));
   sky.renderOrder = 10; sky.frustumCulled = false; scene.add(sky);   // drawn after the room, so only the pixels seen through the window pay for it
 
+  /* the vignette (.shade) and the hero's reading scrim (.layer--hero::before), drawn as the last pass of the frame. As two
+     full-screen CSS layers over the canvas the compositor blended them on every frame: ~3 ms a frame on Intel Iris Xe.
+     Same gradients as in site.css (premultiplied, in display space, like CSS); the CSS copies stay for no-WebGL visitors. */
+  var shadeMat = new ShaderMaterial({
+    depthTest: false, depthWrite: false, transparent: true, blending: CustomBlending, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor,
+    uniforms: { uMob: { value: 0 }, uScrim: { value: 1 } },
+    vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }',
+    fragmentShader: 'uniform float uMob; uniform float uScrim; varying vec2 vUv;' +
+      ' vec4 pm(vec3 c, float a) { return vec4(c * a, a); } vec4 over(vec4 t, vec4 b) { return t + b * (1. - t.a); }' +
+      ' void main() { float x = vUv.x, y = 1. - vUv.y; vec3 N = vec3(4., 8., 18.) / 255.; vec4 c;' +
+      '  if (uMob < .5) {' +
+      '   c = pm(N, .5 * clamp(1. - y / .14, 0., 1.));' +
+      '   float d = length(vec2((x - .5) / 1.2, (y - .45) / .9)); c = over(pm(vec3(2., 4., 10.) / 255., .5 * clamp((d - .58) / .42, 0., 1.)), c);' +
+      '   float u = x / .55; if (u < 1.) c = over(pm(N, uScrim * (u < .6 ? mix(.62, .38, u / .6) : mix(.38, 0., (u - .6) / .4))), c);' +
+      '  } else {' +
+      '   c = pm(N, y < .14 ? .5 * (1. - y / .14) : y < .5 ? 0. : .6 * clamp((y - .5) / .3, 0., 1.));' +
+      '   float v = (y - .38) / .62; if (v > 0.) c = over(pm(N, uScrim * .7 * clamp(v / .3, 0., 1.)), c);' +
+      '  }' +
+      '  gl_FragColor = c; }'
+  });
+  var shadeQuad = new Mesh(new PlaneGeometry(2, 2), shadeMat); shadeQuad.frustumCulled = false; shadeQuad.renderOrder = 20; scene.add(shadeQuad);
+  root.classList.add('room-shade');
+
   /* the time outside: it starts at your own clock and a whole day passes every DAY_LEN seconds. Room.time(15.5) pins it, Room.time(null) lets it run again. */
   var DAY_LEN = 360, todStart = (function () { var d = new Date(); return d.getHours() + d.getMinutes() / 60; })(), todT0 = performance.now(), todFixed = null;
   function hourNow() { if (todFixed !== null) return todFixed; var h = todStart + (calm ? 0 : (performance.now() - todT0) / 1000 * 24 / DAY_LEN); return ((h % 24) + 24) % 24; }
@@ -284,6 +308,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
   }
   Promise.all([glbP, manifestP]).then(function (r) {
     var gltf = r[0], man = r[1].groups, vsc = (gltf.parser.json.extras || {}).vertexLightmapScale || {};
+    uLG.value = r[1].gamma || 2.2;
     model = gltf.scene; uVS.value.set(vsc.night || 0, vsc.practical || 0, vsc.desklamp || 0, vsc.day || 0);
     var cache = {}, solids = [], nightJobs = [], laterJobs = [];
     function makeGroup(e) {   // one area of the room: its four lightmap layers and (when pre-mixing) the texture they are mixed into
@@ -293,7 +318,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
         var job = function () { return loadLM(e[L].file).then(function (t) { G.u[i].value = t; G.stale = true; }); };
         if (i === 0) nightJobs.push(job()); else laterJobs.push(job);
       });
-      size = Math.min(size, 512);   // desktop: half the lightmap size; the smoothing leaves no finer detail than that
+      size = Math.min(size, MOBILE ? 512 : 1024);   // pre-mixed at the lightmaps' own size (room v2: was half size on desktop, which softened every shadow edge)
       if (COMBINE) { G.rt = new WebGLRenderTarget(size, size, { type: HalfFloatType, format: RGBAFormat, minFilter: LinearFilter, magFilter: LinearFilter, generateMipmaps: false, depthBuffer: false }); G.rt.texture.channel = 1; }
       return G;
     }
@@ -360,9 +385,9 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
   var later = false;
 
   /* ------------------------------------------------------------ state + frame */
-  var film = $('#film'), p = 0, pShown = 0, time = 0, last = 0, raf = null, visible = true, tier = 0, applied = 0, wantSharp = false, slow = 0, retier = false, idle = true, dirty = true;
+  var film = $('#film'), p = 0, pShown = 0, time = 0, last = 0, raf = null, visible = true, tier = 0, applied = 0, fast = 0, upNeed = 120, upAt = -1e9, wantSharp = false, slow = 0, retier = false, idle = true, dirty = true;
   var intro = calm ? 1 : 0, introT = 0, lampOn = true, on = [0, 0, 0, 0, 0], px = 0, py = 0, sx = 0, sy = 0;
-  var cur = null, tgt = null, focus = null, fAmt = 0, walk = 0, FOLLOW = 4.6;   // FOLLOW: how quickly the camera catches up (higher = snappier)
+  var cur = null, tgt = null, focus = null, fAmt = 0, walk = 0, FOLLOW = 6;   // FOLLOW: how quickly the camera catches up (higher = snappier)
   // free walking: WALK_SPEED in metres a second, TURN_SPEED in radians a second (keys), BODY is how close you can get to furniture
   var free = false, fpos = [0, 0, 0], yaw = 0, pitch = 0, keys = {}, joy = [0, 0], vel = [0, 0], par = 1, WALK_SPEED = 1.9, TURN_SPEED = 1.9, BODY = .28, EYE = 1.6;
   var eye = new Vector3(), look = new Vector3(), tmp = new Vector3();
@@ -396,10 +421,17 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
     if (v) { focus = null; aimFromCamera(); }
     if (!quiet) document.dispatchEvent(new CustomEvent('room:explore', { detail: { on: v } })); kick();
   }
+  /* resolution. While the view moves, a weak GPU draws at most 1 canvas pixel per CSS pixel (and fewer if it falls behind: the tiers).
+     The frame you stop on is drawn again sharp: at the screen's own resolution or a little above it (supersampled, the browser
+     scales it down), so it is never a soft upscale. One frame costs ~2.5x a moving one, and it is drawn only when nothing moves. */
+  var DPR = function () { return window.devicePixelRatio || 1; };
+  var SHARP = !/[?&]sharp=0/.test(q);
   function resize() {
-    var cap = LOWGPU ? (MOBILE ? 1.5 : 1) : MOBILE ? 1.5 : 2, dpr = Math.max(.6, Math.min(cap, window.devicePixelRatio || 1) * [1, .85, .72, .62][applied]);
-    renderer.setPixelRatio(dpr); renderer.setSize(window.innerWidth, window.innerHeight, false); dirty = true;
+    var cap = LOWGPU ? (MOBILE ? 1.5 : 1) : MOBILE ? 1.5 : 2, dpr = applied < 0 ? Math.min(2, DPR() * (LOWGPU && !MOBILE ? 1.5 : 1))
+      : Math.max(.6, Math.min(cap, DPR()) * [1, .85, .72, .62][applied]);
+    if (Math.abs(renderer.getPixelRatio() - dpr) > .001 || dirtySize) { renderer.setPixelRatio(dpr); renderer.setSize(window.innerWidth, window.innerHeight, false); dirtySize = false; }
   }
+  var dirtySize = true;
   function progress() { var max = film ? film.offsetHeight - window.innerHeight : 1; return clamp(window.pageYOffset / Math.max(1, max), 0, 1); }
   // the lights: moon (room light), monitor, desk lamp, floor lamp, LED strip -> layer weights, glows and exposure
   var flick = 1;
@@ -414,7 +446,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
     }
     for (i = 0; i < moons.length; i++) moons[i].visible = d < .98;
   }
-  setInterval(function () { if (!calm && todFixed === null && visible && ready && !document.body.classList.contains('dim')) { dirty = true; kick(); } }, 250);   // the sky keeps moving while you stand still
+  var skyTick = 0; setInterval(function () { if (!calm && todFixed === null && visible && ready && !document.body.classList.contains('dim') && (applied >= 0 || ++skyTick % 4 === 0)) { dirty = true; kick(); } }, 250);   // the sky keeps moving while you stand still (once a second when the still frame is the sharp one)
   var lastClock = -1;
   function tickClock() {
     if (!clockHands) return false;
@@ -429,10 +461,10 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
   function frame(now) {
     raf = null; var dt = idle ? .016 : Math.min(.12, (now - last) / 1000 || .016), i; last = now; idle = false;   // real elapsed time, so a slow machine keeps up with the scroll instead of playing in slow motion
     // dynamic resolution: a slow GPU draws fewer pixels only while the view moves; the frame you stop on is drawn sharp
-    var tt = wantSharp ? 0 : tier; if (retier || tt !== applied) { retier = false; applied = tt; resize(); }
+    var tt = wantSharp ? (SHARP ? -1 : 0) : tier; if (retier || tt !== applied) { retier = false; applied = tt; resize(); }
     if (!ready) { renderer.render(scene, camera); return; }
     if (!calm) time += dt;
-    p = progress(); pShown += (p - pShown) * (calm ? 1 : 1 - Math.pow(.0008, dt));
+    p = progress(); pShown += (p - pShown) * (calm ? 1 : 1 - Math.pow(.0003, dt));
     if (intro < 1) { introT += dt * (p > .015 ? 4 : 1); intro = Math.min(1, introT / 2.6); if (intro > .8) settle(); } else settle();
     // the lights come on one after another: moon, monitor, desk lamp, floor lamp, LED strip
     var want = [intro > .02 ? 1 : 0, intro > .3 ? 1 : 0, (intro > .5 && lampOn) ? 1 : 0, intro > .82 ? 1 : 0, intro > .66 ? 1 : 0], k = 1 - Math.pow(.004, dt);
@@ -468,6 +500,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
     var kx = aspect > 1.15 ? -.24 * fAmt : 0, ky = aspect < .9 ? .3 * (pShown > .12 || focus ? 1 : .5) * Math.max(par, fAmt) : 0;   // slide the picture on screen to leave room for the copy
     if (kx || ky) { camera.projectionMatrix.elements[8] -= kx; camera.projectionMatrix.elements[9] -= ky; camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert(); }
     camera.updateMatrixWorld();
+    shadeMat.uniforms.uMob.value = window.innerWidth <= 980 ? 1 : 0; shadeMat.uniforms.uScrim.value = par;
     if (hi !== hiShown) { if (hiShown && hiMats[hiShown]) hiMats[hiShown].forEach(function (m) { m.userData.uHi.value = 0; }); if (hi && hiMats[hi]) hiMats[hi].forEach(function (m) { m.userData.uHi.value = 1; }); hiShown = hi; }
 
     renderer.render(scene, camera);
@@ -503,15 +536,19 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
     }
     for (i = 0; i < spots.length; i++) { s = spots[i]; if (s.shown !== s.want) { s.shown = s.want; s.el.classList.toggle('is-on', !!s.want); s.el.tabIndex = s.want ? 0 : -1; } }
     // frame timing: struggling? draw fewer pixels. Room.bench() reads the same numbers.
-    frames.push(dt * 1000); if (frames.length > 240) frames.shift();
-    if (!calm && intro >= 1 && !bench) { slow = dt > .024 ? slow + 1 : Math.max(0, slow - 1); if (slow > 40 && tier < 3) { tier++; slow = 0; retier = true; dirty = true; } }
+    frames.push(dt * 1000); if (frames.length > (bench ? 4000 : 240)) frames.shift();
+    if (!calm && intro >= 1 && !bench && applied >= 0) {
+      slow = dt > .024 ? slow + 1 : Math.max(0, slow - 1); if (slow > 40 && tier < 3) { tier++; slow = 0; fast = 0; retier = true; dirty = true; if (now - upAt < 5000) upNeed *= 3; }
+      // 2 s of keeping up: try one step sharper. If that step falls behind again soon after, wait 3x longer before the next try (no pumping)
+      fast = dt < .0185 ? fast + 1 : 0; if (fast > upNeed && tier > 0) { tier--; fast = 0; upAt = now; retier = true; dirty = true; }
+    }
     var busy = bench || (walking && (Math.abs(vel[0]) + Math.abs(vel[1]) > .002 || mx || mz || keys.q || keys.e)) || Math.abs(par - (free ? 0 : 1)) > .003 || intro < 1 || Math.abs(p - pShown) > .0004 || moved > .0006 || Math.abs(fAmt - (focus ? 1 : 0)) > .002 || Math.abs(px - sx) + Math.abs(py - sy) > .002 || on.some(function (v, n) { return Math.abs(v - want[n]) > .004; });
     if (busy) wantSharp = false;
-    if (busy || dirty) { dirty = false; kick(); } else if (applied > 0) { wantSharp = true; kick(); } else idle = true;
+    if (busy) { dirty = false; kick(); } else if (applied >= 0 && (SHARP || applied > 0)) { wantSharp = true; dirty = false; kick(); } else if (dirty) { dirty = false; kick(); } else idle = true;
   }
   function kick() { if (!raf && visible) raf = requestAnimationFrame(frame); }
   window.addEventListener('scroll', function () { dirty = true; kick(); }, { passive: true });
-  window.addEventListener('resize', function () { resize(); if (raf) cancelAnimationFrame(raf); raf = null; frame(performance.now()); });
+  window.addEventListener('resize', function () { dirtySize = true; dirty = true; resize(); if (raf) cancelAnimationFrame(raf); raf = null; frame(performance.now()); });
   window.addEventListener('pageshow', function () { dirty = true; kick(); });
   window.addEventListener('pointermove', function (e) { if (calm || e.pointerType === 'touch') return; px = e.clientX / window.innerWidth - .5; py = e.clientY / window.innerHeight - .5; kick(); }, { passive: true });
   // keyboard: W A S D (or the arrow keys once you are walking) to move, Q and E to turn

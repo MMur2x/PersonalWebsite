@@ -10,7 +10,7 @@ DESKWALL = {'calendar', 'calendar_nail', 'qr', 'qr_tape', 'cork_board', 'note_sh
 WINDOW = {'window', 'curtain_rod', 'curtain_L', 'curtain_R', 'nightstand', 'portrait', 'phone', 'floating_shelf', 'shelf_succulent'}
 COLL = {'Desk_Corner': 'desk', 'Bed_Window': 'bed', 'Left_Wall': 'leftwall', 'Right_Wall': 'rightwall',
         'Front_Wall': 'frontwall', 'Center': 'center', 'Outdoor': 'outdoor'}
-VLIT = {'plant_corner', 'plant_left', 'shelf_succulent'}   # leafy: thousands of UV islands, lit through vertex colours instead
+VLIT = {'plant_left', 'shelf_succulent'}   # leafy: thousands of UV islands, lit through vertex colours instead
 NO_LM = {'fairy_bulbs', 'lamp_bulb', 'floor_lamp_bulb', 'led_strip', 'console_light', 'moon', 'ceiling_light', 'lava_glass'}
 
 def base(n): return n.split('.')[0]
@@ -212,7 +212,9 @@ def bake_group(g, objs, kind, size, samples, out_dir, log=print):
     for o in objs:   # bake through LM, materials still sample their own UVs explicitly or via the render UV
         rl = next((l for l in o.data.uv_layers if l.name not in ('LM', 'UVout')), None)
         if rl: rl.active_render = True
-    margin = 6 if size >= 1024 else 3
+    # dilation: fill the gaps between islands completely (16 px at 1024), so a filtered read near an edge never picks up
+    # a neighbour or the black background. It costs no texture space; the islands themselves are packed 6 px apart.
+    margin = 16 if size >= 1024 else 8
     t = time.time(); undo = []
     try:
         if kind == 'alb':

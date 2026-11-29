@@ -126,8 +126,9 @@
     bag: { kicker: 'Packed for campus · Spring 2025', title: 'Data Management Intern', org: 'University of Massachusetts Lowell', body: function () { return job('#exp-uml')() + '<p><b>Also on campus</b></p>' + card(5)(); }, keys: [K.work('#exp-uml')] }
   };
   var drawer = $('#drawer'), dKick = $('#drawerKicker'), dTitle = $('#drawerTitle'), dOrg = $('#drawerOrg'), dBody = $('#drawerBody'), dKeys = $('#drawerKeys'), lastSpot = null, hideT = null;
+  // what you have looked at lives in memory only: every visit (reload, new tab, coming back later) starts at 0
   var total = Object.keys(DETAIL).filter(function (k) { return !DETAIL[k].skip; }).length, found = {};
-  try { (JSON.parse(localStorage.getItem('mr-found') || '[]') || []).forEach(function (k) { if (DETAIL[k] && !DETAIL[k].skip) found[k] = 1; }); } catch (e) {}
+  try { localStorage.removeItem('mr-found'); } catch (e) {}   // older versions saved it; clear what they left behind
   var foundN = $('#foundN'), foundT = $('#foundT'), foundArc = $('#foundArc'), foundBtn = $('#foundBtn');
   function paintFound(bump) {
     var n = Object.keys(found).length; if (foundN) foundN.textContent = n; if (foundT) foundT.textContent = total;
@@ -137,6 +138,8 @@
     if (bump && foundBtn) { foundBtn.classList.remove('is-bump'); void foundBtn.offsetWidth; foundBtn.classList.add('is-bump'); }
   }
   paintFound();
+  // back/forward can restore this page from memory with the old progress still in it: start over then too
+  window.addEventListener('pageshow', function (e) { if (e.persisted) { found = {}; paintFound(); } });
   if (foundBtn) foundBtn.addEventListener('click', function () {
     var n = Object.keys(found).length;
     if (n >= total) { say('You found everything in the room'); return; }
@@ -164,7 +167,7 @@
     drawer.hidden = false; void drawer.offsetWidth; drawer.classList.add('is-open'); drawer.scrollTop = 0;
     $('#drawerClose').focus({ preventScroll: true });
     if (!d.skip && !found[key]) {
-      found[key] = 1; try { localStorage.setItem('mr-found', JSON.stringify(Object.keys(found))); } catch (e) {}
+      found[key] = 1;
       paintFound(true); if (Object.keys(found).length === total) say('That’s everything. You know the room now');
     }
   }
@@ -192,8 +195,9 @@
   var LOOK_MOUSE = .0042, LOOK_TOUCH = .0058;   // radians turned per pixel dragged
   function paintExplore(on) {
     exploring = on; root.classList.toggle('exploring', on); exploreY = window.pageYOffset;
+    if (on) root.classList.add('walked');   // the walk buttons stop calling for attention once you have tried it
     if (hud) hud.hidden = !on; if (stick) stick.hidden = !on;
-    $$('.dock__walk').forEach(function (b) { b.setAttribute('aria-pressed', on ? 'true' : 'false'); var t = $('span', b); if (t) t.textContent = on ? 'Walking' : 'Walk around'; });
+    $$('.dock__walk').forEach(function (b) { b.setAttribute('aria-pressed', on ? 'true' : 'false'); var t = $('span:not(.sheen)', b); if (t) t.textContent = on ? 'Walking' : 'Walk around'; });
     if (!on) closeDrawer(true);
   }
   function setExplore(on) {

@@ -24,6 +24,9 @@ def denoise(im, path):
     if not ng.interface.items_tree: ng.interface.new_socket('Image', in_out='OUTPUT', socket_type='NodeSocketColor')
     ni = ng.nodes.new('CompositorNodeImage'); ni.image = im
     dn = ng.nodes.new('CompositorNodeDenoise'); dn.inputs['HDR'].default_value = True
+    for k, v in (('quality', 'HIGH'), ('prefilter', 'ACCURATE')):
+        try: setattr(dn, k, v)
+        except Exception: pass
     go = ng.nodes.new('NodeGroupOutput')
     ng.links.new(ni.outputs['Image'], dn.inputs['Image']); ng.links.new(dn.outputs[0], go.inputs[0])
     scn.compositing_node_group = ng; scn.render.use_compositing = True
@@ -47,7 +50,9 @@ if ST == 'mat':
 else:
     scn.render.use_simplify = True; scn.cycles.texture_limit_render = '512'   # lighting does not need texture detail
     set_layer(ST)
-    size, spp = (512, 64) if ST == 'desklamp' else (LM_SIZE, 128)
+    # room v2: 3x the samples at night (128 left blotches the denoiser smeared, e.g. salmon patches on the wardrobe),
+    # 2x by day, where the light is stronger and cleaner
+    size, spp = {'desklamp': (512, 128), 'day': (LM_SIZE, 256)}.get(ST, (LM_SIZE, 384))
     if GRP == 'vertex':
         bake_vertex(VOBJS, ST, spp, log); bpy.ops.wm.save_mainfile()
     elif not done('%s_lm_%s.exr' % (GRP, ST)) or os.path.exists(os.path.join(OUT, '%s_lm_%s.raw' % (GRP, ST))):

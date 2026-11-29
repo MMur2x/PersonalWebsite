@@ -9,7 +9,7 @@ from mathutils import Vector, Matrix, Euler
 
 ART = os.path.join(os.path.dirname(bpy.data.filepath), 'art')
 LOG = []
-def log(*a): LOG.append(' '.join(str(x) for x in a)); print(*a)
+def log(*a): LOG.append(' '.join(str(x) for x in a))
 
 def kill(name):
     o = bpy.data.objects.get(name)
@@ -39,6 +39,7 @@ def cyl(bm, cx, cy, cz, r, h, mat_index, axis='Z', segs=20):
     for f in {f for v in res['verts'] for f in v.link_faces}: f.material_index = mat_index
 
 def new_obj(name, bm, mats, collection, loc=(0, 0, 0)):
+    bmesh.ops.dissolve_degenerate(bm, dist=1e-6, edges=bm.edges[:])   # bevel clamping can leave zero-area faces; they break UV packing
     me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free()
     for m in mats: me.materials.append(m)
     o = bpy.data.objects.new(name, me); o.location = loc; coll(collection).objects.link(o)
@@ -200,4 +201,22 @@ for c in bpy.data.objects['col_guitar'].users_collection: c.objects.link(col)
 col.location = (6.53, -1.27, .5); col.scale = (1, 1, 1)
 col.scale = (.32 / col.dimensions.x, .5 / col.dimensions.y, 1.0)
 log('guitar_amp placed at', tuple(round(v, 3) for v in amp.location))
+
+# ------------------------------------------------------------------ 4. lighting fixes in the model itself
+# The two dark bed pillows were inside-out (negative volume). The bake shot its rays from inside them (black), and the
+# site, which draws front faces only, showed their insides. Flip them so the normals point out.
+for n in ('pillow', 'pillow.001'):
+    o = bpy.data.objects.get(n)
+    if not o: continue
+    bm = bmesh.new(); bm.from_mesh(o.data)
+    if bm.calc_volume(signed=True) < 0:
+        bmesh.ops.reverse_faces(bm, faces=bm.faces[:]); bm.to_mesh(o.data); log('flipped normals', n)
+    bm.free(); o.data.update()
+# The floor lamp stood 20 cm from the wardrobe's side panel with a 9 cm point light: a harsh hot spot. Move it 20 cm
+# clear of the wardrobe (the hamper is still 7 cm away) and give the bulb the size of the shade, so the falloff is soft.
+if not bpy.data.objects['L_floor_lamp'].get('v2_moved'):
+    for n in ('floor_lamp', 'floor_lamp_bulb', 'L_floor_lamp', 'col_floor_lamp'):
+        o = bpy.data.objects.get(n)
+        if o: o.location.y += 0.20
+    L = bpy.data.objects['L_floor_lamp']; L.data.shadow_soft_size = 0.15; L['v2_moved'] = 1; log('floor lamp moved 20 cm, bulb radius 0.15 m')
 print('\n'.join(LOG))

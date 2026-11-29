@@ -22,4 +22,6 @@ Third-party assets used in the 3D room (`assets/models/room.glb`). Everything el
 
 ## Fonts
 
-Bricolage Grotesque and Hanken Grotesk (SIL Open Font License), self-hosted in `assets/fonts/`, also used to letter the in-room artwork.
+Inter by Rasmus Andersson and the Inter Project Authors (SIL Open Font License 1.1, https://github.com/rsms/inter), self-hosted in `assets/fonts/` for the whole interface; licence in `assets/fonts/Inter-OFL.txt`.
+
+Bricolage Grotesque and Hanken Grotesk (SIL Open Font License) letter the in-room artwork (monitor screens, posters, notes). They are baked into those images; the site itself no longer loads them.
