@@ -12,14 +12,21 @@ Source files live in `art-source/` (git-ignored). These scripts turn `art-source
 
 ## What is in `assets/models/`
 
-- `room.glb`: desktop. 2K colour atlases, 390k triangles.
-- `room-mobile.glb`: phones. 1K atlases, 282k triangles.
+- `room.glb`: desktop. 2K colour atlases, 216k triangles.
+- `room-mobile.glb`: phones. 1K atlases, 180k triangles.
+- Both are simplified with meshopt at ratio 0.5, error 0.0005 (`SIMPLIFY="ratio,error"` overrides it for A/B tests). Tested on the Intel Iris Xe: no visible loss in close-ups.
 - Both have:
-  - 131 draw calls, no live lights, no normal maps;
+  - about 106 draw calls, no live lights, no normal maps;
   - KTX2 textures (`KHR_texture_basisu`) and meshopt geometry (`EXT_meshopt_compression`).
 - `lightmaps/desktop/`: 1024 px. `lightmaps/mobile/`: 512 px.
   - 13 areas × 4 lighting layers: `night`, `practical` (floor lamp + LED + fairy lights), `desklamp`, `day`.
   - Outdoor has no practical or desklamp layer.
+
+## Export notes (room v2)
+
+- Every baked object gets `lm_group` from its collection at export, so objects kept separate (hotspots such as `monitor`) never lose their lightmap.
+- **Thin and tiny lightmap islands borrow light.** Islands under 8 texels long, or under 40 long and 2.5 wide (drawer handles, trims), bake badly: the baker shoots rays from texel centres that fall outside such faces, and they leak light (a drawer handle under the desk top saw the desk lamp directly and rendered white). The exporter points those faces at the nearest big face (16+ texels) that doesn't face away, for example the drawer front a handle is mounted on. Books are left alone: their spines are thin by nature and the gaps between them are real shading. The export log prints `BORROWED` counts per area.
+- `?pm=512` on the site compares the pre-mix size (desktop default 1024, phones 512).
 
 ## Rules for the site code (Step 6)
 
@@ -30,9 +37,10 @@ Source files live in `art-source/` (git-ignored). These scripts turn `art-source
    - Read `userData.lm_group`. For multi-material objects it sits on the **parent** Group, so walk up the parents.
    - Look up the group in `lightmaps/<profile>/manifest.json` → `groups[group][layer] = {file, scale}`.
 3. **Lightmap decode.**
-   - The files are linear-flagged KTX2 storing `(irradiance/scale)^(1/2.2)`.
+   - The files are linear-flagged KTX2 storing `(irradiance/scale)^(1/gamma)`; `manifest.json` has `gamma` (3.0 since room v2; 2.2 if missing) and each file's `scale` (99.5th percentile).
+   - Gamma 3 spends more of the 256 levels, and less ETC1S error, on the shadows; the brightest 0.5% (bulbs, shades) clip.
    - Simplest: set `texture.colorSpace = SRGBColorSpace`, `texture.channel = 1`, `texture.flipY = false`, and `lightMapIntensity = scale * Math.PI`.
-   - Exact: decode `pow(texel, 2.2) * scale` in the shader.
+   - Exact: decode `pow(texel, gamma) * scale` in the shader.
 4. **Mixing layers.** Final irradiance = `night + practical·a + desklamp·b`, with `day` used on its own. Do it in one `onBeforeCompile` shader that samples the layers on UV1.
 5. **Plants** (`plant_corner`, `plant_left`, `shelf_succulent`) have no UV lightmap.
    - Their lighting is in vertex attributes `_lm_night/_lm_practical/_lm_desklamp/_lm_day`: normalized uint8, gamma 2.2.
@@ -58,7 +66,7 @@ What it does to run smoothly. Each item was measured on Intel Iris Xe:
   - It is re-mixed only after the lamps stop changing (0.3 s), two areas per frame. While lamps fade, those areas mix the layers per pixel instead (a second compiled shader, `MR_LIVE`).
   - Full day or full night is mixed in too. At dawn and dusk the difference is read straight from the daylight layer, so a moving sky never re-mixes.
   - Before Step 7 every light change re-mixed all 13 areas at once (about 40 ms on Iris Xe), which dropped dawn and dusk to 16 fps.
-- **Night fill.** The bake leaves corners away from the lamps very dark. Night light below a reference level is raised along a curve (`?lift=strength,ref,gamma`, default `1,.9,.45`; `?lift=0,1,1` turns it off).
+- **Night fill.** The bake leaves corners away from the lamps very dark. Night light below a reference level is raised along a curve (`?lift=strength,ref,gamma`, default `1,.9,.6`; `?lift=0,1,1` turns it off).
   - The mix pass also smooths each layer with a 4×4 box (`?lmblur=0` turns it off). Without it the fill shows the 4×4 blocks of the ETC1S compression.
 - **Draw order.** The outdoor scenery and moon draw last, and the walls and floor after the furniture. The outdoor's 170 m bounds made three.js draw it first, which cost 3 ms a frame.
 - **Front faces only** for opaque materials.

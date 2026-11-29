@@ -65,6 +65,8 @@ def simplify_keep(m):
     emis = p.inputs['Emission Strength'].default_value if p else 0
     rough = p.inputs['Roughness'].default_value if (p and not p.inputs['Roughness'].is_linked) else .6
     screen = m.name.startswith('screen_') or m.name == 'phone_screen'
+    ec = p.inputs.get('Emission Color') if p else None   # read before clear(): p is freed with the nodes. Black colour + strength is not a glow
+    glows = bool(ec) and emis > 0 and (ec.is_linked or max(ec.default_value[:3]) > 0.001)
     nt.nodes.clear()
     out = nt.nodes.new('ShaderNodeOutputMaterial'); q = nt.nodes.new('ShaderNodeBsdfPrincipled'); nt.links.new(q.outputs[0], out.inputs['Surface'])
     uv = nt.nodes.new('ShaderNodeUVMap'); uv.uv_map = 'UV0'
@@ -81,8 +83,6 @@ def simplify_keep(m):
         nt.links.new(tex(imgs['alpha'], 'Non-Color').outputs['Color'], q.inputs['Alpha'])
         try: m.surface_render_method = 'DITHERED'
         except Exception: pass
-    ec = p.inputs['Emission Color'] if p else None   # strength > 0 with a black colour is not a glow
-    glows = bool(ec) and emis > 0 and (ec.is_linked or max(ec.default_value[:3]) > 0.001)
     if c and (screen or glows):
         nt.links.new(c.outputs['Color'], q.inputs['Emission Color']); q.inputs['Emission Strength'].default_value = max(emis, 1.0)
     m['_simplified'] = 1
@@ -104,6 +104,8 @@ def set_uvs(o):
     if me.uv_layers: me.uv_layers[0].active_render = True
 
 G = lm_objects()
+for g, objs in G.items():   # every baked object carries its group (objects kept separate, e.g. hotspots, need it at runtime)
+    for o in objs: o['lm_group'] = g
 # 1. materials
 for g, objs in G.items():
     for o in objs:
@@ -117,6 +119,60 @@ for o in bpy.context.scene.objects:   # objects outside the lightmap groups (gla
     if o.type == 'MESH':
         for s in o.material_slots:
             if s.material and is_keep(s.material): simplify_keep(s.material)
+# 1b. tiny or thin lightmap islands (under 8 texels long, or short and under 2.5 wide: drawer handles, thin trims) bake badly: the baker shoots rays from texel centres that fall
+#     outside such faces, which leaks light (a drawer handle under the desk top saw the desk lamp directly). Point them at the nearest
+#     big face (16+ texels) that doesn't face away (for a handle: the drawer front it is mounted on), so they share its light.
+import mathutils, bmesh
+def lm_islands(o):
+    """per face: (length, mean width) in texels of the LM UV island it belongs to (faces joined by edges whose UVs match)"""
+    bm = bmesh.new(); bm.from_mesh(o.data); uvl = bm.loops.layers.uv.get('LM'); bm.faces.ensure_lookup_table()
+    par = list(range(len(bm.faces)))
+    def find(a):
+        while par[a] != a: par[a] = par[par[a]]; a = par[a]
+        return a
+    for e in bm.edges:
+        lf = e.link_loops
+        if len(lf) != 2: continue
+        a, b = lf
+        # a and b run opposite ways along the edge: a.vert == b.next.vert and a.next.vert == b.vert
+        if (a[uvl].uv - b.link_loop_next[uvl].uv).length < 1e-5 and (a.link_loop_next[uvl].uv - b[uvl].uv).length < 1e-5:
+            ra, rb = find(a.face.index), find(b.face.index)
+            if ra != rb: par[ra] = rb
+    box, area = {}, {}
+    for f in bm.faces:
+        r = find(f.index); bx = box.setdefault(r, [9, 9, -9, -9]); uvs = [l[uvl].uv for l in f.loops]
+        for u in uvs: bx[0] = min(bx[0], u.x); bx[1] = min(bx[1], u.y); bx[2] = max(bx[2], u.x); bx[3] = max(bx[3], u.y)
+        a = 0.0
+        for i in range(1, len(uvs) - 1):
+            d1, d2 = uvs[i] - uvs[0], uvs[i + 1] - uvs[0]; a += abs(d1.x * d2.y - d1.y * d2.x) / 2
+        area[r] = area.get(r, 0.0) + a * LM_SIZE * LM_SIZE
+    out = []
+    for f in bm.faces:
+        r = find(f.index); bx = box[r]; ext = max(bx[2] - bx[0], bx[3] - bx[1]) * LM_SIZE
+        out.append((ext, area[r] / max(ext, 1e-6)))   # (length, mean width) in texels
+    bm.free(); return out
+def borrow_light(objs, min_px=8.0, min_w=2.5):
+    big, small = [], []
+    for o in objs:
+        uv = o.data.uv_layers.get('LM')
+        if not uv: continue
+        mw = o.matrix_world; nm = mw.to_3x3().inverted().transposed(); ext = lm_islands(o)
+        for p in o.data.polygons:
+            pts = [uv.data[li].uv for li in p.loop_indices]
+            rec = (mw @ p.center, (nm @ p.normal).normalized(), sum((q for q in pts), mathutils.Vector((0, 0))) / len(pts))
+            L, W = ext[p.index]
+            if L >= 16.0 and W >= 6.0: big.append(rec)
+            elif L < min_px or (W < min_w and L < 40): small.append((o, p.index, rec))
+    if not big or not small: return 0
+    kd = mathutils.kdtree.KDTree(len(big))
+    for i, r in enumerate(big): kd.insert(r[0], i)
+    kd.balance()
+    for o, fi, (c, n, u) in small:
+        hits = kd.find_n(c, 12); pick = next((h for h in hits if big[h[1]][1].dot(n) > -.3), hits[0])   # nearest surface it sits on, unless that faces away
+        uv = o.data.uv_layers['LM']
+        for li in o.data.polygons[fi].loop_indices: uv.data[li].uv = big[pick[1]][2]
+    return len(small)
+print('BORROWED', {g: borrow_light(objs) for g, objs in G.items() if g not in ('books', 'libbooks')}, flush=True)   # book spines are thin by nature; their gaps are real shading
 # 2. UV order
 for o in bpy.context.scene.objects:
     if o.type == 'MESH' and not o.name.startswith('col_'): set_uvs(o)

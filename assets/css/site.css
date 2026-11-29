@@ -831,3 +831,7 @@ h1 em, h2 em { font-family: inherit; font-style: normal; font-weight: inherit; l
   .ill *, .spark__tile { animation: none !important; }
   .ill__pkt, .ill__dot, .ill__scan { opacity: 0; }
 }
+
+/* phones: Inter runs a little wider than the old face; keep both hero buttons on one row (down to 360 px) so the copy block
+   stays short and the desk stays in view above it */
+@media (max-width: 420px) { .hero__cta { gap: 10px; } .hero__cta .key { padding: 0 15px; font-size: .92rem; } }

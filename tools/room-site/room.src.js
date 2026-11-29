@@ -48,7 +48,9 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
   var coarse = window.matchMedia('(pointer: coarse)').matches, small = Math.min(screen.width, screen.height) < 820;
   var MOBILE = /[?&]room=mobile/.test(q) || (!/[?&]room=desktop/.test(q) && ((coarse && small) || (navigator.deviceMemory || 8) <= 4 || renderer.capabilities.maxTextureSize < 4096));
   var PROFILE = MOBILE ? 'mobile' : 'desktop', BASE = 'assets/models/';
-  var GLB = BASE + (MOBILE ? 'room-mobile.glb' : 'room.glb'), LMDIR = BASE + 'lightmaps/' + PROFILE + '/';
+  var PREMIX = +((/[?&]pm=(\d+)/.exec(q) || [])[1]) || (MOBILE ? 512 : 1024);   // lightmap pre-mix size (?pm= to compare)
+  var MV = '?v=2';   // model version: bump whenever room*.glb or the lightmaps are rebuilt, so caches never mix old and new
+  var GLB = BASE + (MOBILE ? 'room-mobile.glb' : 'room.glb') + MV, LMDIR = BASE + 'lightmaps/' + PROFILE + '/';
   var scene = new Scene(), camera = new PerspectiveCamera(52, 1, .05, 1500);
 
   /* ------------------------------------------------------------ the room. 6.7 m wide (x), 5.8 m deep (z), 2.9 m tall. Back wall z=0, left wall x=0. */
@@ -112,7 +114,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
   var uVS = { value: new Vector4(0, 0, 0, 0) };          // plant vertex-light scales
   /* night fill: the bake leaves the corners away from the lamps very dark. Night light below 'ref' is raised along a
      curve (strength, ref, gamma); brighter light is untouched. ?lift=0,1,1 turns it off. */
-  var LIFT = (q.match(/[?&]lift=([\d.]+),([\d.]+),([\d.]+)/) || [0, 1, .9, .45]).slice(1).map(Number);
+  var LIFT = (q.match(/[?&]lift=([\d.]+),([\d.]+),([\d.]+)/) || [0, 1, .9, .6]).slice(1).map(Number);   // room v2: gentler curve (.45 -> .6); the new bake's corners are brighter and .45 looked milky
   var uL = { value: new Vector3(LIFT[0], Math.max(.001, LIFT[1]), LIFT[2]) };
   var LIFT_FN = 'uniform vec3 uL;\nvec3 mrLift(vec3 L) { if (uL.x < .001) return L; float y = max(dot(L, vec3(.2126, .7152, .0722)), 1e-5);\n' +
     '  return L * mix(1., clamp(pow(y / uL.y, uL.z - 1.), 1., 4.), uL.x); }\n';
@@ -299,11 +301,11 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
   var gltfLoader = new GLTFLoader().setKTX2Loader(ktx2).setMeshoptDecoder(MeshoptDecoder);
   var loaderText = $('#loader .mono'), loaderBase = loaderText ? loaderText.textContent : '';
   function progressText(f) { if (loaderText) loaderText.textContent = loaderBase + (f > 0 && f < 1 ? '  ' + Math.round(f * 100) + '%' : ''); }
-  var manifestP = fetch(LMDIR + 'manifest.json').then(function (r) { if (!r.ok) throw new Error('manifest ' + r.status); return r.json(); });
+  var manifestP = fetch(LMDIR + 'manifest.json' + MV).then(function (r) { if (!r.ok) throw new Error('manifest ' + r.status); return r.json(); });
   var glbP = new Promise(function (res, rej) { gltfLoader.load(GLB, res, function (e) { if (e.total) progressText(e.loaded / e.total * .9); }, rej); });
   var lmTex = {};   // file -> Promise<texture>
   function loadLM(file) {
-    if (!lmTex[file]) lmTex[file] = ktx2.loadAsync(LMDIR + file).then(function (t) { t.channel = 1; t.flipY = false; t.colorSpace = NoColorSpace; t.minFilter = LinearFilter; t.generateMipmaps = false; return t; });
+    if (!lmTex[file]) lmTex[file] = ktx2.loadAsync(LMDIR + file + MV).then(function (t) { t.channel = 1; t.flipY = false; t.colorSpace = NoColorSpace; t.minFilter = LinearFilter; t.generateMipmaps = false; return t; });
     return lmTex[file];
   }
   Promise.all([glbP, manifestP]).then(function (r) {
@@ -318,7 +320,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
         var job = function () { return loadLM(e[L].file).then(function (t) { G.u[i].value = t; G.stale = true; }); };
         if (i === 0) nightJobs.push(job()); else laterJobs.push(job);
       });
-      size = Math.min(size, MOBILE ? 512 : 1024);   // pre-mixed at the lightmaps' own size (room v2: was half size on desktop, which softened every shadow edge)
+      size = Math.min(size, PREMIX);   // pre-mixed at the lightmaps' own size (room v2: was half size on desktop, which softened every shadow edge)
       if (COMBINE) { G.rt = new WebGLRenderTarget(size, size, { type: HalfFloatType, format: RGBAFormat, minFilter: LinearFilter, magFilter: LinearFilter, generateMipmaps: false, depthBuffer: false }); G.rt.texture.channel = 1; }
       return G;
     }
@@ -385,7 +387,8 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
   var later = false;
 
   /* ------------------------------------------------------------ state + frame */
-  var film = $('#film'), p = 0, pShown = 0, time = 0, last = 0, raf = null, visible = true, tier = 0, applied = 0, fast = 0, upNeed = 120, upAt = -1e9, wantSharp = false, slow = 0, retier = false, idle = true, dirty = true;
+  var film = $('#film'), p = 0, pShown = 0, time = 0, last = 0, raf = null, visible = true, tier = 0, applied = 0, fast = 0, upNeed = 120, upAt = -1e9, wantSharp = false, slow = 0, ema = .0167, turned = 0, lastLook = [0, 0, 0],   // turned: how far the look point moved this frame (turning counts as moving)
+      retier = false, idle = true, dirty = true;
   var intro = calm ? 1 : 0, introT = 0, lampOn = true, on = [0, 0, 0, 0, 0], px = 0, py = 0, sx = 0, sy = 0;
   var cur = null, tgt = null, focus = null, fAmt = 0, walk = 0, FOLLOW = 6;   // FOLLOW: how quickly the camera catches up (higher = snappier)
   // free walking: WALK_SPEED in metres a second, TURN_SPEED in radians a second (keys), BODY is how close you can get to furniture
@@ -495,6 +498,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
     // looking around: the view turns a little towards the pointer
     var lx = tgt[0] - eye.x, ly = tgt[1] - eye.y, lz = tgt[2] - eye.z, ll = Math.hypot(lx, ly, lz), rx = -lz, rz = lx, rl = Math.hypot(rx, rz) || 1, lk = (1 - fAmt * .6) * par;
     look.set(tgt[0] + rx / rl * sx * ll * .62 * lk, tgt[1] - sy * ll * .34 * lk, tgt[2] + rz / rl * sx * ll * .62 * lk);
+    turned = Math.abs(look.x - lastLook[0]) + Math.abs(look.y - lastLook[1]) + Math.abs(look.z - lastLook[2]); lastLook[0] = look.x; lastLook[1] = look.y; lastLook[2] = look.z;
     camera.position.copy(eye); camera.lookAt(look);
     camera.fov = aspect < .9 ? 74 : aspect < 1.3 ? 62 : 52; camera.aspect = aspect; camera.updateProjectionMatrix();
     var kx = aspect > 1.15 ? -.24 * fAmt : 0, ky = aspect < .9 ? .3 * (pShown > .12 || focus ? 1 : .5) * Math.max(par, fAmt) : 0;   // slide the picture on screen to leave room for the copy
@@ -538,11 +542,13 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
     // frame timing: struggling? draw fewer pixels. Room.bench() reads the same numbers.
     frames.push(dt * 1000); if (frames.length > (bench ? 4000 : 240)) frames.shift();
     if (!calm && intro >= 1 && !bench && applied >= 0) {
-      slow = dt > .024 ? slow + 1 : Math.max(0, slow - 1); if (slow > 40 && tier < 3) { tier++; slow = 0; fast = 0; retier = true; dirty = true; if (now - upAt < 5000) upNeed *= 3; }
+      // averaged, because with vsync a device managing 50 fps alternates 16.7 and 33 ms frames: counting only long frames never trips
+      ema += (Math.min(dt, .05) - ema) * .08;
+      slow = ema > .0178 ? slow + 1 : Math.max(0, slow - 1); if (slow > 45 && tier < 3) { tier++; slow = 0; fast = 0; ema = .0167; retier = true; dirty = true; if (now - upAt < 5000) upNeed *= 3; }
       // 2 s of keeping up: try one step sharper. If that step falls behind again soon after, wait 3x longer before the next try (no pumping)
-      fast = dt < .0185 ? fast + 1 : 0; if (fast > upNeed && tier > 0) { tier--; fast = 0; upAt = now; retier = true; dirty = true; }
+      fast = dt < .0185 ? fast + 1 : 0; if (fast > upNeed && tier > 0) { tier--; fast = 0; ema = .0167; upAt = now; retier = true; dirty = true; }
     }
-    var busy = bench || (walking && (Math.abs(vel[0]) + Math.abs(vel[1]) > .002 || mx || mz || keys.q || keys.e)) || Math.abs(par - (free ? 0 : 1)) > .003 || intro < 1 || Math.abs(p - pShown) > .0004 || moved > .0006 || Math.abs(fAmt - (focus ? 1 : 0)) > .002 || Math.abs(px - sx) + Math.abs(py - sy) > .002 || on.some(function (v, n) { return Math.abs(v - want[n]) > .004; });
+    var busy = bench || (walking && (Math.abs(vel[0]) + Math.abs(vel[1]) > .002 || mx || mz || keys.q || keys.e)) || Math.abs(par - (free ? 0 : 1)) > .003 || intro < 1 || Math.abs(p - pShown) > .0004 || moved > .0006 || turned > .0015 || Math.abs(fAmt - (focus ? 1 : 0)) > .002 || Math.abs(px - sx) + Math.abs(py - sy) > .002 || on.some(function (v, n) { return Math.abs(v - want[n]) > .004; });
     if (busy) wantSharp = false;
     if (busy) { dirty = false; kick(); } else if (applied >= 0 && (SHARP || applied > 0)) { wantSharp = true; dirty = false; kick(); } else if (dirty) { dirty = false; kick(); } else idle = true;
   }
