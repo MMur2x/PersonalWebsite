@@ -10,11 +10,10 @@ Third-party assets used in the 3D room (`assets/models/room.glb`). Everything el
 | Beige Wall 001 | painted plaster on walls and ceiling (recoloured teal / off-white) | Dimitrios Savva, Rico Cilliers | CC0 | https://polyhaven.com/a/beige_wall_001 |
 | Oak Veneer 01 | desk top and drawers | Jenelle van Heerden | CC0 | https://polyhaven.com/a/oak_veneer_01 |
 | Rough Linen | desk chair upholstery, duvet, sheets, pillows, headboard, backpack (recoloured) | Rico Cilliers, colormass | CC0 | https://polyhaven.com/a/rough_linen |
-| Cotton Jersey | hoodie (recoloured heather grey), knit throw, accent pillow | Rico Cilliers, colormass | CC0 | https://polyhaven.com/a/cotton_jersey |
+| Cotton Jersey | knit throw, accent pillow | Rico Cilliers, colormass | CC0 | https://polyhaven.com/a/cotton_jersey |
 | Weathered Plank Siding | siding on the houses outside the window (recoloured) | Dimitrios Savva | CC0 | https://polyhaven.com/a/weathered_plank_siding |
 | Roof Slates 02 | roofs outside the window | Rob Tuytel | CC0 | https://polyhaven.com/a/roof_slates_02 |
 | Asphalt 02 | street outside the window | Rob Tuytel | CC0 | https://polyhaven.com/a/asphalt_02 |
-| Potted Plant 01 | tall corner plant by the record player (simplified, scaled up) | Rico Cilliers | CC0 | https://polyhaven.com/a/potted_plant_01 |
 | Potted Plant 02 | plant by the left-wall bookshelf (simplified) | Rico Cilliers | CC0 | https://polyhaven.com/a/potted_plant_02 |
 | Potted Plant 04 | succulent on the floating shelf | James Ray Cock | CC0 | https://polyhaven.com/a/potted_plant_04 |
 | Decorative Book Set 01 | books on both bookcases (rearranged, simplified, baked into one texture per bookcase) | James Ray Cock | CC0 | https://polyhaven.com/a/decorative_book_set_01 |
