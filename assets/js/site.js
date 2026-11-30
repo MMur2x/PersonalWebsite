@@ -1,5 +1,5 @@
 /* Mayne Murray — interactions. Vanilla JS, no dependencies.
-   The room's overlays, hotspots and drawer, 3D tilt, flip cards, the turning project stage,
+   The room's overlays, hotspots and drawer, 3D tilt, the turning project stage,
    the skill cloud, the leadership deck, the résumé sheet and small conveniences. */
 (function () {
   'use strict';
@@ -21,12 +21,6 @@
   if (calm || !window.Room) reveal();
   // never leave the page hidden if something stalls; while the room is still downloading, wait a little longer (at most ~27 s)
   var waits = 0; (function safety() { setTimeout(function () { if (root.classList.contains('room-loading') && ++waits < 6) return safety(); reveal(); }, 4500); })();
-  var replay = $('#replay');
-  if (replay) replay.addEventListener('click', function () {
-    if (!window.Room) return;
-    root.classList.remove('is-revealed'); void root.offsetWidth; window.scrollTo(0, 0); window.Room.replay();
-    if (calm) reveal();
-  });
 
   /* ------------------------------------------------------------ ONE TIMELINE: p is scroll progress through #film.
      Every .fx fades in at data-in and out at data-out; FADE is how long (in p) each fade takes. */
@@ -37,16 +31,20 @@
   function clamp01(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
   function filmMax() { return Math.max(1, film.offsetHeight - window.innerHeight); }
   // glide: a short, even scroll to a point (the browser's own smooth scroll is slow over long distances). Any wheel, touch or key stops it.
+  // Room v4: one stop takes ~450 ms and the longest jump 600 ms (was up to 900), on a smooth ease-in-out (no overshoot). Its timing
+  // comes from the clock, not from counting frames, so a slow frame never stretches the move; room.js follows it closely.
   var glideRaf = null;
   function stopGlide() { if (glideRaf) { cancelAnimationFrame(glideRaf); glideRaf = null; root.style.scrollBehavior = ''; } }
-  function glide(top) {
-    stopGlide(); var from = window.pageYOffset, dist = top - from;
+  function ease(t) { return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
+  function easeOut(t) { return 1 - Math.pow(1 - t, 3); }
+  function glide(top, moving) {   // moving: the page is already on its way (a swipe), so carry on and slow down instead of starting from rest
+    stopGlide(); var from = window.pageYOffset, dist = top - from, fn = moving ? easeOut : ease;
     root.style.scrollBehavior = 'auto';   // let each step land exactly where it is put
     if (calm || Math.abs(dist) < 2) { window.scrollTo(0, top); root.style.scrollBehavior = ''; return; }
-    var ms = Math.min(900, 420 + Math.abs(dist) / window.innerHeight * 120), t0 = performance.now();
+    var ms = moving ? 420 : Math.min(600, 400 + Math.abs(dist) / window.innerHeight * 30), t0 = performance.now();
     (function step(now) {
-      var t = Math.min(1, (now - t0) / ms), e = t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-      window.scrollTo(0, from + dist * e);
+      var t = Math.min(1, (now - t0) / ms);
+      window.scrollTo(0, from + dist * fn(t));
       glideRaf = t < 1 ? requestAnimationFrame(step) : null; if (!glideRaf) root.style.scrollBehavior = '';
     })(t0);
   }
@@ -55,6 +53,7 @@
   function onScroll() {
     ticking = false; if (!film || !film.offsetHeight) return;
     var y = window.pageYOffset, p = clamp01(y / filmMax()), i, f, o;
+    root.classList.toggle('has-scrolled', y > 12);   // the "scroll down to walk in" note fades once you start
     for (i = 0; i < fx.length; i++) {
       f = fx[i]; o = clamp01((p - f.a) / FADE) * clamp01((f.b - p) / FADE); o = Math.round(o * 100) / 100;
       if (o !== f.o) { f.o = o; f.el.style.setProperty('--o', o); f.el.classList.toggle('is-live', o > .5); if (o > .5) f.el.removeAttribute('inert'); else f.el.setAttribute('inert', ''); }
@@ -79,34 +78,54 @@
     for (var i = 0; i < STOPS.length; i++) if (STOPS[i] > p + .03) { n = i; break; }
     if (n < 0) glide($('#work').getBoundingClientRect().top + window.pageYOffset - 70); else goStop(n);
   });
+  // touch: a swipe in the tour goes on to the next stop that way (a small nudge settles back). The stop is picked the moment the
+  // finger lifts and the page carries on to it, slowing down as it arrives, so it never runs past and comes back.
+  var touching = false, touchEnd = 0, touchFrom = 0, snapT = null;
+  function nearestStop(p) { var n = 0; for (var i = 1; i < STOPS.length; i++) if (Math.abs(p - STOPS[i]) < Math.abs(p - STOPS[n])) n = i; return n; }
+  function snap(moving) {
+    snapT = null; if (touching || (glideRaf && !moving) || inAfter || exploring || (drawer && !drawer.hidden) || root.classList.contains('no-webgl')) return;
+    var max = filmMax(), p = window.pageYOffset / max, last = STOPS[STOPS.length - 1], d = p - STOPS[touchFrom];
+    if (p > last + .015 || (touchFrom === STOPS.length - 1 && d > .008)) return;   // on the way past the last stop, to the details
+    var n = nearestStop(p);
+    if (Math.abs(d) > .008) {   // a real swipe: the next stop that way (or further, if the finger already went past it)
+      n = touchFrom + (d > 0 ? 1 : -1);
+      while (n > 0 && n < STOPS.length - 1 && (d > 0 ? p > STOPS[n] + .01 : p < STOPS[n] - .01)) n += d > 0 ? 1 : -1;
+      n = Math.max(0, Math.min(STOPS.length - 1, n));
+    }
+    if (Math.abs(STOPS[n] * max - window.pageYOffset) > 2) glide(STOPS[n] * max, moving);
+  }
+  window.addEventListener('touchstart', function () { touching = true; clearTimeout(snapT); touchFrom = nearestStop(clamp01(window.pageYOffset / filmMax())); }, { passive: true });
+  function touchUp() { touching = false; touchEnd = Date.now(); clearTimeout(snapT); snap(true); }
+  window.addEventListener('touchend', touchUp, { passive: true }); window.addEventListener('touchcancel', touchUp, { passive: true });
+  window.addEventListener('scroll', function () { if (!touching && !glideRaf && Date.now() - touchEnd < 3000) { clearTimeout(snapT); snapT = setTimeout(snap, 160); } }, { passive: true });   // if momentum won over the glide, settle once it ends
   document.addEventListener('click', function (e) {
     var g = e.target.closest && e.target.closest('[data-go], [data-stop]'); if (!g) return;
     if (root.classList.contains('no-webgl')) { if (g.hasAttribute('data-stop')) { e.preventDefault(); $('#work').scrollIntoView(); } return; }
     e.preventDefault(); e.stopPropagation(); goStop(+(g.getAttribute('data-go') || g.getAttribute('data-stop')));
   }, true);
 
-  /* ------------------------------------------------------------ lamp */
+  /* ------------------------------------------------------------ the light switch: desk lamp, floor lamp, LED strip and string lights */
   var lampBtn = $('#lampBtn');
   function toggleLamp() {
     if (!window.Room) return; var on = window.Room.lamp();
-    lampBtn.setAttribute('aria-pressed', on ? 'true' : 'false'); lampBtn.setAttribute('aria-label', on ? 'Desk lamp: on. Switch it off' : 'Desk lamp: off. Switch it on');
-    say(on ? 'Lamp on' : 'Lamp off');
+    lampBtn.setAttribute('aria-pressed', on ? 'true' : 'false'); lampBtn.setAttribute('aria-label', on ? 'Lights: on. Switch them off' : 'Lights: off. Switch them on');
+    say(on ? 'Lights on' : 'Lights off');
   }
   if (lampBtn) lampBtn.addEventListener('click', toggleLamp);
 
   /* ------------------------------------------------------------ the drawer: what each object in the room tells you.
      Text is lifted from the detail sections further down the page, so there is one place to edit it. */
   function from(sel) { var el = $(sel); return el ? el.innerHTML : ''; }
-  function job(id) { return function () { return '<ul>' + from(id + ' .flip__back .points') + '</ul><ul class="stack">' + from(id + ' .flip__back .stack') + '</ul>'; }; }
+  function job(id) { return function () { return '<ul>' + from(id + ' .points') + '</ul><ul class="stack">' + from(id + ' .stack') + '</ul>'; }; }
   function proj(n) { return function () { var el = $('#pp-' + n); if (!el) return ''; var out = ''; $$('p, ul', el).forEach(function (x, i) { if (i < 4 && !x.closest('.pp__links')) out += x.outerHTML; }); return out; }; }
   function card(n) { return function () { var c = $$('.deck__card')[n]; if (!c) return ''; var out = ''; $$('p:not(.card__org), ul', c).forEach(function (x) { out += x.outerHTML; }); return out; }; }
   var K = {
-    work: function (sel) { return { label: 'Open the full card', href: sel, flip: sel }; },
+    work: function (sel) { return { label: 'See all experience', href: sel }; },
     show: function (n) { return { label: 'See the project', href: '#projects', show: n }; }
   };
   var DETAIL = {
-    monitor: { kicker: 'On the monitor · Summer 2026', title: 'Software Engineer Intern', org: 'Fidelity Investments · Merrimack, NH', body: function () { return '<ul class="nums"><li><b>9</b>Kubernetes resource types</li><li><b>16</b>telemetry dashboards</li><li><b>6+</b>exploration tools</li></ul>' + job('#exp-fidelity')(); }, keys: [K.work('#exp-fidelity')] },
-    laptop: { kicker: 'On the laptop · Summer 2025', title: 'Information Technology Intern', org: 'RSM US LLP · Minneapolis, MN', body: function () { return '<ul class="nums"><li><b>500+</b>employees served</li><li><b>−30%</b>manual input errors</li></ul>' + job('#exp-rsm')(); }, keys: [K.work('#exp-rsm')] },
+    monitor: { kicker: 'On the monitor · Jun – Aug 2026', title: 'Software Engineer Intern', org: 'Fidelity Investments · Merrimack, NH', body: job('#exp-fidelity'), keys: [K.work('#exp-fidelity')] },
+    laptop: { kicker: 'On the laptop · Jun – Aug 2025', title: 'Information Technology Intern', org: 'RSM US LLP · Minneapolis, MN', body: job('#exp-rsm'), keys: [K.work('#exp-rsm')] },
     paper: { kicker: 'On the desk', title: 'The résumé', org: 'One page, kept current', body: '<p>Everything in this room, on one sheet of paper. Read it here or take the PDF with you.</p>', keys: [{ label: 'Read it', resume: true, ink: true }, { label: 'Download PDF', href: 'assets/docs/mayne-murray-resume.pdf', download: true }] },
     lamp: { kicker: 'Desk lamp', title: 'How I like to work', org: 'It really does switch off', body: '<p>My interests sit where backend development meets infrastructure: automation, systems integration, and building tools that make complicated systems easier to understand.</p><p>The lamp is wired up, by the way.</p>', keys: [{ label: 'Flip the switch', lamp: true, ink: true }] },
     calendar: { kicker: 'On the wall · Project', title: 'Homework Tracker Extension', org: 'Chrome extension · 2026', body: proj(0), keys: [K.show(0)] },
@@ -123,7 +142,7 @@
     f4: { kicker: 'Frame 5 · Jul 2025', title: 'Grow with Google Scholar', org: 'Google · Coursera', body: card(4), keys: [{ label: 'Leadership in full', href: '#about' }] },
     portrait: { kicker: 'On the nightstand', title: 'Mayne Murray', org: 'Software engineer · Framingham, MA', body: function () { return from('.about__me > p') ? '<p>' + from('.about__me > p') + '</p>' : ''; }, keys: [{ label: 'About me', href: '#about' }, { label: 'Say hello', href: '#contact', ink: true }] },
     window: { kicker: 'Out the window', title: 'Say hello', org: 'Framingham, Massachusetts', body: '<p>Recruiting, collaborating, or comparing notes on observability tooling. I’d like to hear from you.</p>', keys: [{ label: 'Email me', href: 'mailto:maynemurray@gmail.com', ink: true }, { label: 'LinkedIn', href: 'https://www.linkedin.com/in/mayne-murray/', ext: true }, { label: 'GitHub', href: 'https://github.com/MMur2x', ext: true }] },
-    bag: { kicker: 'Packed for campus · Spring 2025', title: 'Data Management Intern', org: 'University of Massachusetts Lowell', body: function () { return job('#exp-uml')() + '<p><b>Also on campus</b></p>' + card(5)(); }, keys: [K.work('#exp-uml')] }
+    bag: { kicker: 'Packed for campus · Spring 2025', title: 'Data Management Intern', org: 'University of Massachusetts Lowell · Lowell, MA', body: function () { return job('#exp-uml')() + '<p><b>Also on campus</b></p>' + card(5)(); }, keys: [K.work('#exp-uml')] }
   };
   var drawer = $('#drawer'), dKick = $('#drawerKicker'), dTitle = $('#drawerTitle'), dOrg = $('#drawerOrg'), dBody = $('#drawerBody'), dKeys = $('#drawerKeys'), lastSpot = null, hideT = null;
   // what you have looked at lives in memory only: every visit (reload, new tab, coming back later) starts at 0
@@ -154,7 +173,7 @@
     dKeys.innerHTML = '';
     d.keys.forEach(function (k) {
       var el = document.createElement(k.href ? 'a' : 'button'); el.className = 'key key--sm' + (k.ink ? ' key--ink' : ''); el.textContent = k.label;
-      if (k.href) { el.href = k.href; if (k.ext) { el.target = '_blank'; el.rel = 'noopener'; } if (k.download) el.setAttribute('download', ''); if (k.flip) el.setAttribute('data-flip', k.flip); } else el.type = 'button';
+      if (k.href) { el.href = k.href; if (k.ext) { el.target = '_blank'; el.rel = 'noopener'; } if (k.download) el.setAttribute('download', ''); } else el.type = 'button';
       el.addEventListener('click', function () {
         if (k.lamp) { toggleLamp(); return; }
         if (k.resume) { openResume(); return; }
@@ -240,10 +259,10 @@
     var id = a.getAttribute('href').slice(1); if (!id) return;
     var t = document.getElementById(id); if (!t) return;
     e.preventDefault();
-    t.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: t.classList.contains('flip') ? 'center' : 'start' });
+    var isJob = t.classList.contains('job');
+    t.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: isJob ? 'center' : 'start' });
     if (history.replaceState) history.replaceState(null, '', '#' + id);
-    var flipSel = a.getAttribute('data-flip');
-    if (flipSel) setTimeout(function () { setFlip($(flipSel), true); }, calm ? 0 : 650);
+    if (isJob) setTimeout(function () { flash(t); }, calm ? 0 : 650);   // the card you came for lights up briefly
   });
 
   /* ------------------------------------------------------------ reveal on scroll */
@@ -258,17 +277,6 @@
     }, { rootMargin: '0px 0px -4% 0px', threshold: 0 });
     $$('[data-reveal]').forEach(function (el) { rio.observe(el); });
   } else $$('[data-reveal]').forEach(function (el) { el.classList.add('is-in'); });
-
-  /* ------------------------------------------------------------ count-up stats */
-  function count(el) {
-    var to = parseInt(el.getAttribute('data-count'), 10), suf = el.getAttribute('data-suffix') || '', t0 = null, dur = to > 100 ? 1500 : 1000;
-    function tick(ts) { if (t0 === null) t0 = ts; var p = Math.min(1, (ts - t0) / dur), e = 1 - Math.pow(1 - p, 4); el.textContent = Math.round(to * e) + suf; if (p < 1) requestAnimationFrame(tick); }
-    requestAnimationFrame(tick);
-  }
-  if ('IntersectionObserver' in window && !calm) {
-    var cio = new IntersectionObserver(function (es) { es.forEach(function (en) { if (en.isIntersecting || en.boundingClientRect.top < 0) { cio.unobserve(en.target); count(en.target); } }); }, { threshold: .2 });
-    $$('[data-count]').forEach(function (el) { el.textContent = '0' + (el.getAttribute('data-suffix') || ''); cio.observe(el); });
-  }
 
   /* ------------------------------------------------------------ 3D tilt with glare */
   if (fine && !calm) {
@@ -287,25 +295,6 @@
       el.addEventListener('pointerleave', function () { ev = null; el.classList.remove('is-tilting'); el.style.setProperty('--rx', '0deg'); el.style.setProperty('--ry', '0deg'); el.style.setProperty('--glare', '0'); });
     });
   }
-
-  /* ------------------------------------------------------------ flip cards */
-  function setFlip(card, on) {
-    if (!card) return;
-    card.classList.toggle('is-flipped', on);
-    var front = $('.flip__front', card), back = $('.flip__back', card);
-    if (front) front.inert = on; if (back) back.inert = !on;
-    var b = $('.flip__front .flip__btn', card); if (b) b.setAttribute('aria-expanded', on ? 'true' : 'false');
-  }
-  $$('.flip').forEach(function (card) {
-    setFlip(card, false);
-    $$('.flip__btn', card).forEach(function (b) {
-      b.addEventListener('click', function () {
-        var on = !card.classList.contains('is-flipped'); setFlip(card, on);
-        var target = $(on ? '.flip__back .flip__btn' : '.flip__front .flip__btn', card);
-        if (target) setTimeout(function () { target.focus({ preventScroll: true }); }, 420);
-      });
-    });
-  });
 
   /* ------------------------------------------------------------ project stage: a four-sided ring that turns */
   (function show() {
@@ -404,7 +393,7 @@
         roName.textContent = t.textContent; roNote.textContent = t.getAttribute('data-note') || '';
         var link = t.getAttribute('data-link');
         roLink.hidden = !link;
-        if (link) { roLink.setAttribute('href', link); roLink.textContent = link === '#projects' ? 'Open the project' : 'See the experience'; roLink.onclick = function () { var pj = t.getAttribute('data-proj'); if (pj !== null && window.__showGo) window.__showGo(+pj); if (link.indexOf('#exp-') === 0) setTimeout(function () { setFlip($(link), true); }, 650); }; }
+        if (link) { roLink.setAttribute('href', link); roLink.textContent = link === '#projects' ? 'Open the project' : 'See the experience'; roLink.onclick = function () { var pj = t.getAttribute('data-proj'); if (pj !== null && window.__showGo) window.__showGo(+pj); }; }
         ro.classList.remove('is-swap'); void ro.offsetWidth; ro.classList.add('is-swap');
       });
     });

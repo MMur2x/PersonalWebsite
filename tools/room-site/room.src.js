@@ -166,7 +166,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
   }
   // once a frame: areas whose texture is out of date draw live; once the lamps have held still for 0.3 s they are re-mixed,
   // two a frame. Returns true while there is still work, so frames keep coming.
-  function updateMix(dt, all) {
+  function updateMix(dt, all, hold) {
     wNow.set(uW.value.x, uW.value.y, uW.value.z);
     if (Math.abs(wNow.x - wPrev.x) + Math.abs(wNow.y - wPrev.y) + Math.abs(wNow.z - wPrev.z) > 1e-4) { wPrev.copy(wNow); wStill = 0; } else wStill += dt;
     var budget = all ? Infinity : MIX_BUDGET, keep = renderer.getRenderTarget(), mixed = false, pending = false;
@@ -175,7 +175,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
       var G = groups[g], lamps = G.stale || Math.abs(G.w.x - wNow.x) + Math.abs(G.w.y - wNow.y) + Math.abs(G.w.z - wNow.z) >= .002;
       if (!lamps && (dT < 0 || dT === G.dm.value)) continue;
       if (lamps) G.stale = true;
-      if (!COMBINE || (!all && ((lamps && wStill < .3) || budget <= 0))) { if (lamps) setLive(G, 1); pending = pending || COMBINE; continue; }
+      if (!COMBINE || (!all && ((lamps && wStill < .3) || budget <= 0 || hold))) { if (lamps) setLive(G, 1); pending = pending || COMBINE; continue; }
       mixGroup(G, dT < 0 ? G.dm.value : dT); mixed = true; budget -= G.rt.width * G.rt.height;
     }
     if (mixed) renderer.setRenderTarget(keep);
@@ -231,13 +231,15 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 
   /* emissive things follow the lights coming on: [material or node name, which light] */
   var GLOWS = [];   // { m, base, src }
+  var STRING_GLOW = 9;   // the string-light bulbs: bright enough to read as lit coloured glass at night (the bake's own value is its daytime one)
   function glowSource(node, mat) {
     var n = node.name, mn = mat.name;
     if (/^screen_|phone_screen/.test(mn)) return 'monitor';
     if (mn === 'G_desk_glow' || n === 'lamp_bulb') return 'desk';
     if (mn === 'G_rightwall_glow' || n === 'floor_lamp_bulb') return 'floor';
     if (mn === 'led_strip') return 'led';
-    if (mn === 'fairy_bulb') return 'floor';
+    if (mn === 'fairy_bulb') return 'floor';   // the v3 string over the desk (warm white, with the floor lamp)
+    if (/^fairy_bulb_/.test(mn)) return 'string';   // the v4 string round the room: red, amber, green, blue, pink
     if (n === 'moon') return 'moon';
     return 'base';   // lava lamp, console light: on whenever the room is
   }
@@ -349,7 +351,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
             G.mats.push(m); u.uS = { value: G.s }; u.lmN = G.u[0]; u.lmP = G.u[1]; u.lmL = G.u[2]; u.lmD = G.u[3]; u.uDm = G.dm; m.defines = Object.assign({}, m.defines, { MR_LIVE: "" });
             m.lightMap = COMBINE ? G.rt.texture : black; m.lightMapIntensity = 1;
           }
-          if (src) GLOWS.push({ m: m, base: m.emissiveIntensity, src: src });
+          if (src) GLOWS.push({ m: m, base: src === 'string' ? STRING_GLOW : m.emissiveIntensity, src: src });
           if (hot) (hiMats[hot] = hiMats[hot] || []).push(m);
         }
         return m;
@@ -391,6 +393,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
       retier = false, idle = true, dirty = true;
   var intro = calm ? 1 : 0, introT = 0, lampOn = true, on = [0, 0, 0, 0, 0], px = 0, py = 0, sx = 0, sy = 0;
   var cur = null, tgt = null, focus = null, fAmt = 0, walk = 0, FOLLOW = 6;   // FOLLOW: how quickly the camera catches up (higher = snappier)
+  var pVel = 0, P_SMOOTH = .085, TOUR_FOLLOW = 22, travelling = false;   // room v4: tour moves follow the scroll closely (the glide already eases them)
   // free walking: WALK_SPEED in metres a second, TURN_SPEED in radians a second (keys), BODY is how close you can get to furniture
   var free = false, fpos = [0, 0, 0], yaw = 0, pitch = 0, keys = {}, joy = [0, 0], vel = [0, 0], par = 1, WALK_SPEED = 1.9, TURN_SPEED = 1.9, BODY = .28, EYE = 1.6;
   var eye = new Vector3(), look = new Vector3(), tmp = new Vector3();
@@ -438,13 +441,16 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
   function progress() { var max = film ? film.offsetHeight - window.innerHeight : 1; return clamp(window.pageYOffset / Math.max(1, max), 0, 1); }
   // the lights: moon (room light), monitor, desk lamp, floor lamp, LED strip -> layer weights, glows and exposure
   var flick = 1;
+  // by day the lamps and the string lights fade back (they are still on, but daylight swamps them): the 'practical' layer at
+  // DAY_PRACTICAL less. ?dayp=0 keeps them at full strength.
+  var DAY_PRACTICAL = +((q.match(/[?&]dayp=([\d.]+)/) || [0, .55])[1]);
   function refreshLights() {
     var base = on[0], d = dayAmt;
-    uW.value.set(base, on[3] * .62 + on[4] * .38, on[2], d);
+    uW.value.set(base, (on[3] * .62 + on[4] * .38) * (1 - DAY_PRACTICAL * d), on[2], d);
     uAmb.value.setRGB(.004 + .3 * d, .004 + .3 * d, .006 + .3 * d).multiplyScalar(base);
     renderer.toneMappingExposure = lerp(2.07, 1.0, d);
     for (var i = 0; i < GLOWS.length; i++) {
-      var g = GLOWS[i], k = g.src === 'monitor' ? on[1] * flick : g.src === 'desk' ? on[2] : g.src === 'floor' ? on[3] : g.src === 'led' ? on[4] : g.src === 'moon' ? 1 - d : base;
+      var g = GLOWS[i], k = g.src === 'monitor' ? on[1] * flick : g.src === 'desk' ? on[2] : g.src === 'floor' ? on[3] : g.src === 'led' ? on[4] : g.src === 'string' ? on[3] * (1 - .8 * d) : g.src === 'moon' ? 1 - d : base;
       g.m.emissiveIntensity = g.base * k;
     }
     for (i = 0; i < moons.length; i++) moons[i].visible = d < .98;
@@ -467,14 +473,20 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
     var tt = wantSharp ? (SHARP ? -1 : 0) : tier; if (retier || tt !== applied) { retier = false; applied = tt; resize(); }
     if (!ready) { renderer.render(scene, camera); return; }
     if (!calm) time += dt;
-    p = progress(); pShown += (p - pShown) * (calm ? 1 : 1 - Math.pow(.0003, dt));
+    p = progress();
+    if (calm) { pShown = p; pVel = 0; } else {   // critically damped spring towards p (time-based: the same motion at 30 or 144 fps)
+      var om = 2 / P_SMOOTH, xx = om * dt, ex = 1 / (1 + xx + .48 * xx * xx + .235 * xx * xx * xx), ch = pShown - p, tmpv = (pVel + om * ch) * dt;
+      pVel = (pVel - om * tmpv) * ex; pShown = p + (ch + tmpv) * ex;
+      if (Math.abs(p - pShown) < 1e-5 && Math.abs(pVel) < 1e-4) { pShown = p; pVel = 0; }
+    }
     if (intro < 1) { introT += dt * (p > .015 ? 4 : 1); intro = Math.min(1, introT / 2.6); if (intro > .8) settle(); } else settle();
-    // the lights come on one after another: moon, monitor, desk lamp, floor lamp, LED strip
-    var want = [intro > .02 ? 1 : 0, intro > .3 ? 1 : 0, (intro > .5 && lampOn) ? 1 : 0, intro > .82 ? 1 : 0, intro > .66 ? 1 : 0], k = 1 - Math.pow(.004, dt);
+    // the lights come on one after another: moon, monitor, desk lamp, floor lamp + string lights, LED strip. The light switch
+    // (lampOn) turns off every lamp: desk lamp, floor lamp, LED strip and string lights. The moon and the screens stay.
+    var want = [intro > .02 ? 1 : 0, intro > .3 ? 1 : 0, (intro > .5 && lampOn) ? 1 : 0, (intro > .82 && lampOn) ? 1 : 0, (intro > .66 && lampOn) ? 1 : 0], k = 1 - Math.pow(.004, dt);
     for (i = 0; i < 5; i++) on[i] += (want[i] - on[i]) * (calm ? 1 : k);
     flick = (intro > .3 && intro < .42) ? (Math.sin(time * 70) > 0 ? 1 : .25) : 1;
     sx += (px - sx) * .07; sy += (py - sy) * .07;
-    setDay(); refreshLights(); if (updateMix(dt)) dirty = true;
+    setDay(); refreshLights(); if (updateMix(dt, false, travelling)) dirty = true;
 
     // where the camera wants to be: the scroll position, or right in front of the thing you clicked
     var aspect = window.innerWidth / Math.max(1, window.innerHeight), c = camAt(pShown), want2 = focus ? focusPose(focus) : c, e = want2[0], t = want2[1], walking = free && !focus && cur, mx = 0, mz = 0;
@@ -489,7 +501,8 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
     if (window.__cam) { e = window.__cam[0]; t = window.__cam[1]; }   // debugging: look from anywhere
     if (aspect < .9 && !focus && !free) { var back = 1 + (1 - aspect) * .55 * (pShown > .12 ? 1 : .2); e = inRoom([t[0] + (e[0] - t[0]) * back, e[1], t[2] + (e[2] - t[2]) * back]); }   // phones step back, but never through a wall
     if (!cur) { cur = [e[0], e[1], e[2]]; tgt = [t[0], t[1], t[2]]; if (!calm && intro < 1) { cur[0] += .35; cur[2] += .3; } }
-    var f = calm ? 1 : 1 - Math.exp(-dt * (walking ? 16 : FOLLOW)), moved = 0, dd;
+    var easing = focus || Math.abs(fAmt - (focus ? 1 : 0)) > .01 || Math.abs(par - (free ? 0 : 1)) > .01;   // walking up to an object, or in/out of walk mode
+    var f = calm ? 1 : 1 - Math.exp(-dt * (walking ? 16 : easing || free ? FOLLOW : TOUR_FOLLOW)), moved = 0, dd;
     par += ((free ? 0 : 1) - par) * (calm ? 1 : 1 - Math.exp(-dt * 5));
     for (i = 0; i < 3; i++) { dd = (e[i] - cur[i]) * f; cur[i] += dd; moved += Math.abs(dd); tgt[i] += (t[i] - tgt[i]) * f; }
     fAmt += ((focus ? 1 : 0) - fAmt) * f; walk += moved;
@@ -513,7 +526,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
     var stop = 0, best = 9; STOPS.forEach(function (s, n) { var d2 = Math.abs(pShown - s); if (d2 < best) { best = d2; stop = n; } });
     var moving = !free && moved > dt * 1.8, dim = document.body.classList.contains('dim'), vw = window.innerWidth, vh = window.innerHeight;
     var cover = [];   // the paper notes, hero cards and on-screen controls: dots never sit on top of them (a dot under the page dots could not be clicked)
-    $$('.fx.is-live .note__card, .fx.is-live.note, .fx.is-live.cards, .fx.is-live.layer__copy, #steps, #chev, #dock > *, .hud:not([hidden]), .stick:not([hidden])').forEach(function (el) { var b = el.getBoundingClientRect(); if (b.width && b.height) cover.push(b); });
+    $$('.fx.is-live .note__card, .fx.is-live.note, .fx.is-live.layer__copy, #steps, #chev, #dock > *, .hud:not([hidden]), .stick:not([hidden])').forEach(function (el) { var b = el.getBoundingClientRect(); if (b.width && b.height) cover.push(b); });
     for (i = 0; i < spots.length; i++) {
       var s = spots[i], P = s.p, ox = P[0] - eye.x, oy = P[1] - eye.y, oz = P[2] - eye.z, od = Math.hypot(ox, oy, oz);
       tmp.set(P[0], P[1], P[2]).project(camera);
@@ -548,7 +561,8 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
       // 2 s of keeping up: try one step sharper. If that step falls behind again soon after, wait 3x longer before the next try (no pumping)
       fast = dt < .0185 ? fast + 1 : 0; if (fast > upNeed && tier > 0) { tier--; fast = 0; ema = .0167; upAt = now; retier = true; dirty = true; }
     }
-    var busy = bench || (walking && (Math.abs(vel[0]) + Math.abs(vel[1]) > .002 || mx || mz || keys.q || keys.e)) || Math.abs(par - (free ? 0 : 1)) > .003 || intro < 1 || Math.abs(p - pShown) > .0004 || moved > .0006 || turned > .0015 || Math.abs(fAmt - (focus ? 1 : 0)) > .002 || Math.abs(px - sx) + Math.abs(py - sy) > .002 || on.some(function (v, n) { return Math.abs(v - want[n]) > .004; });
+    travelling = Math.abs(p - pShown) > .0004 || moved > .0006 || Math.abs(pVel) > .002;
+    var busy = bench || (walking && (Math.abs(vel[0]) + Math.abs(vel[1]) > .002 || mx || mz || keys.q || keys.e)) || Math.abs(par - (free ? 0 : 1)) > .003 || intro < 1 || Math.abs(p - pShown) > .0004 || Math.abs(pVel) > .002 || moved > .0006 || turned > .0015 || Math.abs(fAmt - (focus ? 1 : 0)) > .002 || Math.abs(px - sx) + Math.abs(py - sy) > .002 || on.some(function (v, n) { return Math.abs(v - want[n]) > .004; });
     if (busy) wantSharp = false;
     if (busy) { dirty = false; kick(); } else if (applied >= 0 && (SHARP || applied > 0)) { wantSharp = true; dirty = false; kick(); } else if (dirty) { dirty = false; kick(); } else idle = true;
   }
@@ -578,7 +592,6 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
   if (/[?&]debug/.test(q)) window.__room = { SPOT: SPOT, OCC: OCC, blocked: blocked, uW: uW, uL: uL, setClock: function (h) { todStart = h; todT0 = performance.now(); todFixed = null; }, stats: function () { var l = 0; for (var g in groups) l += groups[g].live.value; return { remixes: remixN, live: l }; }, groups: groups,
     remixAll: function () { for (var g in groups) groups[g].stale = true; updateMix(0, true); }, renderer: renderer, scene: scene, camera: camera, sky: sky, kick: function () { dirty = true; kick(); } };
   window.Room = {
-    replay: function () { if (calm) return; setFree(false); settled = false; intro = 0; introT = 0; on = [0, 0, 0, 0, 0]; focus = null; kick(); },
     lamp: function () { lampOn = !lampOn; kick(); return lampOn; },
     goTo: function (stop) { var max = film.offsetHeight - window.innerHeight; window.scrollTo({ top: STOPS[stop] * max, behavior: calm ? 'auto' : 'smooth' }); },
     focus: function (key) { if (SPOT[key]) { focus = key; kick(); } },

@@ -11,7 +11,7 @@ WINDOW = {'window', 'curtain_rod', 'curtain_L', 'curtain_R', 'nightstand', 'port
 COLL = {'Desk_Corner': 'desk', 'Bed_Window': 'bed', 'Left_Wall': 'leftwall', 'Right_Wall': 'rightwall',
         'Front_Wall': 'frontwall', 'Center': 'center', 'Outdoor': 'outdoor'}
 VLIT = {'plant_left', 'shelf_succulent'}   # leafy: thousands of UV islands, lit through vertex colours instead
-NO_LM = {'fairy_bulbs', 'lamp_bulb', 'floor_lamp_bulb', 'led_strip', 'console_light', 'moon', 'ceiling_light', 'lava_glass'}
+NO_LM = {'fairy_bulbs', 'fairy_clips', 'fairy_plug', 'lamp_bulb', 'floor_lamp_bulb', 'led_strip', 'console_light', 'moon', 'ceiling_light', 'lava_glass'}
 
 def base(n): return n.split('.')[0]
 
@@ -158,7 +158,7 @@ def group_mats(objs):
 # ---------- lighting layers ----------
 LAYERS = ('night', 'practical', 'desklamp', 'day')
 PRACTICAL_LIGHTS = lambda n: n in ('L_floor_lamp', 'L_led_strip') or n.startswith('fairy_light_')
-PRACTICAL_EMIT = {'fairy_bulb', 'led_strip', 'lampshade_linen'}
+PRACTICAL_EMIT = {'fairy_bulb', 'fairy_bulb_red', 'fairy_bulb_amber', 'fairy_bulb_green', 'fairy_bulb_blue', 'fairy_bulb_pink', 'led_strip', 'lampshade_linen'}
 DESK_EMIT = {'lamp_inner'}
 
 def _emit(m, v):

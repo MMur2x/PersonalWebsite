@@ -24,14 +24,19 @@ Source files live in `art-source/` (git-ignored). These scripts turn `art-source
 
 ## Scene edit scripts
 
-- `room_v2_edits.py` and `room_v3_edits.py` are run inside Blender on both `mayne-room.blend` and `mayne-room_bake.blend`: `exec(open(r'<path>', encoding='utf-8').read())`. They can be run again safely.
+- `room_v2_edits.py`, `room_v3_edits.py` and `room_v4_edits.py` are run inside Blender on both `mayne-room.blend` and `mayne-room_bake.blend`: `exec(open(r'<path>', encoding='utf-8').read())`. They can be run again safely.
 - Room v3:
   - the navy jacket on an oak hanger and the six-panel cap by the door;
   - 32-inch-class monitors (72 cm wide) on a dual arm, outer edges toed in 12.5°, with their lights, cables and `spot_monitor` moved to match;
   - the chair back reclined to 102° about its hinge, with `col_chair` refit;
   - squared sleeping pillows with an upright accent pillow;
   - warm bedding palette: sand duvet, oat pillowcases, ecru sheet, cognac throw, taupe headboard and a teal accent pillow.
-- After running one, re-bake the areas it touched (desk, deskwall, bed, frontwall). The bake skips any lightmap that already exists, so move the old `*_lm_*.exr` files aside first.
+- Room v4:
+  - larger monitors: two 86.6 × 48.7 cm pictures (16:9, about 39-inch class, +20% each way), with the arm, lights, cables, note and `spot_monitor` moved to match; the desk lamp moved 17 cm left to clear them;
+  - string lights all the way round the room just under the ceiling: one wire from a wall plug by the desk, 42 clips, 114 bulbs in a repeating red, amber, green, blue, pink sequence (`fairy_bulb_*` materials), swagged between clips and running flat over the window;
+  - 18 area lights (`fairy_light_00`–`17`, one per wall segment between corners and openings) in the 'practical' layer, so the string tints the upper walls and ceiling at night;
+  - the 'practical' layer bakes at 768 samples (`bake_all.py`) so the coloured glow is smooth.
+- After running one, re-bake the areas it touched (v3: desk, deskwall, bed, frontwall; v4: 'practical' everywhere, plus every layer of desk, deskwall, walls and floor; run `make_lm` + `make_uvout` for the desk group first). The bake skips any lightmap that already exists, so move the old `*_lm_*.exr` files aside first.
 
 ## Export notes (room v2)
 
