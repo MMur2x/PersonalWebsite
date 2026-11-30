@@ -23,8 +23,8 @@
    },
    "practical": {
     "file": "bed_lm_practical.ktx2",
-    "scale": 0.457383,
-    "clipped": 0.00377,
+    "scale": 0.553696,
+    "clipped": 0.00393,
     "size": 1024
    }
   },
@@ -49,8 +49,8 @@
    },
    "practical": {
     "file": "books_lm_practical.ktx2",
-    "scale": 0.049272,
-    "clipped": 0.00403,
+    "scale": 0.086238,
+    "clipped": 0.00431,
     "size": 1024
    }
   },
@@ -75,59 +75,59 @@
    },
    "practical": {
     "file": "center_lm_practical.ktx2",
-    "scale": 0.193402,
-    "clipped": 0.00324,
+    "scale": 0.306519,
+    "clipped": 0.00325,
     "size": 1024
    }
   },
   "desk": {
    "day": {
     "file": "desk_lm_day.ktx2",
-    "scale": 1.377344,
-    "clipped": 0.00373,
+    "scale": 1.456,
+    "clipped": 0.00382,
     "size": 1024
    },
    "desklamp": {
     "file": "desk_lm_desklamp.ktx2",
-    "scale": 139.390945,
-    "clipped": 0.00381,
+    "scale": 138.163239,
+    "clipped": 0.00384,
     "size": 512
    },
    "night": {
     "file": "desk_lm_night.ktx2",
-    "scale": 1.066348,
-    "clipped": 0.00359,
+    "scale": 1.231557,
+    "clipped": 0.00372,
     "size": 1024
    },
    "practical": {
     "file": "desk_lm_practical.ktx2",
-    "scale": 0.496095,
-    "clipped": 0.00364,
+    "scale": 1.003529,
+    "clipped": 0.00377,
     "size": 1024
    }
   },
   "deskwall": {
    "day": {
     "file": "deskwall_lm_day.ktx2",
-    "scale": 0.427954,
-    "clipped": 0.00313,
+    "scale": 0.424474,
+    "clipped": 0.00359,
     "size": 1024
    },
    "desklamp": {
     "file": "deskwall_lm_desklamp.ktx2",
-    "scale": 0.155718,
+    "scale": 0.155379,
     "clipped": 0.00246,
     "size": 512
    },
    "night": {
     "file": "deskwall_lm_night.ktx2",
-    "scale": 0.041907,
-    "clipped": 0.00288,
+    "scale": 0.054584,
+    "clipped": 0.0028,
     "size": 1024
    },
    "practical": {
     "file": "deskwall_lm_practical.ktx2",
-    "scale": 2.432812,
+    "scale": 0.645559,
     "clipped": 0.00243,
     "size": 1024
    }
@@ -135,26 +135,26 @@
   "floor": {
    "day": {
     "file": "floor_lm_day.ktx2",
-    "scale": 0.78634,
+    "scale": 0.799069,
     "clipped": 0.00334,
     "size": 1024
    },
    "desklamp": {
     "file": "floor_lm_desklamp.ktx2",
-    "scale": 0.117537,
-    "clipped": 0.00271,
+    "scale": 0.150593,
+    "clipped": 0.00272,
     "size": 512
    },
    "night": {
     "file": "floor_lm_night.ktx2",
-    "scale": 0.157501,
-    "clipped": 0.00307,
+    "scale": 0.171447,
+    "clipped": 0.00308,
     "size": 1024
    },
    "practical": {
     "file": "floor_lm_practical.ktx2",
-    "scale": 0.711136,
-    "clipped": 0.00294,
+    "scale": 0.731423,
+    "clipped": 0.003,
     "size": 1024
    }
   },
@@ -179,8 +179,8 @@
    },
    "practical": {
     "file": "frontwall_lm_practical.ktx2",
-    "scale": 0.090142,
-    "clipped": 0.00259,
+    "scale": 0.525779,
+    "clipped": 0.00275,
     "size": 1024
    }
   },
@@ -205,8 +205,8 @@
    },
    "practical": {
     "file": "leftwall_lm_practical.ktx2",
-    "scale": 0.066346,
-    "clipped": 0.00321,
+    "scale": 0.55989,
+    "clipped": 0.00338,
     "size": 1024
    }
   },
@@ -231,8 +231,8 @@
    },
    "practical": {
     "file": "libbooks_lm_practical.ktx2",
-    "scale": 0.025494,
-    "clipped": 0.00422,
+    "scale": 0.088881,
+    "clipped": 0.00459,
     "size": 1024
    }
   },
@@ -271,34 +271,34 @@
    },
    "practical": {
     "file": "rightwall_lm_practical.ktx2",
-    "scale": 3.657415,
-    "clipped": 0.00318,
+    "scale": 3.481355,
+    "clipped": 0.00322,
     "size": 1024
    }
   },
   "walls": {
    "day": {
     "file": "walls_lm_day.ktx2",
-    "scale": 3.173829,
-    "clipped": 0.00379,
+    "scale": 3.176271,
+    "clipped": 0.0038,
     "size": 1024
    },
    "desklamp": {
     "file": "walls_lm_desklamp.ktx2",
-    "scale": 1.818167,
+    "scale": 1.910687,
     "clipped": 0.00321,
     "size": 512
    },
    "night": {
     "file": "walls_lm_night.ktx2",
-    "scale": 0.138062,
-    "clipped": 0.00346,
+    "scale": 0.210689,
+    "clipped": 0.00347,
     "size": 1024
    },
    "practical": {
     "file": "walls_lm_practical.ktx2",
-    "scale": 2.103036,
-    "clipped": 0.00328,
+    "scale": 2.342128,
+    "clipped": 0.00339,
     "size": 1024
    }
   },
@@ -323,8 +323,8 @@
    },
    "practical": {
     "file": "window_lm_practical.ktx2",
-    "scale": 0.340493,
-    "clipped": 0.00285,
+    "scale": 6.601429,
+    "clipped": 0.00306,
     "size": 1024
    }
   }

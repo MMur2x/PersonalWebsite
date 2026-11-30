@@ -49,7 +49,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
   var MOBILE = /[?&]room=mobile/.test(q) || (!/[?&]room=desktop/.test(q) && ((coarse && small) || (navigator.deviceMemory || 8) <= 4 || renderer.capabilities.maxTextureSize < 4096));
   var PROFILE = MOBILE ? 'mobile' : 'desktop', BASE = 'assets/models/';
   var PREMIX = +((/[?&]pm=(\d+)/.exec(q) || [])[1]) || (MOBILE ? 512 : 1024);   // lightmap pre-mix size (?pm= to compare)
-  var MV = '?v=3';   // model version: bump whenever room*.glb or the lightmaps are rebuilt, so caches never mix old and new
+  var MV = '?v=4';   // model version: bump whenever room*.glb or the lightmaps are rebuilt, so caches never mix old and new
   var GLB = BASE + (MOBILE ? 'room-mobile.glb' : 'room.glb') + MV, LMDIR = BASE + 'lightmaps/' + PROFILE + '/';
   var scene = new Scene(), camera = new PerspectiveCamera(52, 1, .05, 1500);
 

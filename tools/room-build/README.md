@@ -12,11 +12,11 @@ Source files live in `art-source/` (git-ignored). These scripts turn `art-source
 
 ## What is in `assets/models/`
 
-- `room.glb`: desktop. 2K colour atlases, 216k triangles.
-- `room-mobile.glb`: phones. 1K atlases, 180k triangles.
+- `room.glb`: desktop. 2K colour atlases, 228k triangles, 9.9 MB (room v4).
+- `room-mobile.glb`: phones. 1K atlases, same geometry, 5.5 MB.
 - Both are simplified with meshopt at ratio 0.5, error 0.0005 (`SIMPLIFY="ratio,error"` overrides it for A/B tests). Tested on the Intel Iris Xe: no visible loss in close-ups.
 - Both have:
-  - about 106 draw calls, no live lights, no normal maps;
+  - about 139 draw calls (room v4: the string-light bulbs added 7), no live lights, no normal maps;
   - KTX2 textures (`KHR_texture_basisu`) and meshopt geometry (`EXT_meshopt_compression`).
 - `lightmaps/desktop/`: 1024 px. `lightmaps/mobile/`: 512 px.
   - 13 areas × 4 lighting layers: `night`, `practical` (floor lamp + LED + fairy lights), `desklamp`, `day`.
