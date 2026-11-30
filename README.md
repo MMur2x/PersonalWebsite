@@ -15,7 +15,7 @@ The page itself is plain HTML, CSS and JavaScript (`index.html`, `assets/css/sit
 - **Walk around:** press W A S D (or a "Walk around" button). Drag to look; Q/E or the arrow keys turn.
   - On a phone, a stick appears bottom-left to walk, and you drag anywhere to look.
   - Scrolling, Esc or "Back to the tour" returns to the tour.
-- **Click a dot:** the camera walks up to that object and a drawer opens with the detail. Dots are bright blue until viewed. "Found" progress lives in memory only and starts at 0 on every visit.
+- **Click a dot:** the camera walks up to that object and a drawer opens with the detail. Dots are green until viewed, then red with a "Viewed" tag. "Found" progress lives in memory only and starts at 0 on every visit.
 
 ## How it works
 
@@ -41,7 +41,8 @@ The page itself is plain HTML, CSS and JavaScript (`index.html`, `assets/css/sit
 - **Intro length:** `introT / 2.6` in `room.src.js` (seconds).
 - **Colours and type:**
   - Colours are the tokens at the top of `assets/css/site.css`; the dark theme in use is the `:root[data-theme="dark"]` block. The "MAYNE'S ROOM" and "LAMPLIGHT" blocks further down override them for the room.
-  - The theme is deep navy, with one blue accent (`--accent`) and a lighter blue for highlights (`--glow`). Notes and the drawer are cool paper cards.
+  - The theme is warm lamplight: near-black browns, cream text and one amber accent (`--accent`, `--glow`). Notes and the drawer are cream paper cards.
+  - The "Walk around" buttons are amber keys with a sweeping sheen and a pulsing glow (`.key--walk` and `.sheen` in `site.css`). They keep going while the landing page or the dock is in view, pause when hidden, and stop once walk mode has been used.
   - Type is Inter (SIL Open Font License), self-hosted in `assets/fonts/`.
 - **Résumé:** replace `assets/docs/mayne-murray-resume.pdf`.
 

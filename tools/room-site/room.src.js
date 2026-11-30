@@ -49,7 +49,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
   var MOBILE = /[?&]room=mobile/.test(q) || (!/[?&]room=desktop/.test(q) && ((coarse && small) || (navigator.deviceMemory || 8) <= 4 || renderer.capabilities.maxTextureSize < 4096));
   var PROFILE = MOBILE ? 'mobile' : 'desktop', BASE = 'assets/models/';
   var PREMIX = +((/[?&]pm=(\d+)/.exec(q) || [])[1]) || (MOBILE ? 512 : 1024);   // lightmap pre-mix size (?pm= to compare)
-  var MV = '?v=2';   // model version: bump whenever room*.glb or the lightmaps are rebuilt, so caches never mix old and new
+  var MV = '?v=3';   // model version: bump whenever room*.glb or the lightmaps are rebuilt, so caches never mix old and new
   var GLB = BASE + (MOBILE ? 'room-mobile.glb' : 'room.glb') + MV, LMDIR = BASE + 'lightmaps/' + PROFILE + '/';
   var scene = new Scene(), camera = new PerspectiveCamera(52, 1, .05, 1500);
 
@@ -269,10 +269,10 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
     vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }',
     fragmentShader: 'uniform float uMob; uniform float uScrim; varying vec2 vUv;' +
       ' vec4 pm(vec3 c, float a) { return vec4(c * a, a); } vec4 over(vec4 t, vec4 b) { return t + b * (1. - t.a); }' +
-      ' void main() { float x = vUv.x, y = 1. - vUv.y; vec3 N = vec3(4., 8., 18.) / 255.; vec4 c;' +
+      ' void main() { float x = vUv.x, y = 1. - vUv.y; vec3 N = vec3(12., 10., 8.) / 255.; vec4 c;' +
       '  if (uMob < .5) {' +
       '   c = pm(N, .5 * clamp(1. - y / .14, 0., 1.));' +
-      '   float d = length(vec2((x - .5) / 1.2, (y - .45) / .9)); c = over(pm(vec3(2., 4., 10.) / 255., .5 * clamp((d - .58) / .42, 0., 1.)), c);' +
+      '   float d = length(vec2((x - .5) / 1.2, (y - .45) / .9)); c = over(pm(vec3(6., 5., 4.) / 255., .5 * clamp((d - .58) / .42, 0., 1.)), c);' +
       '   float u = x / .55; if (u < 1.) c = over(pm(N, uScrim * (u < .6 ? mix(.62, .38, u / .6) : mix(.38, 0., (u - .6) / .4))), c);' +
       '  } else {' +
       '   c = pm(N, y < .14 ? .5 * (1. - y / .14) : y < .5 ? 0. : .6 * clamp((y - .5) / .3, 0., 1.));' +

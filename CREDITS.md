@@ -8,9 +8,9 @@ Third-party assets used in the 3D room (`assets/models/room.glb`). Everything el
 | --- | --- | --- | --- | --- |
 | Wood Floor | floorboards | Dimitrios Savva | CC0 | https://polyhaven.com/a/wood_floor |
 | Beige Wall 001 | painted plaster on walls and ceiling (recoloured teal / off-white) | Dimitrios Savva, Rico Cilliers | CC0 | https://polyhaven.com/a/beige_wall_001 |
-| Oak Veneer 01 | desk top and drawers | Jenelle van Heerden | CC0 | https://polyhaven.com/a/oak_veneer_01 |
-| Rough Linen | desk chair upholstery, duvet, sheets, pillows, headboard, backpack (recoloured) | Rico Cilliers, colormass | CC0 | https://polyhaven.com/a/rough_linen |
-| Cotton Jersey | knit throw, accent pillow | Rico Cilliers, colormass | CC0 | https://polyhaven.com/a/cotton_jersey |
+| Oak Veneer 01 | desk top and drawers, the coat hanger by the door | Jenelle van Heerden | CC0 | https://polyhaven.com/a/oak_veneer_01 |
+| Rough Linen | desk chair upholstery, duvet, sheets, pillows, headboard, backpack, the navy jacket by the door (recoloured) | Rico Cilliers, colormass | CC0 | https://polyhaven.com/a/rough_linen |
+| Cotton Jersey | knit throw, accent pillow, the cap on the coat rack (recoloured) | Rico Cilliers, colormass | CC0 | https://polyhaven.com/a/cotton_jersey |
 | Weathered Plank Siding | siding on the houses outside the window (recoloured) | Dimitrios Savva | CC0 | https://polyhaven.com/a/weathered_plank_siding |
 | Roof Slates 02 | roofs outside the window | Rob Tuytel | CC0 | https://polyhaven.com/a/roof_slates_02 |
 | Asphalt 02 | street outside the window | Rob Tuytel | CC0 | https://polyhaven.com/a/asphalt_02 |

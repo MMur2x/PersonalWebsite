@@ -22,6 +22,17 @@ Source files live in `art-source/` (git-ignored). These scripts turn `art-source
   - 13 areas × 4 lighting layers: `night`, `practical` (floor lamp + LED + fairy lights), `desklamp`, `day`.
   - Outdoor has no practical or desklamp layer.
 
+## Scene edit scripts
+
+- `room_v2_edits.py` and `room_v3_edits.py` are run inside Blender on both `mayne-room.blend` and `mayne-room_bake.blend`: `exec(open(r'<path>', encoding='utf-8').read())`. They can be run again safely.
+- Room v3:
+  - the navy jacket on an oak hanger and the six-panel cap by the door;
+  - 32-inch-class monitors (72 cm wide) on a dual arm, outer edges toed in 12.5°, with their lights, cables and `spot_monitor` moved to match;
+  - the chair back reclined to 102° about its hinge, with `col_chair` refit;
+  - squared sleeping pillows with an upright accent pillow;
+  - warm bedding palette: sand duvet, oat pillowcases, ecru sheet, cognac throw, taupe headboard and a teal accent pillow.
+- After running one, re-bake the areas it touched (desk, deskwall, bed, frontwall). The bake skips any lightmap that already exists, so move the old `*_lm_*.exr` files aside first.
+
 ## Export notes (room v2)
 
 - Every baked object gets `lm_group` from its collection at export, so objects kept separate (hotspots such as `monitor`) never lose their lightmap.
