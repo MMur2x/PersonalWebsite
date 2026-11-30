@@ -718,3 +718,5 @@ body.dim .dock__walk::before, body.dim .dock__walk .sheen::after { animation-pla
 @media (prefers-reduced-motion: reduce) { .job.is-hit { animation: none; } }
 /* the dock on the detail pages: solid, so the text it passes over never shows through */
 body.dim .found { background: rgba(22, 19, 16, .94); }
+/* the résumé buttons under Contact (the hero no longer has buttons) */
+.hero__cta { margin-top: 28px; display: flex; flex-wrap: wrap; gap: 14px; }
