@@ -689,6 +689,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
   var SHARP = !/[?&]sharp=0/.test(q);
   function resize() {
     var cap = LOWGPU ? (MOBILE ? 1.5 : 1) : MOBILE ? 1.5 : 2, dpr = applied < 0 ? Math.min(2, DPR() * (LOWGPU && !MOBILE ? 1.5 : 1))
+      : applied === 4 ? Math.min(2, DPR())   // dawn/dusk while you stand still: the screen's own resolution, never a drop
       : Math.max(.6, Math.min(cap, DPR()) * [1, .85, .72, .62][applied]);
     if (Math.abs(renderer.getPixelRatio() - dpr) > .001 || dirtySize) { renderer.setPixelRatio(dpr); renderer.setSize(window.innerWidth, window.innerHeight, false); dirtySize = false; }
   }
@@ -727,7 +728,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
   function frame(now) {
     raf = null; var dt = idle ? .016 : Math.min(.12, (now - last) / 1000 || .016), i; last = now; idle = false;   // real elapsed time, so a slow machine keeps up with the scroll instead of playing in slow motion
     // dynamic resolution: a slow GPU draws fewer pixels only while the view moves; the frame you stop on is drawn sharp
-    var tt = wantSharp ? (SHARP ? -1 : 0) : skyStill ? 0 : tier; if (retier || tt !== applied) { retier = false; applied = tt; resize(); }   // dawn/dusk while you stand still: full resolution (tier 0), never a dynamic drop
+    var tt = wantSharp ? (SHARP ? -1 : 0) : skyStill ? 4 : tier; if (retier || tt !== applied) { retier = false; applied = tt; resize(); }   // dawn/dusk while you stand still: native resolution (4), never a dynamic drop
     if (!ready) { renderer.render(scene, camera); return; }
     if (!calm) time += dt;
     p = progress();
