@@ -131,7 +131,7 @@ function confetti() {
 /* where the cube is: on the desk (pose 0) or floating in front of you (pose 1) */
 function deskPose(p, q) { ctx.node.updateWorldMatrix(true, false); ctx.node.getWorldPosition(p); ctx.node.getWorldQuaternion(q); }
 function floatPose(p, q) {
-  const cam = ctx.camera, fov = cam.fov * Math.PI / 180, d = (.057 * 1.3) / (2 * .4 * Math.tan(fov / 2));   // about 40% of the screen's height
+  const cam = ctx.camera, fov = cam.fov * Math.PI / 180, tn = Math.tan(fov / 2), d = Math.max((.057 * 1.45) / (2 * .4 * tn), (.057 * 1.45) / (2 * .66 * tn * cam.aspect));   // about 40% of the screen's height (and no more than two-thirds of its width)
   p.set(0, 0, -d).applyQuaternion(cam.quaternion).add(cam.position);
   q.copy(cam.quaternion).multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(1, 0, 0), .5)).multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), -.62));
 }
@@ -156,6 +156,7 @@ function hook(dt) {
     turnVisual(A.axis, A.layers, A.from + (A.to - A.from) * e); busy = true;
     if (A.t >= 1) { S.anim = null; sync(); A.done && A.done(); }
   } else if (!S.drag) {
+    if (!S.scrambling) S.q.dur = ctx.calm ? .06 : Math.max(.07, .17 / (1 + .5 * S.q.q.length));   // one turn snaps in 170 ms; a run of queued keys plays faster
     const st = S.q.step(dt);
     if (st) { const d = parse(st.move); turnVisual(d.axis, d.layers, d.q * Math.PI / 2 * (1 - Math.pow(1 - st.t, 3))); busy = true; if (st.t >= 1) sync(); }
     else if (S.q.done.length !== S.seen) { S.seen = S.q.done.length; sync(); after(); }
@@ -187,7 +188,8 @@ const CSS = `
 .cubeui__sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 @media (pointer: coarse), (max-width: 700px) {
   .cubeui__help { display: none; }
-  .cubeui__pad { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(70px + env(safe-area-inset-bottom, 0px)); width: min(360px, calc(100vw - 20px)); }
+  .cubeui__pad { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(72px + env(safe-area-inset-bottom, 0px)); width: min(360px, calc(100vw - 20px)); }
+  .cubeui__bar { flex-wrap: nowrap; gap: 6px; } .cubeui__bar button { padding: 10px 12px; font-size: .78rem; }
   .cubeui__pad button { padding: 11px 0; font-size: .85rem; }
   .cubeui__pad .is-on { background: #eeb26a; color: #1d1610; }
   .cubeui__top { top: 12px; }
@@ -222,8 +224,8 @@ function act(a) {
   if (S.drag) return;
   if (a === 'scramble') {
     S.q.flush(); sync(); const seq = scramble(); S.moves = 0; S.hist = []; S.running = false; S.tAcc = 0; S.scrambled = true; ui.banner.hidden = true; ui.root.classList.remove('is-solved');
-    const keep = S.q.dur; S.q.dur = ctx.calm ? 0 : .045; seq.forEach(m => S.q.push(m)); S.q.done = []; S.seen = 0;
-    const wait = () => { if (S.q.busy()) return setTimeout(wait, 50); S.q.dur = keep; S.q.done = []; S.seen = 0; }; wait();
+    S.scrambling = true; S.q.dur = ctx.calm ? 0 : .045; seq.forEach(m => S.q.push(m)); S.q.done = []; S.seen = 0;
+    const wait = () => { if (S.q.busy()) return setTimeout(wait, 50); S.scrambling = false; S.q.done = []; S.seen = 0; }; wait();
     ui.live.textContent = 'Scrambled with ' + seq.length + ' moves. The timer starts on your first move.';
   } else if (a === 'undo') {
     const mv = S.hist.pop(); if (!mv) return; if (isFace(mv)) S.moves = Math.max(0, S.moves - 1); S.q.push(inverse(mv));
@@ -277,12 +279,12 @@ function moveP(e) {
       for (const u of others) {
         const uv = new T.Vector3(); uv.setComponent(u, PITCH); const s = screenOf(h.p.clone().add(uv)), sv = [s[0] - p0[0], s[1] - p0[1]], l = Math.hypot(...sv) || 1;
         const dot = (dx * sv[0] + dy * sv[1]) / l;
-        if (!best || Math.abs(dot) > Math.abs(best.dot)) best = { u, dot, px: l / PITCH * PITCH * 4.2 };
+        if (!best || Math.abs(dot) > Math.abs(best.dot)) best = { u, dot, px: l };   // px: one cubie's width on screen
       }
       // turning about w = n x u moves the touched face along +u
       const n = new T.Vector3(...h.n), uvec = new T.Vector3(); uvec.setComponent(best.u, 1); const w = n.clone().cross(uvec);
       const wa = [Math.abs(w.x), Math.abs(w.y), Math.abs(w.z)], axis = wa.indexOf(1), wsign = Math.sign(w.getComponent(axis));
-      D.axis = axis; D.layers = [h.cubie.p[axis]]; D.sign = wsign * Math.sign(best.dot || 1); D.dirScreen = best; D.scale = Math.max(60, best.px * 3);
+      D.axis = axis; D.layers = [h.cubie.p[axis]]; D.sign = wsign * Math.sign(best.dot || 1); D.dirScreen = best; D.scale = Math.max(40, best.px * 1.6);   // about a cubie and a half of drag is a quarter turn
       D.layer = h.cubie.p[axis];
     } else {   // around the cube: sideways turns it about y, up and down about x
       if (Math.abs(dx) > Math.abs(dy)) { D.axis = 1; D.sign = dx > 0 ? 1 : -1; } else { D.axis = 0; D.sign = dy < 0 ? -1 : 1; }

@@ -25,3 +25,16 @@ Third-party assets used in the 3D room (`assets/models/room.glb`). Everything el
 Inter by Rasmus Andersson and the Inter Project Authors (SIL Open Font License 1.1, https://github.com/rsms/inter), self-hosted in `assets/fonts/` for the whole interface; licence in `assets/fonts/Inter-OFL.txt`.
 
 Bricolage Grotesque and Hanken Grotesk (SIL Open Font License) letter the in-room artwork (monitor screens, posters, notes). They are baked into those images; the site itself no longer loads them.
+
+## Music
+
+The guitar game in the room plays six tunes, all in the public domain. Each was transcribed by hand for this site (melody, chords and rhythm written out from the tune itself; no MIDI files or tabs were downloaded), and every sound is synthesized in the browser with Web Audio. The transcriptions are in `tools/room-site/play/songs.src.js`.
+
+| Title | Composer | Status |
+|---|---|---|
+| Ode to Joy (from Symphony No. 9) | Ludwig van Beethoven, 1824 | Public domain |
+| When the Saints Go Marching In | Traditional, American spiritual | Public domain |
+| Greensleeves | Traditional, English, 16th century | Public domain |
+| Für Elise (opening theme) | Ludwig van Beethoven, 1810 | Public domain |
+| In the Hall of the Mountain King (from Peer Gynt) | Edvard Grieg, 1875 | Public domain |
+| William Tell Overture (finale galop) | Gioachino Rossini, 1829 | Public domain |

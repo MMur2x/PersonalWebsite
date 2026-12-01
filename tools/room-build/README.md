@@ -38,6 +38,12 @@ Source files live in `art-source/` (git-ignored). These scripts turn `art-source
   - the 'practical' layer bakes at 768 samples (`bake_all.py`) so the coloured glow is smooth.
 - After running one, re-bake the areas it touched (v3: desk, deskwall, bed, frontwall; v4: 'practical' everywhere, plus every layer of desk, deskwall, walls and floor; run `make_lm` + `make_uvout` for the desk group first). The bake skips any lightmap that already exists, so move the old `*_lm_*.exr` files aside first.
 
+- Play v1 (`room_play_edits.py`, run on both blends and saved; it also refreshes the blend's copy of `mr_step5.py`):
+  - the wardrobe split into a carcass, a panel behind the doors (`closet_front`, drawn only while both doors are shut) and two doors, `closet_door_L` / `closet_door_R`, each with its origin on its hinge line (x 6.088, Blender y -3.770 / -4.930), three hinge knuckles and its handle; the back face of each door is its own object (`closet_door_*_in`, same pivot) so it can show only while open;
+  - a modelled interior in a new `Closet` collection and lightmap group `closet` (512 px): back and side panels, a shelf at 1.70 m with folded clothes and a cardboard box, a steel rail with eight garments on wire hangers (shirts, tees, a flannel, a hoodie, a jacket), an orange shoebox and a pair of sneakers;
+  - `bake_all.py` bakes the `closet` group with the doors hidden and the inside door faces turned open (100°), so the interior is lit as with the doors open; only this group was re-baked (all four layers).
+- Export keeps `rubik`, `guitar`, the doors, their inside faces and `closet_front` as separate nodes (and merges their material slots that share a material). `compress.mjs` gives each of them a parent node at its Blender origin, because quantizing moves a mesh's origin to the middle of its bounds; the renderer rotates and lifts those parents.
+
 ## Export notes (room v2)
 
 - Every baked object gets `lm_group` from its collection at export, so objects kept separate (hotspots such as `monitor`) never lose their lightmap.
@@ -105,6 +111,8 @@ Debug switches (URL query):
 | `?lift=a,b,c` | Night fill curve |
 | `?lmblur=0` | No smoothing in the mix pass |
 
-`Room.bench(seconds)` returns measured frame times. With `?debug`, `__room.setClock(h)` runs the sky from hour `h` and `__room.stats()` counts re-mixes.
+`Room.bench(seconds)` returns measured frame times.
+
+Things you can use (play v1): the closet doors (click, tap or Enter; also from the tour), the Rubik's cube and the guitar (walk mode only). Game code loads on first use: `assets/js/play-cube.js` and `play-guitar.js`, built from `tools/room-site/play/` by `npm run build`, which first turns the song transcriptions (`play/songs.src.js`) into chart files (`play/charts/*.json`). Unit tests: `npm test` in `tools/room-site`. In the browser: `node bench/play-check.mjs <url> [shotsDir] [--phone]` (doors, cube, guitar, Esc, the found counter, console errors), `node bench/daynight.mjs <url>` (dawn and dusk), `node bench/download.mjs <url>` (bytes by kind). With `?debug`, `__room.setClock(h)` runs the sky from hour `h` and `__room.stats()` counts re-mixes.
 
 No-WebGL / no-JavaScript fallback: `assets/images/room-still.webp` and `room-still-portrait.webp` are stills rendered from the live room at night (no interface). Re-render them if the room changes.

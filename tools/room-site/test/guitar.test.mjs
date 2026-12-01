@@ -1,0 +1,145 @@
+// node --test test/   (from tools/room-site)
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { tempoMap, judge, Scorer, Matcher, Clock, notesOf, checkChart, PERFECT, GOOD } from '../play/guitar-core.js';
+import { makeAudio, ksBuffer, freqOf } from '../play/guitar-audio.js';
+import { SONGS } from '../play/songs.src.js';
+import { build } from '../play/make-charts.mjs';
+
+const CH = SONGS.map(s => JSON.parse(readFileSync(new URL('../play/charts/' + s.id + '.json', import.meta.url))));
+function rng(seed) { return () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }; }
+
+test('six charts, all valid, and up to date with the transcriptions', () => {
+  assert.equal(CH.length, 6);
+  for (let i = 0; i < 6; i++) {
+    assert.deepEqual(checkChart(CH[i]), [], CH[i].id);
+    assert.deepEqual(build(SONGS[i]), CH[i], CH[i].id + ': run node play/make-charts.mjs');
+  }
+});
+test('difficulty order: Ode easiest ... William Tell hardest (notes per second on Normal rise)', () => {
+  const nps = CH.map(c => c.normal.notes.filter(n => !n[4]).length / c.seconds);
+  assert.ok(nps[0] < nps[4] && nps[0] < nps[5] && nps[1] < nps[5], nps.map(x => x.toFixed(2)).join(' '));
+  assert.deepEqual(CH.map(c => c.stars), [1, 2, 3, 3, 4, 5]);
+  const mk = CH[4]; assert.ok(mk.tempo.length >= 4 && mk.tempo.every((t, i) => !i || t[1] > mk.tempo[i - 1][1]), 'the Mountain King keeps speeding up');
+  assert.deepEqual(CH[2].ts, [6, 8]);
+});
+test('Easy: 3-4 lanes, single notes, nothing held; Normal: 5 lanes with chords and held notes', () => {
+  for (const c of CH) {
+    assert.ok(c.easy.lanes >= 3 && c.easy.lanes <= 4);
+    assert.ok(c.easy.notes.every(n => n[3] === 0 && n[1] < c.easy.lanes));
+    assert.ok(c.normal.notes.some(n => n[4]), c.id + ' chords');
+    if (c.id !== 'williamtell') assert.ok(c.normal.notes.some(n => n[3] > 0), c.id + ' held notes');
+    assert.ok(new Set(c.normal.notes.map(n => n[1])).size === 5, c.id + ' uses all five lanes');
+    assert.ok(c.easy.notes.length < c.normal.notes.length);
+  }
+});
+test('a higher note is never in a lane left of a lower one (within a phrase)', () => {
+  for (const c of CH) for (const lv of ['easy', 'normal']) {
+    const barLen = c.ts[0] * 4 / c.ts[1], phrase = barLen * 2 * (barLen < 2 ? 2 : 1), mel = c[lv].notes.filter(n => !n[4]);
+    for (const a of mel) for (const b of mel) if (Math.floor(a[0] / phrase + 1e-9) === Math.floor(b[0] / phrase + 1e-9) && a[2] < b[2]) assert.ok(a[1] <= b[1], `${c.id} ${lv} ${a} ${b}`);
+  }
+});
+test('notes stay playable: never two in one lane closer than the Good window allows to tell apart', () => {
+  for (const c of CH) for (const lv of ['easy', 'normal']) {
+    const ns = notesOf(c, lv), last = {};
+    for (const n of ns) { if (last[n.lane] !== undefined) assert.ok(n.t - last[n.lane] >= .085 - 1e-9, `${c.id} ${lv} ${n.t}`); last[n.lane] = n.end || n.t; }
+    if (lv === 'easy') for (let i = 1; i < ns.length; i++) assert.ok(ns[i].t - ns[i - 1].t >= .36 - 1e-9, c.id + ' easy gap');
+  }
+});
+test('backing: drums and bass cover the song and line up with the beat grid', () => {
+  for (const c of CH) {
+    assert.ok(c.drums.length > 20 && c.bass.length > 10);
+    for (const [b] of c.drums) assert.ok(b >= 0 && b <= c.beats && Math.abs(b * 4 - Math.round(b * 4)) < 1e-6, c.id + ' drum ' + b);
+    for (const [b, p, d] of c.bass) assert.ok(b >= 0 && b + d <= c.beats + 1e-6 && p >= 28 && p <= 64, c.id + ' bass');
+  }
+});
+test('tempo map: beat <-> time round trip, with tempo changes', () => {
+  const tm = tempoMap([[0, 120], [8, 60], [12, 180]]);
+  assert.equal(tm.time(8), 4); assert.equal(tm.time(12), 8); assert.ok(Math.abs(tm.time(15) - 9) < 1e-9);
+  for (let b = -2; b < 30; b += .37) assert.ok(Math.abs(tm.beat(tm.time(b)) - b) < 1e-9);
+});
+test('judging windows: Perfect within 45 ms, Good within 90 ms, otherwise nothing', () => {
+  assert.equal(PERFECT, .045); assert.equal(GOOD, .09);
+  for (const s of [1, -1]) {
+    assert.equal(judge(0), 'P'); assert.equal(judge(s * .045), 'P'); assert.equal(judge(s * .0451), 'G');
+    assert.equal(judge(s * .09), 'G'); assert.equal(judge(s * .0901), null); assert.equal(judge(s * .5), null);
+  }
+});
+test('matching presses: the earliest waiting note in the lane; late notes become misses', () => {
+  const notes = [{ t: 1, lane: 0 }, { t: 1.088, lane: 0 }, { t: 1.5, lane: 2 }];
+  const m = new Matcher(notes);
+  assert.equal(m.press(1, 1), null, 'wrong lane');
+  assert.equal(m.press(0, 1.01).note, notes[0]);
+  assert.equal(m.press(0, 1.09).note, notes[1]);
+  assert.equal(m.press(0, 1.1), null, 'both used');
+  assert.deepEqual(m.expire(1.58), [], 'the window is still open at +80 ms');
+  assert.deepEqual(m.expire(1.6), [notes[2]]);
+  assert.equal(m.press(2, 1.6), null, 'a missed note cannot be hit afterwards');
+});
+test('multiplier: x1, then up one every 10 in a row, at most x4; a miss resets it', () => {
+  const s = new Scorer(100, true), seen = [];
+  for (let i = 0; i < 45; i++) { s.hit('P'); seen.push(s.mult); }
+  assert.deepEqual([seen[0], seen[8], seen[9], seen[18], seen[19], seen[28], seen[29], seen[44]], [1, 1, 2, 2, 3, 3, 4, 4]);
+  s.miss(); assert.equal(s.mult, 1); assert.equal(s.streak, 0); assert.equal(s.best, 45);
+  const t = new Scorer(10, true); t.hit('P'); assert.equal(t.score, 50); t.hit('G'); assert.equal(t.score, 80);
+  for (let i = 0; i < 8; i++) t.hit('P'); t.hit('P'); assert.equal(t.score, 80 + 8 * 50 + 100, 'the 11th in a row scores double');
+});
+test('rock meter: Normal can fail, Easy never does; stars follow accuracy', () => {
+  const n = new Scorer(100, true), e = new Scorer(100, false);
+  for (let i = 0; i < 30; i++) { n.miss(); e.miss(); }
+  assert.ok(n.failed); assert.ok(!e.failed); assert.ok(e.meter > 0);
+  const before = n.score; n.hit('P'); assert.equal(n.score, before, 'nothing counts after failing');
+  const p = new Scorer(10, false); for (let i = 0; i < 10; i++) p.hit('P'); assert.equal(p.stars, 5); assert.equal(p.accuracy, 100);
+  const q = new Scorer(10, false); for (let i = 0; i < 5; i++) q.hit('P'); for (let i = 0; i < 5; i++) q.miss(); assert.equal(q.stars, 1);
+  const r = new Scorer(10, false); for (let i = 0; i < 10; i++) r.hit('G'); assert.equal(r.accuracy, 75); assert.equal(r.stars, 2);
+  const st = new Scorer(10, true); st.hit('P'); st.stray(); assert.equal(st.streak, 0); const ez = new Scorer(10, false); ez.hit('P'); ez.stray(); assert.equal(ez.streak, 1);
+});
+test('pause and resume never make the song clock drift', () => {
+  const r = rng(5);
+  for (let trial = 0; trial < 200; trial++) {
+    const c = new Clock(); let at = 10 + r() * 5, played = 0, rewound = 0; c.begin(at, 2); played = -2;
+    for (let k = 0; k < 20; k++) {
+      const run = r() * 3; at += run; played += run;
+      assert.ok(Math.abs(c.now(at) - played) < 1e-9);
+      c.pause(at); const gap = r() * 10; at += gap; assert.ok(Math.abs(c.now(at) - played) < 1e-9, 'the clock stands still while paused');
+      const pre = r() < .5 ? 0 : 1.5; c.resume(at, pre); played -= pre; rewound += pre;
+      assert.ok(Math.abs(c.now(at) - played) < 1e-9);
+    }
+    assert.ok(Math.abs(c.now(at) + rewound - (c.now(at) + rewound)) < 1e-9);
+  }
+});
+
+/* a stand-in AudioContext: enough to check what gets started, stopped and connected */
+function fakeAC() {
+  const P = v => ({ value: v, setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {}, setTargetAtTime() {}, cancelScheduledValues() {} });
+  const nodes = [], sources = [];
+  const node = (x = {}) => { const n = Object.assign({ out: new Set(), connect(d) { this.out.add(d); return d; }, disconnect() { this.out.clear(); } }, x); nodes.push(n); return n; };
+  const src = x => { const s = node(Object.assign({ started: null, stopAt: undefined, start(t) { this.started = t; }, stop(t) { this.stopAt = t; } }, x)); sources.push(s); return s; };
+  const ac = {
+    currentTime: 5, sampleRate: 44100, destination: node(), nodes, sources,
+    createGain: () => node({ gain: P(1) }), createDynamicsCompressor: () => node({ threshold: P(0), ratio: P(1), attack: P(0), release: P(0) }),
+    createWaveShaper: () => node({ curve: null, oversample: 'none' }), createBiquadFilter: () => node({ type: '', frequency: P(0), Q: P(0), gain: P(0) }),
+    createBufferSource: () => src({ buffer: null }), createOscillator: () => src({ type: '', frequency: P(0), detune: P(0) }),
+    createBuffer: (ch, n, sr) => ({ length: n, sampleRate: sr, data: new Float32Array(n), getChannelData() { return this.data; }, copyToChannel(a) { this.data.set(a.subarray(0, n)); } })
+  };
+  return ac;
+}
+test('quitting stops all audio, including sounds scheduled for later', () => {
+  const ac = fakeAC(), A = makeAudio(ac);
+  A.pluck(64, 5.1, 2); A.thunk(5.2); for (const k of ['k', 's', 'h', 'o', 'c']) A.drum(k, 6); A.bass(40, 7, 1); A.pad(9, 1, 8, 2); A.click(9);
+  assert.ok(A.live.size > 10);
+  A.stopAll();
+  assert.equal(A.live.size, 0);
+  for (const s of ac.sources) { assert.notEqual(s.started, null); assert.equal(s.stopAt, 0, 'stopped now, not later'); assert.equal(s.out.size, 0, 'and disconnected'); }
+  A.close(); assert.ok([...ac.nodes].every(n => !n.out.has(ac.destination)), 'nothing is connected to the speakers');
+});
+test('the plucked string is in tune (Karplus-Strong with a fractional delay)', () => {
+  for (const m of [40, 52, 64, 76, 86]) {
+    const sr = 22050, x = ksBuffer(sr, freqOf(m), .6), f = freqOf(m);
+    // where the fundamental's energy peaks: a fine DFT scan around the expected pitch, +-60 cents
+    let bestV = -1, bestC = 0;
+    for (let c = -60; c <= 60; c += 1) { const ff = f * Math.pow(2, c / 1200); let re = 0, im = 0; for (let i = 1500; i < 12000; i++) { const w = 2 * Math.PI * ff * i / sr; re += x[i] * Math.cos(w); im += x[i] * Math.sin(w); } if (re * re + im * im > bestV) { bestV = re * re + im * im; bestC = c; } }
+    assert.ok(Math.abs(bestC) <= 5, m + ': ' + bestC + ' cents');
+  }
+});

@@ -88,7 +88,27 @@ for (const layer of ["NIGHT", "PRACTICAL", "DESKLAMP", "DAY"]) {
 root.setExtras({ ...root.getExtras(), vertexLightmapScale: vlm, vertexLightmapEncoding: "irradiance = pow(attr.rgb, 2.2) * scale" });
 console.log("vertex lightmap scales", JSON.stringify(vlm));
 // 5. geometry
+// Quantizing moves each mesh's origin to the middle of its own bounds. The things you can use need their Blender origin
+// (the closet doors turn on their hinge line), so each gets a parent node, with the original name, at that origin.
+const PIVOTS = /^(closet_door_[LR](_in)?|rubik|guitar)$/;
+const pivots = root.listNodes().filter(n => PIVOTS.test(n.getName())).map(n => ({ n, m: n.getMatrix().slice() }));
 await doc.transform(reorder({ encoder: MeshoptEncoder }), quantize({ pattern: /^(POSITION|NORMAL|TANGENT|TEXCOORD_\d+)$/ }));
+const mul = (a, b) => { const o = new Array(16); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) { let v = 0; for (let k = 0; k < 4; k++) v += a[k * 4 + r] * b[c * 4 + k]; o[c * 4 + r] = v; } return o; };
+function inv(m) {   // inverse of an affine matrix (column-major): [R t]^-1 = [R^-1  -R^-1 t]
+  const a = m[0], b = m[1], c = m[2], d = m[4], e = m[5], f = m[6], g = m[8], h = m[9], i = m[10];
+  const A = e * i - f * h, B = -(d * i - f * g), C = d * h - e * g, det = a * A + b * B + c * C;
+  const r = [A / det, -(b * i - c * h) / det, (b * f - c * e) / det, B / det, (a * i - c * g) / det, -(a * f - c * d) / det, C / det, -(a * h - b * g) / det, (a * e - b * d) / det];
+  const t = [m[12], m[13], m[14]];
+  return [r[0], r[1], r[2], 0, r[3], r[4], r[5], 0, r[6], r[7], r[8], 0,
+    -(r[0] * t[0] + r[3] * t[1] + r[6] * t[2]), -(r[1] * t[0] + r[4] * t[1] + r[7] * t[2]), -(r[2] * t[0] + r[5] * t[1] + r[8] * t[2]), 1];
+}
+for (const { n, m } of pivots) {
+  const name = n.getName(), piv = doc.createNode(name).setMatrix(m), up = n.getParentNode();
+  if (up) { up.removeChild(n); up.addChild(piv); } else for (const sc of root.listScenes()) if (sc.listChildren().includes(n)) { sc.removeChild(n); sc.addChild(piv); }
+  n.setMatrix(mul(inv(m), n.getMatrix())).setName(name + "_mesh"); piv.addChild(n);
+  piv.setExtras({ pivot: true });
+}
+console.log("pivots kept", pivots.map(p => p.n.getName().replace("_mesh", "")).join(" "));
 doc.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.FILTER });
 await io.write(OUT, doc);
 const texMB = rep.reduce((s, r) => s + r.kb, 0) / 1e3;

@@ -50,7 +50,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
   var MOBILE = /[?&]room=mobile/.test(q) || (!/[?&]room=desktop/.test(q) && ((coarse && small) || (navigator.deviceMemory || 8) <= 4 || renderer.capabilities.maxTextureSize < 4096));
   var PROFILE = MOBILE ? 'mobile' : 'desktop', BASE = 'assets/models/';
   var PREMIX = +((/[?&]pm=(\d+)/.exec(q) || [])[1]) || (MOBILE ? 512 : 1024);   // lightmap pre-mix size (?pm= to compare)
-  var MV = '?v=4';   // model version: bump whenever room*.glb or the lightmaps are rebuilt, so caches never mix old and new
+  var MV = '?v=5';   // model version: bump whenever room*.glb or the lightmaps are rebuilt, so caches never mix old and new
   var GLB = BASE + (MOBILE ? 'room-mobile.glb' : 'room.glb') + MV, LMDIR = BASE + 'lightmaps/' + PROFILE + '/';
   var scene = new Scene(), camera = new PerspectiveCamera(52, 1, .05, 1500);
 
@@ -468,8 +468,8 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
   function toggleDoor(d) {
     var want = !d.open, to = want ? DOOR_MAX : 0;
     if (want) {   // never trap the visitor: if you stand in the door's way it opens only as far as it can, or not at all
-      var reach = 0; for (var a = d.a; a <= to * 1.045 + 1e-6; a += .02) { if (doorHits(d, a)) break; reach = a; }
-      if (reach < to * 1.045 - .01) to = Math.max(0, (reach - .05) / 1.045);
+      var lim = to * 1.045, reach = -1; for (var a = d.a; ; a = Math.min(lim, a + .02)) { if (doorHits(d, a)) break; reach = a; if (a >= lim) break; }   // the swing runs ~4.5% past before it settles
+      if (reach < lim) to = Math.max(0, (reach - .05) / 1.045);
       if (to < .35) { d.to = d.a; return false; }   // not even 20 degrees: it stays shut
     }
     d.open = want; d.from = d.a; d.to = to; d.t = 0; d.dur = calm ? .25 : (want ? OPEN_DUR : SHUT_DUR);
