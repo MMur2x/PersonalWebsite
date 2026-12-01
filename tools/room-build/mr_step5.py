@@ -3,13 +3,14 @@ import bpy, bmesh, math, json
 
 ATLAS = {'floor': 2048, 'walls': 2048, 'desk': 2048, 'deskwall': 1024, 'bed': 2048, 'window': 2048,
          'leftwall': 2048, 'books': 2048, 'libbooks': 2048, 'rightwall': 2048, 'frontwall': 2048,
-         'center': 2048, 'outdoor': 1024}
+         'center': 2048, 'outdoor': 1024, 'closet': 512}
 LM_SIZE = 1024
+LM_SIZES = {'closet': 512}   # play-v1: the closet interior is small and mostly in shadow
 DESKWALL = {'calendar', 'calendar_nail', 'qr', 'qr_tape', 'cork_board', 'note_ship', 'note_leet', 'note_k8s', 'note_todo',
             'note_monitor', 'pin', 'clock', 'clock_hand_hour', 'clock_hand_minute', 'clock_hand_second', 'clock_hub', 'fairy_hook'}
 WINDOW = {'window', 'curtain_rod', 'curtain_L', 'curtain_R', 'nightstand', 'portrait', 'phone', 'floating_shelf', 'shelf_succulent'}
 COLL = {'Desk_Corner': 'desk', 'Bed_Window': 'bed', 'Left_Wall': 'leftwall', 'Right_Wall': 'rightwall',
-        'Front_Wall': 'frontwall', 'Center': 'center', 'Outdoor': 'outdoor'}
+        'Front_Wall': 'frontwall', 'Center': 'center', 'Outdoor': 'outdoor', 'Closet': 'closet'}
 VLIT = {'plant_left', 'shelf_succulent'}   # leafy: thousands of UV islands, lit through vertex colours instead
 NO_LM = {'fairy_bulbs', 'fairy_clips', 'fairy_plug', 'lamp_bulb', 'floor_lamp_bulb', 'led_strip', 'console_light', 'moon', 'ceiling_light', 'lava_glass'}
 

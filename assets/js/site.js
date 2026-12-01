@@ -227,8 +227,9 @@
   document.addEventListener('room:explore', function (e) { paintExplore(!!e.detail.on); });
   $$('[data-explore]').forEach(function (b) { b.addEventListener('click', function () { setExplore(!exploring); }); });
   if ($('#exploreExit')) $('#exploreExit').addEventListener('click', function () { setExplore(false); });
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && exploring && (!drawer || drawer.hidden)) setExplore(false); });
-  window.addEventListener('scroll', function () { if (exploring && Math.abs(window.pageYOffset - exploreY) > 60) setExplore(false); }, { passive: true });   // scrolling picks the tour back up
+  function inGame() { return !!(window.Room && window.Room.playing && window.Room.playing()); }   // the cube or the guitar is open: Esc and scrolling belong to it
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && exploring && !inGame() && (!drawer || drawer.hidden)) setExplore(false); });
+  window.addEventListener('scroll', function () { if (exploring && !inGame() && Math.abs(window.pageYOffset - exploreY) > 60) setExplore(false); }, { passive: true });   // scrolling picks the tour back up
   if (pad) {
     var lastX = 0, lastY = 0, dragId = null;
     pad.addEventListener('pointerdown', function (e) { dragId = e.pointerId; lastX = e.clientX; lastY = e.clientY; pad.classList.add('is-drag'); try { pad.setPointerCapture(e.pointerId); } catch (err) {} });

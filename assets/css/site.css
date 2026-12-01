@@ -720,3 +720,21 @@ body.dim .dock__walk::before, body.dim .dock__walk .sheen::after { animation-pla
 body.dim .found { background: rgba(22, 19, 16, .94); }
 /* the résumé buttons under Contact (the hero no longer has buttons) */
 .hero__cta { margin-top: 28px; display: flex; flex-wrap: wrap; gap: 14px; }
+
+/* ---------------------------------------------------------------- play-v1: things you can use in the room
+   Pointing at the closet doors, the Rubik's cube or the guitar makes them glow (in the renderer) and the pointer a hand.
+   The cube and the guitar show a small "Click to play" chip when you walk up to them. The doors have no label: their
+   buttons are only there for the keyboard, and show a ring when you Tab to them. The games bring their own styles. */
+.plays { position: fixed; inset: 0; z-index: 4; pointer-events: none; }
+.playchip { position: absolute; left: 0; top: 0; margin: 0; padding: 0; border: 0; background: none; cursor: pointer; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .25s ease, visibility 0s linear .25s; }
+.playchip > span { display: block; transform: translate(-50%, -50%); padding: 5px 11px; border-radius: 999px; font: 600 .7rem/1.2 var(--sans); letter-spacing: .02em; white-space: nowrap; color: #f4efe6; background: rgba(22, 19, 16, .82); border: 1px solid rgba(255, 238, 214, .3); box-shadow: 0 8px 22px -10px rgba(0, 0, 0, .8); }
+.playchip.is-on { opacity: 1; visibility: visible; pointer-events: auto; transition: opacity .25s ease; }
+.playchip:hover > span, .playchip:focus-visible > span { background: rgba(238, 178, 106, .95); color: #1d1610; border-color: #f6cf9a; }
+.playchip:focus-visible { outline: none; }
+.playchip--door, .playchip--door.is-on { width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%; opacity: 0; pointer-events: none; }
+.playchip--door.is-on:focus-visible { opacity: 1; box-shadow: 0 0 0 2px var(--focus), 0 0 0 6px rgba(246, 207, 154, .25); }
+.room-hover, .room-hover body, .room-hover .lookpad { cursor: pointer; }
+html.playing { overflow: hidden; }
+.playing .lookpad, .playing .hud, .playing .stick, .playing .spots, .playing .plays, .playing .dock, .playing .steps, .playing .chev, .playing .rail, .playing .walknote { opacity: 0 !important; visibility: hidden; pointer-events: none !important; }
+.playing .nav { opacity: 0; pointer-events: none; transition: opacity .3s; }
+@media (prefers-reduced-motion: reduce) { .playchip, .playchip.is-on { transition: none; } }

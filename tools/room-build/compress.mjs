@@ -15,7 +15,7 @@ const SIZE = MOBILE
   ? { atlasColor: 1024, atlasOrm: 512, color: 512, orm: 512, normal: 0, lightmap: 512 }
   : { atlasColor: 2048, atlasOrm: 1024, color: 1024, orm: 512, normal: 0, lightmap: 1024 };
 const GLOWS = /^(screen_|phone_screen|console_led|fairy_bulb|G_.*_glow|lava_|led_strip)/;
-const ATLAS = /^(walls|floor|desk|deskwall|window|bed|leftwall|rightwall|frontwall|center|outdoor)_(alb|orm|nrm)/;
+const ATLAS = /^(walls|floor|desk|deskwall|window|bed|leftwall|rightwall|frontwall|center|outdoor|closet)_(alb|orm|nrm)/;
 
 await Promise.all([MeshoptEncoder.ready, MeshoptDecoder.ready, MeshoptSimplifier.ready]);
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS)

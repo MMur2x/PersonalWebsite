@@ -1,7 +1,7 @@
 """blender -b mayne-room_bake.blend --python bake_all.py -- <out_dir> <stage> [stage ...]
 stages: mat  (albedo / roughness / metal / normal atlases)
         night practical desklamp day  (lightmap layers, denoised, EXR)"""
-import bpy, sys, os, time
+import bpy, sys, os, time, math
 argv = sys.argv[sys.argv.index('--') + 1:]
 OUT, STAGES = argv[0], argv[1:]
 os.makedirs(OUT, exist_ok=True)
@@ -54,6 +54,10 @@ else:
     # 2x by day, where the light is stronger and cleaner
     # room v4: the string lights around the room are many small coloured sources; 768 keeps their glow smooth after denoising
     size, spp = {'desklamp': (512, 128), 'day': (LM_SIZE, 256), 'practical': (LM_SIZE, 768)}.get(ST, (LM_SIZE, 384))
+    size = min(size, LM_SIZES.get(GRP, size))
+    if GRP == 'closet':   # play-v1: the interior is baked as it looks with the doors open (doors and the front panel out of the way, inside faces swung open)
+        for n in ('closet_door_L', 'closet_door_R', 'closet_front'): bpy.data.objects[n].hide_render = True
+        for k, a in (('L', -100), ('R', 100)): bpy.data.objects['closet_door_%s_in' % k].rotation_euler[2] = math.radians(a)
     if GRP == 'vertex':
         bake_vertex(VOBJS, ST, spp, log); bpy.ops.wm.save_mainfile()
     elif not done('%s_lm_%s.exr' % (GRP, ST)) or os.path.exists(os.path.join(OUT, '%s_lm_%s.raw' % (GRP, ST))):

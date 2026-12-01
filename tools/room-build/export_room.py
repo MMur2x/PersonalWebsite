@@ -12,7 +12,9 @@ HOTSPOTS = {'monitor', 'laptop', 'paper', 'lamp', 'calendar', 'qr', 'books', 'di
 KEEP_SEPARATE = HOTSPOTS | {'clock', 'clock_hand_hour', 'clock_hand_minute', 'clock_hand_second', 'clock_hub', 'ceiling_fan',
                             'door', 'fairy_bulbs', 'lamp_bulb', 'floor_lamp_bulb', 'led_strip', 'console_light', 'lava_glass',
                             'lava_wax', 'lava_wax.001', 'lava_wax.002', 'lava_wax.003', 'record_player', 'records', 'moon',
-                            'ceiling_light', 'library_books_ph'} | VLIT
+                            'ceiling_light', 'library_books_ph',
+                            # play-v1 interactables: their own nodes, so the site can move them
+                            'rubik', 'guitar', 'closet_door_L', 'closet_door_R', 'closet_door_L_in', 'closet_door_R_in', 'closet_front'} | VLIT
 GLOW = {'lampshade_linen': 1.6, 'lamp_inner': 4.0}
 
 def load(name, color):
@@ -172,6 +174,23 @@ def borrow_light(objs, min_px=8.0, min_w=2.5):
         uv = o.data.uv_layers['LM']
         for li in o.data.polygons[fi].loop_indices: uv.data[li].uv = big[pick[1]][2]
     return len(small)
+# 1c. play-v1: the objects the site moves stay separate nodes; give each one a single slot per material (all their atlas slots
+#     point at the same group material, and the glTF exporter would otherwise make one primitive, one draw call, per slot)
+PLAY_NODES = {'rubik', 'guitar', 'closet_door_L', 'closet_door_R', 'closet_door_L_in', 'closet_door_R_in', 'closet_front', 'closet_interior'}
+def merge_slots(o):
+    me = o.data; first = {}; remap = []
+    for i, s in enumerate(o.material_slots):
+        k = s.material.name if s.material else None
+        remap.append(first.setdefault(k, i))
+    if len(first) == len(remap): return 0
+    idx = np.zeros(len(me.polygons), dtype=np.int32); me.polygons.foreach_get('material_index', idx)
+    idx = np.array(remap, dtype=np.int32)[idx]; keep = sorted(set(remap)); pos = {k: n for n, k in enumerate(keep)}
+    me.polygons.foreach_set('material_index', np.array([pos[i] for i in idx], dtype=np.int32)); me.update()
+    mats = [o.material_slots[i].material for i in keep]
+    me.materials.clear()
+    for m in mats: me.materials.append(m)
+    return len(remap) - len(keep)
+print('MERGED_SLOTS', {o.name: merge_slots(o) for o in bpy.context.scene.objects if o.name in PLAY_NODES and o.type == 'MESH'}, flush=True)
 print('BORROWED', {g: borrow_light(objs) for g, objs in G.items() if g not in ('books', 'libbooks')}, flush=True)   # book spines are thin by nature; their gaps are real shading
 # 2. UV order
 for o in bpy.context.scene.objects:

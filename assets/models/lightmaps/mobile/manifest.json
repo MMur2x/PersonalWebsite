@@ -80,6 +80,32 @@
     "size": 512
    }
   },
+  "closet": {
+   "day": {
+    "file": "closet_lm_day.ktx2",
+    "scale": 1.102501,
+    "clipped": 0.00394,
+    "size": 512
+   },
+   "desklamp": {
+    "file": "closet_lm_desklamp.ktx2",
+    "scale": 0.005148,
+    "clipped": 0.00357,
+    "size": 512
+   },
+   "night": {
+    "file": "closet_lm_night.ktx2",
+    "scale": 0.044627,
+    "clipped": 0.00385,
+    "size": 512
+   },
+   "practical": {
+    "file": "closet_lm_practical.ktx2",
+    "scale": 0.146062,
+    "clipped": 0.00394,
+    "size": 512
+   }
+  },
   "desk": {
    "day": {
     "file": "desk_lm_day.ktx2",
