@@ -27,6 +27,9 @@ ok("found counter starts at 0 of 18", (await found()) === "0 of 18", await found
 ok("all four play nodes found in room.glb", (await ev(() => Object.keys(__room.uses).sort().join())) === "cube,doorL,doorR,guitar", await ev(() => Object.keys(__room.uses)));
 ok("doors closed at load: inside hidden, front panel shown", await ev(() => { const s = __room.scene, i = s.getObjectByName("closet_interior"), f = s.getObjectByName("closet_front"); return i && !i.visible && f && f.visible && __room.uses.doorL.a === 0; }));
 
+const lmCount = () => ev(() => performance.getEntriesByType("resource").filter(e => /closet_lm_/.test(e.name)).length);
+ok("the closet's lightmaps are not part of the first download", (await lmCount()) === 0 && !(await ev(() => __room.lazy().asked)), await lmCount());
+
 /* ---- walking to the closet */
 await ev(() => { Room.explore(true); }); await wait(1500);
 await ev(() => __room.place(5.05, 4.0, Math.PI / 2, -.05)); await wait(1400);
@@ -47,6 +50,7 @@ const st1 = await ev(k => ({ a: __room.uses[k].a * 180 / Math.PI, open: __room.u
 ok("click opens the door to 100-110 degrees", st1.open && st1.a > 99 && st1.a < 111, st1);
 ok("no drawer, note, tooltip or popup when the closet opens", st1.dialogs === 0 && !st1.url, st1);
 ok("the inside shows while a door is open", st1.inside && !st1.front, st1);
+ok("its lightmaps loaded on the way (all four layers)", (await ev(() => __room.lazy().done)) && (await lmCount()) === 4, await lmCount());
 await shot("closet-open");
 // the other door with Enter
 const other = which === "doorL" ? "doorR" : "doorL";

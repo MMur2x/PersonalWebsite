@@ -335,12 +335,12 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
     uLG.value = r[1].gamma || 2.2;
     model = gltf.scene; uVS.value.set(vsc.night || 0, vsc.practical || 0, vsc.desklamp || 0, vsc.day || 0);
     var cache = {}, solids = [], nightJobs = [], laterJobs = [];
-    function makeGroup(e) {   // one area of the room: its four lightmap layers and (when pre-mixing) the texture they are mixed into
+    function makeGroup(e, g) {   // one area of the room: its four lightmap layers and (when pre-mixing) the texture they are mixed into
       var G = { s: new Vector4(), u: [{ value: black }, { value: black }, { value: black }, { value: black }], mats: [], live: { value: 1 }, day: { value: black }, stale: true, w: new Vector3(-1, -1, -1) }, size = 4;
       LAYERS.forEach(function (L, i) {
         if (!e[L]) return; G.s.setComponent(i, e[L].scale); size = Math.max(size, e[L].size || 512);
         var job = function () { return loadLM(e[L].file).then(function (t) { G.u[i].value = t; G.stale = true; }); };
-        if (i === 0) nightJobs.push(job()); else laterJobs.push(job);
+        if (LAZY_GROUPS[g]) lazyJobs.push(job); else if (i === 0) nightJobs.push(job()); else laterJobs.push(job);   // the closet's inside: only when you come to it
       });
       size = Math.min(size, PREMIX);   // pre-mixed at the lightmaps' own size (room v2: was half size on desktop, which softened every shadow edge)
       if (COMBINE) { G.rt = mixTarget(size); G.rtD = mixTarget(size); G.day.value = G.rtD.texture; }
@@ -368,7 +368,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
           if (m.isMeshStandardMaterial) { m.metalness = 0; m.metalnessMap = null; }   // no reflections (measured: they doubled the cost of every pixel), so metal keeps its baked colour
           if (!/[?&]side=double/.test(q) && !m.transparent && !m.alphaTest) m.side = FrontSide;   // backs of closed objects are never seen (measured: ~25% of GPU time)
           if (kind === 'lm') {
-            var G = groups[g] || (groups[g] = makeGroup(man[g])), u = m.userData;
+            var G = groups[g] || (groups[g] = makeGroup(man[g], g)), u = m.userData;
             G.mats.push(m); u.uS = { value: G.s }; u.lmN = G.u[0]; u.lmP = G.u[1]; u.lmL = G.u[2]; u.lmD = G.u[3]; u.lmDay = G.day; m.defines = Object.assign({}, m.defines, { MR_LIVE: "" });
             m.lightMap = COMBINE ? G.rt.texture : black; m.lightMapIntensity = 1;
           }
@@ -410,6 +410,14 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
     var i = 0; (function next() { if (i >= laterJobs.length) { later = true; dirty = true; kick(); return; } laterJobs[i++]().then(function () { dirty = true; kick(); next(); }, next); })();
   }).catch(function (e) { noWebGL(e && e.message ? e.message : String(e)); });
   var later = false;
+  /* the closet's inside (the interior and the backs of the doors) is hidden until a door opens, so its lightmaps are not part
+     of the first download: they load when you come near the closet, point at a door or Tab to it (~0.23 MB), and a door
+     waits for them (at most 1.5 s) so it never opens onto an unlit inside */
+  var LAZY_GROUPS = { closet: 1 }, lazyJobs = [], lazyP = null, lazyDone = false;
+  function loadLazy() {
+    if (!lazyP) lazyP = Promise.all(lazyJobs.map(function (j) { return j().then(null, function () {}); })).then(function () { lazyDone = true; dirty = true; kick(); });
+    return lazyP;
+  }
 
   /* ------------------------------------------------------------ things you can use: the closet doors, the Rubik's cube, the guitar.
      Each is its own node in room.glb with its own materials (so only it lights up when you point at it). You point at it
@@ -467,6 +475,11 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
   function easeShut(t) { if (calm) return t * t * (3 - 2 * t); if (t < .86) { var v = t / .86; return v * v * (3 - 2 * v); } return 1 - .015 * Math.sin(Math.PI * (t - .86) / .14); }   // swings shut, bumps the frame and rests
   function toggleDoor(d) {
     var want = !d.open, to = want ? DOOR_MAX : 0;
+    if (want && !lazyDone) {   // its lightmaps are still on the way: open as soon as they are here
+      if (d.wait) return true; d.wait = true;
+      Promise.race([loadLazy(), new Promise(function (r) { setTimeout(r, 1500); })]).then(function () { d.wait = false; if (!d.open && canUse(d)) toggleDoor(d); });
+      return true;
+    }
     if (want) {   // never trap the visitor: if you stand in the door's way it opens only as far as it can, or not at all
       var lim = to * 1.045, reach = -1; for (var a = d.a; ; a = Math.min(lim, a + .02)) { if (doorHits(d, a)) break; reach = a; if (a >= lim) break; }   // the swing runs ~4.5% past before it settles
       if (reach < lim) to = Math.max(0, (reach - .05) / 1.045);
@@ -544,6 +557,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
   function setHover(U) {
     if (U === hoverU) return;
     if (hoverU) hoverU.mats.forEach(function (m) { m.userData.uHi.value = 0; });
+    if (U && U.kind === 'door') loadLazy();
     hoverU = U; if (U) U.mats.forEach(function (m) { m.userData.uHi.value = 1.6; });   // a warm glow, a little stronger than a hotspot's
     root.classList.toggle('room-hover', !!U); kick();
   }
@@ -594,7 +608,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
         if (U.kind !== 'door' && !free) show = false;
         if (show) c.el.style.transform = 'translate3d(' + ((tmp.x * .5 + .5) * vw).toFixed(1) + 'px,' + ((1 - (tmp.y * .5 + .5)) * vh - (U.kind === 'door' ? 0 : 34)).toFixed(1) + 'px,0)';
       }
-      if (U.kind === 'door') c.el.setAttribute('aria-label', 'Closet, ' + (U.key === 'doorL' ? 'left' : 'right') + ' door: ' + (U.open ? 'close' : 'open'));
+      if (U.kind === 'door' && c.open !== U.open) { c.open = U.open; c.el.setAttribute('aria-label', 'Closet, ' + (U.key === 'doorL' ? 'left' : 'right') + ' door: ' + (U.open ? 'close' : 'open')); }   // only when it changes, not every frame
       if (show !== c.shown) { c.shown = show; c.el.classList.toggle('is-on', show); c.el.tabIndex = show ? 0 : -1; if (!show && document.activeElement === c.el) c.el.blur(); }
     }
   }
@@ -728,7 +742,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
   function frame(now) {
     raf = null; var dt = idle ? .016 : Math.min(.12, (now - last) / 1000 || .016), i; last = now; idle = false;   // real elapsed time, so a slow machine keeps up with the scroll instead of playing in slow motion
     // dynamic resolution: a slow GPU draws fewer pixels only while the view moves; the frame you stop on is drawn sharp
-    var tt = wantSharp ? (SHARP ? -1 : 0) : skyStill ? 4 : tier; if (retier || tt !== applied) { retier = false; applied = tt; resize(); }   // dawn/dusk while you stand still: native resolution (4), never a dynamic drop
+    var tt = wantSharp ? (SHARP ? -1 : 0) : skyStill ? 4 : tier; if (retier || tt !== applied) { retier = false; applied = tt; resize(); }   // dawn/dusk while you stand still: the screen's own resolution, never a dynamic drop (supersampling every frame was measured: 120-190 late frames on Iris Xe)
     if (!ready) { renderer.render(scene, camera); return; }
     if (!calm) time += dt;
     p = progress();
@@ -823,6 +837,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
     // only while the camera moves: a changing sky alone (dawn, dusk) never lowers the resolution
     var camMoved = moved > .0006 || turned > .0015 || Math.abs(p - pShown) > .0004 || (walking && (Math.abs(vel[0]) + Math.abs(vel[1]) > .002 || keys.q || keys.e)) || playMoving();
     if (camMoved && ptr && now - lastPick > 150) { lastPick = now; repick(); }   // what is under the pointer changes as you move (at most every 150 ms)
+    if (!lazyP && free && camMoved && uses.doorL && Math.hypot(fpos[0] - uses.doorL.hinge[0], fpos[2] - uses.doorL.hinge[1]) < 3) loadLazy();   // walking up to the closet
     if (!calm && intro >= 1 && !bench && applied >= 0 && camMoved) {
       // averaged, because with vsync a device managing 50 fps alternates 16.7 and 33 ms frames: counting only long frames never trips
       ema += (Math.min(dt, .05) - ema) * .08;
@@ -870,6 +885,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
     remixAll: function () { for (var g in groups) groups[g].stale = true; updateMix(0, true); }, renderer: renderer, scene: scene, camera: camera, sky: sky, kick: function () { dirty = true; kick(); },
     uses: uses, pickAt: function (x, y) { var U = pickAt(x, y); return U ? U.key : null; }, use: function (k) { return use(uses[k]); }, hover: function () { return hoverU ? hoverU.key : null; },
     walker: function () { return { pos: fpos.slice(), yaw: yaw, pitch: pitch, free: free, keys: Object.keys(keys).filter(function (k) { return keys[k]; }), joy: joy.slice() }; },
+    lazy: function () { return { asked: !!lazyP, done: lazyDone }; },
     place: function (x, z, yw, pt) { fpos[0] = x; fpos[2] = z; if (yw !== undefined) yaw = yw; if (pt !== undefined) pitch = pt; collide(fpos); kick(); }, collide: function (x, z) { return collide([x, EYE, z]); },
     pixelRatio: function () { return renderer.getPixelRatio(); }, packed: PACKED };
   window.Room = {
