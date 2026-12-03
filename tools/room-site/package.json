@@ -1,9 +1,9 @@
 {
   "name": "mayne-room-site",
   "private": true,
-  "description": "Bundles the three.js room (room.src.js) into assets/js/room.js, and the two games loaded on demand (play-cube.js, play-guitar.js)",
+  "description": "Bundles the three.js room (room.src.js) into assets/js/room.js, the two games loaded on demand (play-cube.js, play-guitar.js) and the found-counter for site.js (found.js)",
   "scripts": {
-    "build": "node play/make-charts.mjs && esbuild room.src.js --bundle --minify --format=iife --target=es2019 --legal-comments=none --outfile=../../assets/js/room.js && esbuild play/cube.js --bundle --minify --format=iife --target=es2019 --legal-comments=none --outfile=../../assets/js/play-cube.js && esbuild play/guitar.js --bundle --minify --format=iife --target=es2019 --legal-comments=none --outfile=../../assets/js/play-guitar.js && node copy-basis.mjs",
+    "build": "node play/make-charts.mjs && esbuild room.src.js --bundle --minify --format=iife --target=es2019 --legal-comments=none --outfile=../../assets/js/room.js && esbuild play/cube.js --bundle --minify --format=iife --target=es2019 --legal-comments=none --outfile=../../assets/js/play-cube.js && esbuild play/guitar.js --bundle --minify --format=iife --target=es2019 --legal-comments=none --outfile=../../assets/js/play-guitar.js && esbuild lib/found-entry.js --bundle --minify --format=iife --target=es2019 --legal-comments=none --outfile=../../assets/js/found.js && node copy-basis.mjs",
     "test": "node --test test/"
   },
   "devDependencies": {

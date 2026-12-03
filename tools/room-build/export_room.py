@@ -8,7 +8,7 @@ BAKE, OUT_GLB = argv[0], argv[1]
 exec(bpy.data.texts['mr_step5.py'].as_string())
 
 HOTSPOTS = {'monitor', 'laptop', 'paper', 'lamp', 'calendar', 'qr', 'books', 'diploma', 'cap', 'frames', 'f0', 'f1', 'f2',
-            'f3', 'f4', 'portrait', 'phone', 'window', 'bag'}
+            'f3', 'f4', 'portrait', 'phone', 'window', 'bag', 'projects'}
 KEEP_SEPARATE = HOTSPOTS | {'clock', 'clock_hand_hour', 'clock_hand_minute', 'clock_hand_second', 'clock_hub', 'ceiling_fan',
                             'door', 'fairy_bulbs', 'lamp_bulb', 'floor_lamp_bulb', 'led_strip', 'console_light', 'lava_glass',
                             'lava_wax', 'lava_wax.001', 'lava_wax.002', 'lava_wax.003', 'record_player', 'records', 'moon',

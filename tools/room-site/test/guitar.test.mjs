@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { tempoMap, judge, Scorer, Matcher, Clock, notesOf, checkChart, PERFECT, GOOD } from '../play/guitar-core.js';
+import { tempoMap, judge, Scorer, Matcher, Clock, notesOf, checkChart, visibleSongs, PERFECT, GOOD } from '../play/guitar-core.js';
 import { makeAudio, ksBuffer, freqOf } from '../play/guitar-audio.js';
 import { SONGS } from '../play/songs.src.js';
 import { build } from '../play/make-charts.mjs';
@@ -10,17 +10,17 @@ import { build } from '../play/make-charts.mjs';
 const CH = SONGS.map(s => JSON.parse(readFileSync(new URL('../play/charts/' + s.id + '.json', import.meta.url))));
 function rng(seed) { return () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }; }
 
-test('six charts, all valid, and up to date with the transcriptions', () => {
-  assert.equal(CH.length, 6);
-  for (let i = 0; i < 6; i++) {
+test('seven charts (six, plus the bonus song), all valid, and up to date with the transcriptions', () => {
+  assert.equal(CH.length, 7);
+  for (let i = 0; i < 7; i++) {
     assert.deepEqual(checkChart(CH[i]), [], CH[i].id);
     assert.deepEqual(build(SONGS[i]), CH[i], CH[i].id + ': run node play/make-charts.mjs');
   }
 });
 test('difficulty order: Ode easiest ... William Tell hardest (notes per second on Normal rise)', () => {
-  const nps = CH.map(c => c.normal.notes.filter(n => !n[4]).length / c.seconds);
+  const six = CH.slice(0, 6), nps = six.map(c => c.normal.notes.filter(n => !n[4]).length / c.seconds);
   assert.ok(nps[0] < nps[4] && nps[0] < nps[5] && nps[1] < nps[5], nps.map(x => x.toFixed(2)).join(' '));
-  assert.deepEqual(CH.map(c => c.stars), [1, 2, 3, 3, 4, 5]);
+  assert.deepEqual(six.map(c => c.stars), [1, 2, 3, 3, 4, 5]);
   const mk = CH[4]; assert.ok(mk.tempo.length >= 4 && mk.tempo.every((t, i) => !i || t[1] > mk.tempo[i - 1][1]), 'the Mountain King keeps speeding up');
   assert.deepEqual(CH[2].ts, [6, 8]);
 });
@@ -110,6 +110,17 @@ test('pause and resume never make the song clock drift', () => {
   }
 });
 
+test('the bonus song: public domain, charted like the others, and hidden until everything in the room is found', () => {
+  const b = CH[6];
+  assert.equal(b.id, 'jinglebells'); assert.equal(b.bonus, true); assert.equal(b.level, 'Bonus');
+  assert.ok(CH.every(c => c.year < 1900), 'every tune was published before 1900 (public domain)');
+  assert.ok(CH.slice(0, 6).every(c => !c.bonus), 'only the seventh is a bonus');
+  assert.ok(b.seconds > 45 && b.seconds < 120, 'a full-length song: ' + b.seconds);
+  assert.ok(b.normal.notes.length > b.easy.notes.length && b.easy.notes.length >= 40);
+  assert.deepEqual(visibleSongs(CH, false), [0, 1, 2, 3, 4, 5]);
+  assert.deepEqual(visibleSongs(CH, true), [0, 1, 2, 3, 4, 5, 6]);
+});
+
 /* a stand-in AudioContext: enough to check what gets started, stopped and connected */
 function fakeAC() {
   const P = v => ({ value: v, setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {}, setTargetAtTime() {}, cancelScheduledValues() {} });
@@ -133,6 +144,12 @@ test('quitting stops all audio, including sounds scheduled for later', () => {
   assert.equal(A.live.size, 0);
   for (const s of ac.sources) { assert.notEqual(s.started, null); assert.equal(s.stopAt, 0, 'stopped now, not later'); assert.equal(s.out.size, 0, 'and disconnected'); }
   A.close(); assert.ok([...ac.nodes].every(n => !n.out.has(ac.destination)), 'nothing is connected to the speakers');
+});
+test("all of the game's sound goes through the output it is given (the site's master volume), never straight to the speakers", () => {
+  const ac = fakeAC(), out = ac.createGain(), A = makeAudio(ac, out);
+  A.pluck(64, 5.1); A.drum('k', 5.2); A.click(5.3);
+  assert.ok(ac.nodes.some(n => n.out.has(out)), 'something feeds the master');
+  assert.ok(ac.nodes.every(n => n === out || !n.out.has(ac.destination)), 'nothing but the master reaches the speakers');
 });
 test('the plucked string is in tune (Karplus-Strong with a fractional delay)', () => {
   for (const m of [40, 52, 64, 76, 86]) {

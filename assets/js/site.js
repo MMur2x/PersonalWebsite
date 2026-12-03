@@ -1,6 +1,6 @@
-/* Mayne Murray — interactions. Vanilla JS, no dependencies.
-   The room's overlays, hotspots and drawer, 3D tilt, the turning project stage,
-   the skill cloud, the leadership deck, the résumé sheet and small conveniences. */
+/* Mayne Murray — interactions. Vanilla JS, no dependencies (found.js, built from tools/room-site/lib/core.js, loads first).
+   The room's overlays, hotspots and drawer, the found counter and its reward, the sound button, 3D tilt, the turning
+   project stage, the skill cloud, the leadership deck, the résumé sheet, privacy-friendly counting and small conveniences. */
 (function () {
   'use strict';
   var root = document.documentElement;
@@ -10,6 +10,33 @@
   function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
   function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
 
+  /* ------------------------------------------------------------ counting visits: GoatCounter (no cookies, no personal data).
+     OFF while GOATCOUNTER is blank. To switch it on, put your GoatCounter code here, e.g. 'maynemurray' for
+     https://maynemurray.goatcounter.com. Never counts localhost, ?debug or visitors who ask not to be tracked (Do Not Track). */
+  var GOATCOUNTER = '';
+  var gcOn = !!GOATCOUNTER && !/^(localhost|127\.0\.0\.1|\[::1\]|)$/.test(location.hostname) && !/[?&]debug/.test(location.search) &&
+    !(navigator.doNotTrack === '1' || window.doNotTrack === '1' || navigator.msDoNotTrack === '1'), gcQueue = [];
+  if (gcOn) {
+    var gs = document.createElement('script'); gs.async = true; gs.src = 'https://gc.zgo.at/count.js';
+    gs.setAttribute('data-goatcounter', 'https://' + GOATCOUNTER + '.goatcounter.com/count');
+    gs.onload = function () { while (gcQueue.length) track.apply(null, gcQueue.shift()); };
+    document.head.appendChild(gs);
+  }
+  function track(name, title) {   // an event: shows in GoatCounter as its own "page" (name), with a readable title
+    if (!gcOn) return;
+    if (!window.goatcounter || !window.goatcounter.count) { if (gcQueue.length < 40) gcQueue.push([name, title]); return; }
+    try { window.goatcounter.count({ path: name, title: title || name, event: true }); } catch (e) {}
+  }
+  window.__track = track;
+  document.addEventListener('click', function (e) {   // contact links and the résumé download
+    var a = e.target.closest && e.target.closest('a[href]'); if (!a) return; var h = a.getAttribute('href');
+    if (/^mailto:/.test(h)) track('click-email', 'Email link');
+    else if (/linkedin\.com/.test(h)) track('click-linkedin', 'LinkedIn link');
+    else if (/github\.com/.test(h)) track('click-github', 'GitHub link');
+    else if (/\.pdf/.test(h) && a.hasAttribute('download')) track('resume-download', 'Résumé PDF downloaded');
+  }, true);
+  document.addEventListener('room:song', function (e) { track('guitar-song', 'Guitar song started: ' + ((e.detail && e.detail.title) || '')); });
+
   /* ------------------------------------------------------------ toast */
   var toast = $('#toast'), toastT = null;
   function say(msg) { if (!toast) return; toast.textContent = msg; toast.classList.add('is-on'); clearTimeout(toastT); toastT = setTimeout(function () { toast.classList.remove('is-on'); }, 1900); }
@@ -18,7 +45,7 @@
   $$('.hi').forEach(function (el, i) { el.style.setProperty('--i', i); });
   function reveal() { root.classList.add('is-revealed'); }
   document.addEventListener('room:settled', reveal);
-  if (calm || !window.Room) reveal();
+  if (calm || !window.Room || !root.classList.contains('room-loading')) reveal();   // already settled (no WebGL, or holding on a slow connection): no wait
   // never leave the page hidden if something stalls; while the room is still downloading, wait a little longer (at most ~27 s)
   var waits = 0; (function safety() { setTimeout(function () { if (root.classList.contains('room-loading') && ++waits < 6) return safety(); reveal(); }, 4500); })();
 
@@ -141,40 +168,91 @@
     f3: { kicker: 'Frame 4 · Jul 2024 to Jun 2025', title: 'SEO Career, Technology Track', org: 'Sponsors for Educational Opportunity', body: card(3), keys: [{ label: 'Leadership in full', href: '#about' }] },
     f4: { kicker: 'Frame 5 · Jul 2025', title: 'Grow with Google Scholar', org: 'Google · Coursera', body: card(4), keys: [{ label: 'Leadership in full', href: '#about' }] },
     portrait: { kicker: 'On the nightstand', title: 'Mayne Murray', org: 'Software engineer · Framingham, MA', body: function () { return from('.about__me > p') ? '<p>' + from('.about__me > p') + '</p>' : ''; }, keys: [{ label: 'About me', href: '#about' }, { label: 'Say hello', href: '#contact', ink: true }] },
-    window: { kicker: 'Out the window', title: 'Say hello', org: 'Framingham, Massachusetts', body: '<p>Recruiting, collaborating, or comparing notes on observability tooling. I’d like to hear from you.</p>', keys: [{ label: 'Email me', href: 'mailto:maynemurray@gmail.com', ink: true }, { label: 'LinkedIn', href: 'https://www.linkedin.com/in/mayne-murray/', ext: true }, { label: 'GitHub', href: 'https://github.com/MMur2x', ext: true }] },
+    window: { kicker: 'Out the window', title: 'Say hello', org: 'Framingham, Massachusetts', body: '<p>I’m not looking for new roles. If you’d like to collaborate or compare notes on observability tooling, I’d like to hear from you.</p><p>For my latest updates, see LinkedIn.</p>', keys: [{ label: 'Email me', href: 'mailto:maynemurray@gmail.com', ink: true }, { label: 'LinkedIn', href: 'https://www.linkedin.com/in/mayne-murray/', ext: true }, { label: 'GitHub', href: 'https://github.com/MMur2x', ext: true }] },
+    projects: { kicker: 'On the pinboard', title: 'Projects', pages: function () { return $$('.tab').length || 4; }, page: function (n) {
+      var t = $$('.tab')[n], b = t && $('b', t), m = t && $('.mono', t);
+      return { title: b ? b.textContent : 'Project ' + (n + 1), org: m ? m.textContent : '', body: proj(n)(), show: n };
+    } },
     bag: { kicker: 'Packed for campus · Spring 2025', title: 'Data Management Intern', org: 'University of Massachusetts Lowell · Lowell, MA', body: function () { return job('#exp-uml')() + '<p><b>Also on campus</b></p>' + card(5)(); }, keys: [K.work('#exp-uml')] }
   };
   var drawer = $('#drawer'), dKick = $('#drawerKicker'), dTitle = $('#drawerTitle'), dOrg = $('#drawerOrg'), dBody = $('#drawerBody'), dKeys = $('#drawerKeys'), lastSpot = null, hideT = null;
   // what you have looked at lives in memory only: every visit (reload, new tab, coming back later) starts at 0
-  var total = Object.keys(DETAIL).filter(function (k) { return !DETAIL[k].skip; }).length, found = {};
+  // the total is the number of spots on the page that count (the wall's far-off dot only points at the five frames), so a new
+  // spot raises it by itself. Found.js holds the count.
+  var spotKeys = $$('.spot').map(function (s) { return s.getAttribute('data-spot'); }).filter(function (k) { return DETAIL[k] && !DETAIL[k].skip; });
+  var found = (window.MRFound || function (keys) {   // found.js missing: the same thing, simply
+    var seen = {}, done = false; return { get total() { return keys.length; }, get count() { return Object.keys(seen).length; }, has: function (k) { return !!seen[k]; },
+      missing: function () { return keys.filter(function (k) { return !seen[k]; }); }, reset: function () { seen = {}; done = false; },
+      mark: function (k) { if (keys.indexOf(k) < 0 || seen[k]) return { newly: false, complete: false }; seen[k] = 1; var c = !done && Object.keys(seen).length === keys.length; if (c) done = true; return { newly: true, complete: c }; } };
+  })(spotKeys), total = found.total;
   try { localStorage.removeItem('mr-found'); } catch (e) {}   // older versions saved it; clear what they left behind
   var foundN = $('#foundN'), foundT = $('#foundT'), foundArc = $('#foundArc'), foundBtn = $('#foundBtn');
   function paintFound(bump) {
-    var n = Object.keys(found).length; if (foundN) foundN.textContent = n; if (foundT) foundT.textContent = total;
+    var n = found.count; if (foundN) foundN.textContent = n; if (foundT) foundT.textContent = total;
     if (foundArc) foundArc.style.strokeDashoffset = 100 - n / total * 100;
-    var wall = ['f0', 'f1', 'f2', 'f3', 'f4'].every(function (k) { return found[k]; });   // the wall's single far-off dot reads Viewed once all five frames are
-    $$('.spot').forEach(function (s) { var k = s.getAttribute('data-spot'); s.classList.toggle('is-found', !!found[k] || (k === 'frames' && wall)); });
+    var wall = ['f0', 'f1', 'f2', 'f3', 'f4'].every(function (k) { return found.has(k); });   // the wall's single far-off dot reads Viewed once all five frames are
+    $$('.spot').forEach(function (s) { var k = s.getAttribute('data-spot'); s.classList.toggle('is-found', found.has(k) || (k === 'frames' && wall)); });
     if (bump && foundBtn) { foundBtn.classList.remove('is-bump'); void foundBtn.offsetWidth; foundBtn.classList.add('is-bump'); }
   }
   paintFound();
   // back/forward can restore this page from memory with the old progress still in it: start over then too
-  window.addEventListener('pageshow', function (e) { if (e.persisted) { found = {}; paintFound(); } });
+  window.addEventListener('pageshow', function (e) { if (e.persisted) { found.reset(); paintFound(); hideReward(true); } });
   if (foundBtn) foundBtn.addEventListener('click', function () {
-    var n = Object.keys(found).length;
-    if (n >= total) { say('You found everything in the room'); return; }
-    var miss = Object.keys(DETAIL).filter(function (k) { return !DETAIL[k].skip && !found[k]; })[0], el = $('.spot[data-spot="' + miss + '"] span');
+    var n = found.count;
+    if (n >= total) { showReward(); return; }
+    var miss = found.missing()[0], el = $('.spot[data-spot="' + miss + '"] span');
     say((total - n) + ' left. Try the ' + (el ? el.textContent.toLowerCase() : 'next corner'));
   });
+
+  /* ------------------------------------------------------------ the reward: everything found. A small card that slides in beside
+     the room (never over it, never taking focus), read out by screen readers, closed with its button or Esc. */
+  var reward = $('#reward'), rewardLive = $('#rewardLive'), rewardT = null;
+  function showReward() {
+    if (!reward) return; clearTimeout(rewardT);
+    var count = $('#rewardCount'); if (count) count.textContent = total + ' of ' + total + ' found';
+    var canPlay = !!(window.Room && window.Room.playBonus && !root.classList.contains('no-webgl') && window.Room.ready && window.Room.ready());
+    $('#rewardPlay').hidden = !canPlay;
+    $('#rewardBonus').textContent = canPlay ? 'You’ve unlocked a bonus song on the guitar: Jingle Bells.' : 'In the 3D room, this unlocks a bonus song on the guitar.';
+    reward.hidden = false; void reward.offsetWidth; reward.classList.add('is-on');
+    if (rewardLive) { rewardLive.textContent = ''; setTimeout(function () { rewardLive.textContent = 'You found everything in the room. Thanks for looking around.' + (canPlay ? ' A bonus song is unlocked on the guitar.' : ''); }, 60); }
+  }
+  function hideReward(now) {
+    if (!reward || reward.hidden) return; reward.classList.remove('is-on');
+    clearTimeout(rewardT); rewardT = setTimeout(function () { reward.hidden = true; }, calm || now ? 0 : 400);
+  }
+  if (reward) {
+    $('#rewardClose').addEventListener('click', function () { hideReward(); if (foundBtn) foundBtn.focus({ preventScroll: true }); });
+    $('#rewardPlay').addEventListener('click', function () { hideReward(); closeDrawer(true); if (window.Room && window.Room.playBonus) window.Room.playBonus(); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !reward.hidden && (!drawer || drawer.hidden) && !inGame()) hideReward(); });
+  }
+  function foundAll() {
+    if (window.Room && window.Room.unlock) window.Room.unlock();
+    track('found-everything', 'Found everything in the room');
+    showReward();
+  }
   function openDrawer(key, src) {
     var d = DETAIL[key]; if (!d || !drawer) return;
     clearTimeout(hideT); lastSpot = src || null;
-    dKick.innerHTML = '<span class="eyebrow__dot"></span>' + d.kicker; dTitle.textContent = d.title; dOrg.textContent = d.org || '';
-    dBody.innerHTML = typeof d.body === 'function' ? d.body() : d.body; $$('[id]', dBody).forEach(function (x) { x.removeAttribute('id'); }); $$('button, [data-tilt]', dBody).forEach(function (x) { if (x.tagName === 'BUTTON') x.remove(); });
+    if (d.pages) fillPage(d, 0); else fill(d.kicker, d.title, d.org, typeof d.body === 'function' ? d.body() : d.body, d.keys);
+    drawer.hidden = false; void drawer.offsetWidth; drawer.classList.add('is-open'); drawer.scrollTop = 0;
+    $('#drawerClose').focus({ preventScroll: true });
+    if (!d.skip) { var r = found.mark(key); if (r.newly) { paintFound(true); if (r.complete) foundAll(); } }
+  }
+  function fillPage(d, n) {   // the pinboard: one project per page, with Previous and Next
+    var len = d.pages(), i = ((n % len) + len) % len, pg = d.page(i);
+    fill(d.kicker + ' · ' + (i + 1) + ' of ' + len, pg.title, pg.org, pg.body, [
+      { label: 'Previous', page: i - 1 }, { label: 'Next', page: i + 1, ink: true }, K.show(pg.show)
+    ], function (k) { fillPage(d, k.page); var b = $$('button', dKeys).filter(function (x) { return x.textContent === k.label; })[0]; if (b) b.focus({ preventScroll: true }); drawer.scrollTop = 0; });
+  }
+  function fill(kicker, title, org, body, keys, onPage) {
+    dKick.innerHTML = '<span class="eyebrow__dot"></span>' + kicker; dTitle.textContent = title; dOrg.textContent = org || '';
+    dBody.innerHTML = body; $$('[id]', dBody).forEach(function (x) { x.removeAttribute('id'); }); $$('button, [data-tilt]', dBody).forEach(function (x) { if (x.tagName === 'BUTTON') x.remove(); });
     dKeys.innerHTML = '';
-    d.keys.forEach(function (k) {
+    keys.forEach(function (k) {
       var el = document.createElement(k.href ? 'a' : 'button'); el.className = 'key key--sm' + (k.ink ? ' key--ink' : ''); el.textContent = k.label;
       if (k.href) { el.href = k.href; if (k.ext) { el.target = '_blank'; el.rel = 'noopener'; } if (k.download) el.setAttribute('download', ''); } else el.type = 'button';
       el.addEventListener('click', function () {
+        if (k.page !== undefined) { onPage(k); return; }
         if (k.lamp) { toggleLamp(); return; }
         if (k.resume) { openResume(); return; }
         if (k.go !== undefined) { goStop(k.go); return; }
@@ -183,12 +261,6 @@
       });
       dKeys.appendChild(el);
     });
-    drawer.hidden = false; void drawer.offsetWidth; drawer.classList.add('is-open'); drawer.scrollTop = 0;
-    $('#drawerClose').focus({ preventScroll: true });
-    if (!d.skip && !found[key]) {
-      found[key] = 1;
-      paintFound(true); if (Object.keys(found).length === total) say('That’s everything. You know the room now');
-    }
   }
   function closeDrawer(quiet) {
     if (window.Room && window.Room.blur) window.Room.blur(); focusStop = -1;
@@ -224,7 +296,15 @@
     if (on && inAfter) window.scrollTo({ top: STOPS[STOPS.length - 1] * filmMax(), behavior: 'auto' });
     if (on) closeDrawer(true); window.Room.explore(on);
   }
-  document.addEventListener('room:explore', function (e) { paintExplore(!!e.detail.on); });
+  document.addEventListener('room:explore', function (e) { paintExplore(!!e.detail.on); if (e.detail.on) track('walk-mode', 'Walk mode entered'); });
+  document.addEventListener('room:load', function () { queue(); });   // a slow connection asked for the room after all
+
+  /* ------------------------------------------------------------ the speaker: one switch for every sound (room.js keeps the master
+     volume). Off until you press it or start a guitar song; this visit only. */
+  var soundBtn = $('#soundBtn');
+  function paintSound(on) { if (!soundBtn) return; soundBtn.setAttribute('aria-pressed', on ? 'true' : 'false'); soundBtn.title = on ? 'Sound is on' : 'Sound is off'; }
+  if (soundBtn) soundBtn.addEventListener('click', function () { if (!window.Room || !window.Room.sound) return; var on = window.Room.sound(!window.Room.sound()); paintSound(on); say(on ? 'Sound on' : 'Sound off'); });
+  document.addEventListener('room:sound', function (e) { paintSound(!!e.detail.on); });
   $$('[data-explore]').forEach(function (b) { b.addEventListener('click', function () { setExplore(!exploring); }); });
   if ($('#exploreExit')) $('#exploreExit').addEventListener('click', function () { setExplore(false); });
   function inGame() { return !!(window.Room && window.Room.playing && window.Room.playing()); }   // the cube or the guitar is open: Esc and scrolling belong to it
@@ -438,6 +518,7 @@
   function openResume() {
     if (!sheet) return;
     var f = $('iframe', sheet); if (f && !f.getAttribute('src')) f.setAttribute('src', f.getAttribute('data-src'));
+    track('resume-open', 'Résumé opened');
     if (typeof sheet.showModal === 'function') sheet.showModal(); else window.open('assets/docs/mayne-murray-resume.pdf', '_blank');
   }
   $$('[data-resume]').forEach(function (b) { b.addEventListener('click', openResume); });

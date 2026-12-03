@@ -79,6 +79,9 @@ export class Clock {
   resume(at, pre = 0) { if (this.paused) { this.start = at - (this.pos - pre); this.paused = false; } }
 }
 
+/* the song list: the bonus song (chart.bonus) shows only once it is unlocked (everything in the room found) */
+export function visibleSongs(charts, unlocked) { return charts.map((c, i) => i).filter(i => !charts[i].bonus || unlocked); }
+
 /* checking a chart: used by the tests and by make-charts.mjs */
 export function checkChart(c) {
   const err = [];

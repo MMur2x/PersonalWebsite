@@ -25,9 +25,9 @@ export function ksBuffer(sr, freq, secs, bright = .5, seed = 1) {   // returns a
 }
 export const freqOf = m => 440 * Math.pow(2, (m - 69) / 12);
 
-export function makeAudio(ac) {
+export function makeAudio(ac, out) {   // out: where it all goes (the site's master volume); the speakers if none
   const live = new Set(), cache = new Map();
-  const master = ac.createGain(); master.gain.value = .6; master.connect(ac.destination);
+  const master = ac.createGain(); master.gain.value = .6; master.connect(out || ac.destination);
   const comp = ac.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 3; comp.attack.value = .004; comp.release.value = .2; comp.connect(master);
   const band = ac.createGain(); band.gain.value = .55; band.connect(comp);   // the backing, under the guitar
   // the guitar: light drive, then a warm low-pass and a touch of body

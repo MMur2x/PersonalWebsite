@@ -7,7 +7,7 @@ Live: https://mmur2x.github.io/PersonalWebsite/
 The page itself is plain HTML, CSS and JavaScript (`index.html`, `assets/css/site.css`, `assets/js/site.js`). The room is a Blender scene with baked lighting, shown with three.js. It has two build steps, and both are documented in **[tools/room-build/README.md](tools/room-build/README.md)**:
 
 1. **The model** (Blender → `assets/models/`): bake the lighting, export, convert the lightmaps, compress. Scripts are in `tools/room-build/`. The .blend sources live in `art-source/`, which is git-ignored.
-2. **The viewer** (`tools/room-site/room.src.js` → `assets/js/room.js`): run `npm install` once, then `npm run build` in `tools/room-site`. Edit `room.src.js`, never the minified `room.js`.
+2. **The viewer** (`tools/room-site/room.src.js` → `assets/js/room.js`): run `npm install` once, then `npm run build` in `tools/room-site`. Edit `room.src.js`, never the minified `room.js`. The same build makes the two games (`play-cube.js`, `play-guitar.js`) and `found.js` (the found counter site.js uses, from `tools/room-site/lib/core.js`). `npm test` runs the tests (games, found total and reward, sound, loading bar).
 
 ## Three ways to move
 
@@ -16,6 +16,13 @@ The page itself is plain HTML, CSS and JavaScript (`index.html`, `assets/css/sit
   - On a phone, a stick appears bottom-left to walk, and you drag anywhere to look.
   - Scrolling, Esc or "Back to the tour" returns to the tour.
 - **Click a dot:** the camera walks up to that object and a drawer opens with the detail. Dots are green until viewed, then red with a "Viewed" tag. "Found" progress lives in memory only and starts at 0 on every visit.
+  - The total is the number of `.spot` buttons in `index.html` that have a `DETAIL` entry (the wall's far-off dot only points at the five frames), so adding a spot raises it by itself. It is 19 now.
+  - Finding all of them slides in a small "You found everything" card (thanks, links, and a bonus song on the guitar: Jingle Bells).
+  - The Projects pinboard beside the desk opens the four projects in the drawer, with Previous and Next.
+
+## Sound
+
+Off until you press the speaker in the dock or start a guitar song (which switches it on). Every sound (the guitar game, the closet doors) goes through one master volume in `room.src.js` (`soundMaster` in `tools/room-site/lib/core.js`), and nothing is made before you click, tap or press a key. The choice lasts for the visit only.
 
 ## How it works
 
@@ -48,7 +55,9 @@ The page itself is plain HTML, CSS and JavaScript (`index.html`, `assets/css/sit
 
 ## Fallbacks and performance
 
-- **No WebGL or no JavaScript:** the overlays become a normal stacked page over a still of the room (`assets/images/room-still*.webp`), and every detail is still reachable.
+- **No WebGL or no JavaScript:** the overlays become a normal stacked page over a still of the room (`assets/images/room-still*.webp`), and every detail is still reachable. Without JavaScript a `<noscript>` note says so and links to each section, and every section is laid out flat (all four projects, every leadership card, every skill).
+- **Loading:** the still of the room shows at once (portrait version on tall screens), with "Switching on the lights" and a bar that counts real bytes of the first view: the model and the night lightmaps (and the daylight ones if it is day). The lamp and daylight layers come afterwards, when the browser is idle, and each lamp fades on as its light arrives. The closet's lightmaps load only when you come to the closet.
+- **Save-Data or a very slow connection** (2G, or 3G under 0.7 Mbit/s): the page stays on the still with a "Load the 3D room" button, and everything else works. `?hold` forces this, `?room=load` skips it.
 - **Reduced motion:** no intro, no camera easing, no pulsing or sweeping buttons, and the illustrations stay still.
 - **Performance:**
   - The room only redraws while something moves, and all lighting is baked.
@@ -62,7 +71,15 @@ The page itself is plain HTML, CSS and JavaScript (`index.html`, `assets/css/sit
 python3 -m http.server 8000
 ```
 
-Then open http://localhost:8000. Old page addresses (`experience.html`, `projects.html` and so on) redirect into the single page.
+Then open http://localhost:8000. Old page addresses (`experience.html`, `projects.html` and so on) redirect into the single page (`resume.html` opens the résumé).
+
+`sitemap.xml` lists the page for search engines (update its `lastmod` when the content changes, and submit it once in Google Search Console). `404.html` ("Wrong room.") is what GitHub Pages shows for any address that does not exist; its links are absolute (`/PersonalWebsite/...`) because it can be served at any depth.
+
+## Privacy
+
+There are no cookies and nothing is stored in the browser: the found counter, game scores, settings and the sound switch all live in memory and are gone when you leave.
+
+Visit counting with [GoatCounter](https://www.goatcounter.com/) is built in but **off**. To switch it on, set `var GOATCOUNTER = ''` at the top of `assets/js/site.js` to your GoatCounter code (for `https://<code>.goatcounter.com`). When on, it loads `gc.zgo.at/count.js` asynchronously, never counts localhost or `?debug`, and does nothing for visitors with Do Not Track switched on. GoatCounter keeps no personal data and sets no cookies. Besides page views it counts a few events: walk mode entered, résumé opened, résumé PDF downloaded, everything found, a guitar song started, and clicks on the email, LinkedIn and GitHub links.
 
 ### The time outside
 
