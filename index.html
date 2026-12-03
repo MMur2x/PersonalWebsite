@@ -4,27 +4,46 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mayne’s Room — Mayne Murray, Software Engineer</title>
-<meta name="description" content="Mayne’s Room is the portfolio of Mayne Murray, a software engineer and Computer Science student at UMass Lowell (Class of 2027) and former Software Engineer Intern at Fidelity Investments. Walk around a 3D bedroom and click things to find out who he is.">
+<meta name="description" content="The portfolio of Mayne Murray, a Computer Science student at UMass Lowell (Class of 2027) joining Fidelity Investments full-time as a Software Engineer in the LEAP program. Walk around a 3D bedroom and click things to find out who he is.">
+<link rel="canonical" href="https://mmur2x.github.io/PersonalWebsite/">
 <meta name="author" content="Mayne Murray">
 <meta property="og:title" content="Mayne’s Room — Mayne Murray, Software Engineer">
-<meta property="og:description" content="A 3D bedroom you can walk around. Everything in it is something Mayne built, earned or cares about.">
-<meta property="og:image" content="https://mmur2x.github.io/PersonalWebsite/assets/images/headshot.jpg">
+<meta property="og:description" content="A 3D bedroom you can walk around. Everything in it is something Mayne Murray, a software engineer joining Fidelity Investments full-time, built, earned or cares about.">
+<meta property="og:url" content="https://mmur2x.github.io/PersonalWebsite/">
+<meta property="og:image" content="https://mmur2x.github.io/PersonalWebsite/assets/images/og-room.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Mayne’s bedroom at night, seen from the doorway, with the words Mayne Murray · Software Engineer">
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Mayne’s Room — Mayne Murray, Software Engineer">
+<meta name="twitter:description" content="A 3D bedroom you can walk around. Everything in it is something Mayne Murray, a software engineer joining Fidelity Investments full-time, built, earned or cares about.">
+<meta name="twitter:image" content="https://mmur2x.github.io/PersonalWebsite/assets/images/og-room.jpg">
+<meta name="twitter:image:alt" content="Mayne’s bedroom at night, seen from the doorway, with the words Mayne Murray · Software Engineer">
 <link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="assets/icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
 <meta name="theme-color" content="#0c0a08">
 <meta name="color-scheme" content="dark">
-<script>document.documentElement.classList.add('js');</script>
+<script>(function (d) { d.classList.add('js', 'room-wait');
+  // arriving at a section (#work, or from an old page address): jump straight there, not a long smooth scroll through the room
+  if (location.hash.length > 1) { d.style.scrollBehavior = 'auto'; addEventListener('load', function () { setTimeout(function () { d.style.scrollBehavior = ''; }, 100); }); }
+})(document.documentElement);</script>
+<link rel="preload" href="assets/images/room-still.webp" as="image" type="image/webp" media="(min-aspect-ratio: 801/1000)" fetchpriority="high">
+<link rel="preload" href="assets/images/room-still-portrait.webp" as="image" type="image/webp" media="(max-aspect-ratio: 4/5)" fetchpriority="high">
 <link rel="preload" href="assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/css/site.css?v=209">
+<link rel="stylesheet" href="assets/css/site.css?v=210">
 </head>
 <body>
 <!-- The room. It is fixed behind the whole page and never leaves the screen. -->
 <canvas class="stage" id="stage" aria-hidden="true" data-portrait="assets/images/headshot.jpg" data-qr="M0 0h7v1h-7zM8 0h1v1h-1zM10 0h3v1h-3zM14 0h1v1h-1zM16 0h5v1h-5zM22 0h7v1h-7zM0 1h1v1h-1zM6 1h1v1h-1zM8 1h1v1h-1zM10 1h1v1h-1zM13 1h2v1h-2zM17 1h1v1h-1zM20 1h1v1h-1zM22 1h1v1h-1zM28 1h1v1h-1zM0 2h1v1h-1zM2 2h3v1h-3zM6 2h1v1h-1zM10 2h2v1h-2zM13 2h4v1h-4zM18 2h1v1h-1zM20 2h1v1h-1zM22 2h1v1h-1zM24 2h3v1h-3zM28 2h1v1h-1zM0 3h1v1h-1zM2 3h3v1h-3zM6 3h1v1h-1zM8 3h2v1h-2zM12 3h4v1h-4zM17 3h1v1h-1zM19 3h1v1h-1zM22 3h1v1h-1zM24 3h3v1h-3zM28 3h1v1h-1zM0 4h1v1h-1zM2 4h3v1h-3zM6 4h1v1h-1zM11 4h6v1h-6zM19 4h2v1h-2zM22 4h1v1h-1zM24 4h3v1h-3zM28 4h1v1h-1zM0 5h1v1h-1zM6 5h1v1h-1zM12 5h2v1h-2zM17 5h3v1h-3zM22 5h1v1h-1zM28 5h1v1h-1zM0 6h7v1h-7zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM14 6h1v1h-1zM16 6h1v1h-1zM18 6h1v1h-1zM20 6h1v1h-1zM22 6h7v1h-7zM8 7h3v1h-3zM12 7h1v1h-1zM16 7h5v1h-5zM0 8h1v1h-1zM2 8h2v1h-2zM5 8h3v1h-3zM9 8h3v1h-3zM14 8h1v1h-1zM16 8h2v1h-2zM19 8h1v1h-1zM22 8h1v1h-1zM25 8h1v1h-1zM27 8h2v1h-2zM0 9h1v1h-1zM5 9h1v1h-1zM10 9h3v1h-3zM14 9h1v1h-1zM16 9h5v1h-5zM22 9h1v1h-1zM24 9h1v1h-1zM28 9h1v1h-1zM1 10h1v1h-1zM5 10h2v1h-2zM8 10h1v1h-1zM10 10h2v1h-2zM16 10h1v1h-1zM18 10h1v1h-1zM23 10h2v1h-2zM26 10h2v1h-2zM0 11h1v1h-1zM2 11h3v1h-3zM7 11h1v1h-1zM9 11h2v1h-2zM13 11h1v1h-1zM15 11h1v1h-1zM18 11h3v1h-3zM28 11h1v1h-1zM0 12h7v1h-7zM9 12h8v1h-8zM20 12h1v1h-1zM23 12h1v1h-1zM25 12h2v1h-2zM0 13h4v1h-4zM5 13h1v1h-1zM7 13h3v1h-3zM11 13h1v1h-1zM14 13h1v1h-1zM16 13h4v1h-4zM21 13h2v1h-2zM26 13h3v1h-3zM2 14h1v1h-1zM4 14h1v1h-1zM6 14h1v1h-1zM8 14h1v1h-1zM13 14h2v1h-2zM16 14h1v1h-1zM19 14h1v1h-1zM23 14h1v1h-1zM26 14h3v1h-3zM0 15h2v1h-2zM4 15h2v1h-2zM9 15h1v1h-1zM14 15h3v1h-3zM18 15h1v1h-1zM21 15h1v1h-1zM23 15h2v1h-2zM27 15h1v1h-1zM0 16h3v1h-3zM5 16h5v1h-5zM11 16h5v1h-5zM18 16h3v1h-3zM24 16h2v1h-2zM27 16h1v1h-1zM2 17h3v1h-3zM8 17h5v1h-5zM15 17h1v1h-1zM20 17h1v1h-1zM23 17h1v1h-1zM25 17h3v1h-3zM0 18h1v1h-1zM2 18h1v1h-1zM4 18h4v1h-4zM9 18h2v1h-2zM12 18h5v1h-5zM22 18h3v1h-3zM26 18h1v1h-1zM2 19h2v1h-2zM7 19h2v1h-2zM11 19h2v1h-2zM17 19h2v1h-2zM22 19h1v1h-1zM24 19h1v1h-1zM26 19h1v1h-1zM1 20h3v1h-3zM6 20h2v1h-2zM9 20h3v1h-3zM13 20h1v1h-1zM16 20h11v1h-11zM8 21h1v1h-1zM10 21h3v1h-3zM16 21h1v1h-1zM19 21h2v1h-2zM24 21h5v1h-5zM0 22h7v1h-7zM8 22h2v1h-2zM14 22h1v1h-1zM19 22h2v1h-2zM22 22h1v1h-1zM24 22h2v1h-2zM27 22h1v1h-1zM0 23h1v1h-1zM6 23h1v1h-1zM8 23h1v1h-1zM10 23h1v1h-1zM13 23h1v1h-1zM15 23h1v1h-1zM20 23h1v1h-1zM24 23h2v1h-2zM27 23h2v1h-2zM0 24h1v1h-1zM2 24h3v1h-3zM6 24h1v1h-1zM12 24h1v1h-1zM17 24h1v1h-1zM20 24h5v1h-5zM26 24h3v1h-3zM0 25h1v1h-1zM2 25h3v1h-3zM6 25h1v1h-1zM8 25h1v1h-1zM10 25h1v1h-1zM13 25h9v1h-9zM23 25h3v1h-3zM28 25h1v1h-1zM0 26h1v1h-1zM2 26h3v1h-3zM6 26h1v1h-1zM8 26h4v1h-4zM13 26h1v1h-1zM17 26h1v1h-1zM19 26h2v1h-2zM23 26h1v1h-1zM26 26h1v1h-1zM28 26h1v1h-1zM0 27h1v1h-1zM6 27h1v1h-1zM11 27h4v1h-4zM16 27h1v1h-1zM20 27h1v1h-1zM23 27h3v1h-3zM27 27h1v1h-1zM0 28h7v1h-7zM8 28h1v1h-1zM13 28h1v1h-1zM15 28h1v1h-1zM18 28h5v1h-5zM24 28h1v1h-1zM27 28h1v1h-1z"></canvas>
 <div class="shade" aria-hidden="true"></div>
-<div class="loader" id="loader" aria-hidden="true"><span class="loader__bulb"></span><span class="mono">Switching on the lights</span></div>
+<div class="loader" id="loader" role="progressbar" aria-label="Loading the 3D room" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span class="loader__bulb" aria-hidden="true"></span><span class="mono">Switching on the lights</span><span class="mono loader__pct" id="loaderPct" aria-hidden="true">0%</span><span class="loader__bar" aria-hidden="true"><i></i></span></div>
+<noscript><div class="nojs">
+  <picture><source media="(max-aspect-ratio: 4/5)" srcset="assets/images/room-still-portrait.webp" width="720" height="1599"><img src="assets/images/room-still.webp" alt="Mayne’s room at night: a desk with a monitor and a lamp, a bookshelf, a wall of frames and a bed by the window" width="1600" height="900"></picture>
+  <p>The 3D room needs JavaScript. Everything else is below.</p>
+  <ul><li><a href="#work">Experience</a></li><li><a href="#projects">Projects</a></li><li><a href="#skills">Skills</a></li><li><a href="#about">About</a></li><li><a href="#contact">Contact</a></li></ul>
+</div></noscript>
 <a class="skip" href="#work">Skip the room, go to the details</a>
 
 <header class="nav" id="nav">
@@ -66,7 +85,7 @@
     <div class="layer__copy fx" data-in="-1" data-out=".105">
       <p class="eyebrow hi"><span class="eyebrow__dot"></span>Framingham, MA · lights on</p>
       <h1 id="hero-h" class="hi">Mayne’s <em>Room</em></h1>
-      <p class="lede hi">I’m Mayne Murray, a software engineer studying Computer Science at UMass Lowell, most recently at Fidelity Investments. Everything in this room is something I built, earned or care about.</p>
+      <p class="lede hi">I’m Mayne Murray, a Computer Science student at UMass Lowell, joining Fidelity Investments full-time as a Software Engineer in the LEAP program. Everything in this room is something I built, earned or care about.</p>
       <div class="hero__note hi">
         <p class="walknote" role="note">
           <svg class="walknote__arrow walknote__arrow--down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v15M6 13l6 6 6-6"/></svg>
@@ -74,6 +93,8 @@
           <span class="walknote__text"><b><span class="for-pointer">Scroll down</span><span class="for-touch">Swipe up</span> to walk in</b><span class="walknote__sub"><span class="for-pointer">Click</span><span class="for-touch">Tap</span> anything that glows.</span></span>
         </p>
       </div>
+      <p class="hero__hold">You seem to be on a slow or data-saving connection, so this is a picture of the room. The 3D room is a large download.</p>
+      <button class="key key--ink roomload" type="button" data-room-load>Load the 3D room</button>
     </div>
   </section>
 
@@ -81,8 +102,8 @@
     <div class="layer__copy note fx" data-in=".115" data-out=".36">
       <p class="eyebrow"><span class="eyebrow__num">01</span>The desk</p>
       <h2 id="s1-h">Where the <em>work</em> happens</h2>
-      <p>Three internships so far. The monitor still has my Fidelity dashboards up, the laptop is open to the RSM project, and the résumé is on the corner of the desk.</p>
-      <ul class="note__list"><li><b>Fidelity Investments</b><span>Software Engineer Intern · Jun–Aug 2026</span></li><li><b>RSM US LLP</b><span>Information Technology Intern · Jun–Aug 2025</span></li><li><b>UMass Lowell</b><span>Data Management Intern · Spring 2025</span></li></ul>
+      <p>I’m joining Fidelity full-time as a Software Engineer in the LEAP program. Before that, three internships: the monitor still has my Fidelity dashboards up, the laptop is open to the RSM project, and the résumé is on the corner of the desk.</p>
+      <ul class="note__list"><li><b>Fidelity Investments</b><span>Software Engineer, LEAP Program · Full-time</span></li><li><b>Fidelity Investments</b><span>Software Engineer Intern · Jun–Aug 2026</span></li><li><b>RSM US LLP</b><span>Information Technology Intern · Jun–Aug 2025</span></li><li><b>UMass Lowell</b><span>Data Management Intern · Spring 2025</span></li></ul>
       <a class="key key--sm" href="#work">All experience</a>
     </div>
   </section>
@@ -91,7 +112,7 @@
     <div class="layer__copy note fx" data-in=".36" data-out=".58">
       <p class="eyebrow"><span class="eyebrow__num">02</span>The shelf</p>
       <h2 id="s2-h">What I’ve <em>built</em>, and what I know</h2>
-      <p>Books for the languages and tools I use, a diploma that’s almost earned, and a cap waiting for May 2027. The projects are scattered around the room: check the calendar, the poster and the phone.</p>
+      <p>Books for the languages and tools I use, a diploma that’s almost earned, and a cap waiting for May 2027. The projects are pinned to the board beside the desk, and a few are around the room too: the calendar, the poster and the phone.</p>
       <div class="note__keys"><a class="key key--sm" href="#projects">Projects</a><a class="key key--sm" href="#skills">Skills</a></div>
     </div>
   </section>
@@ -117,25 +138,26 @@
 
 <!-- Hotspots. room.js pins each one to its object; clicking opens the drawer. -->
 <div class="spots" id="spots">
-  <button class="spot" type="button" data-spot="monitor" tabindex="-1"><i></i><span>Monitor</span></button>
-  <button class="spot" type="button" data-spot="laptop" tabindex="-1"><i></i><span>Laptop</span></button>
-  <button class="spot" type="button" data-spot="paper" tabindex="-1"><i></i><span>Résumé</span></button>
-  <button class="spot" type="button" data-spot="lamp" tabindex="-1"><i></i><span>Desk lamp</span></button>
-  <button class="spot" type="button" data-spot="calendar" tabindex="-1"><i></i><span>Calendar</span></button>
-  <button class="spot" type="button" data-spot="qr" tabindex="-1"><i></i><span>QR poster</span></button>
-  <button class="spot" type="button" data-spot="books" tabindex="-1"><i></i><span>Books</span></button>
-  <button class="spot" type="button" data-spot="diploma" tabindex="-1"><i></i><span>Diploma</span></button>
-  <button class="spot" type="button" data-spot="cap" tabindex="-1"><i></i><span>Grad cap</span></button>
-  <button class="spot" type="button" data-spot="frames" tabindex="-1"><i></i><span>The wall</span></button>
-  <button class="spot" type="button" data-spot="f0" tabindex="-1"><i></i><span>NSBE</span></button>
-  <button class="spot" type="button" data-spot="f1" tabindex="-1"><i></i><span>MLT</span></button>
-  <button class="spot" type="button" data-spot="f2" tabindex="-1"><i></i><span>Juniper</span></button>
-  <button class="spot" type="button" data-spot="f3" tabindex="-1"><i></i><span>SEO</span></button>
-  <button class="spot" type="button" data-spot="f4" tabindex="-1"><i></i><span>Google</span></button>
-  <button class="spot" type="button" data-spot="portrait" tabindex="-1"><i></i><span>Photo</span></button>
-  <button class="spot" type="button" data-spot="phone" tabindex="-1"><i></i><span>Phone</span></button>
-  <button class="spot" type="button" data-spot="window" tabindex="-1"><i></i><span>Window</span></button>
-  <button class="spot" type="button" data-spot="bag" tabindex="-1"><i></i><span>Backpack</span></button>
+  <button class="spot" type="button" data-spot="monitor" tabindex="-1" aria-label="Monitor"><i></i><span aria-hidden="true">Monitor</span></button>
+  <button class="spot" type="button" data-spot="laptop" tabindex="-1" aria-label="Laptop"><i></i><span aria-hidden="true">Laptop</span></button>
+  <button class="spot" type="button" data-spot="paper" tabindex="-1" aria-label="Résumé"><i></i><span aria-hidden="true">Résumé</span></button>
+  <button class="spot" type="button" data-spot="lamp" tabindex="-1" aria-label="Desk lamp"><i></i><span aria-hidden="true">Desk lamp</span></button>
+  <button class="spot" type="button" data-spot="calendar" tabindex="-1" aria-label="Calendar"><i></i><span aria-hidden="true">Calendar</span></button>
+  <button class="spot" type="button" data-spot="qr" tabindex="-1" aria-label="QR poster"><i></i><span aria-hidden="true">QR poster</span></button>
+  <button class="spot" type="button" data-spot="projects" tabindex="-1" aria-label="Projects"><i></i><span aria-hidden="true">Projects</span></button>
+  <button class="spot" type="button" data-spot="books" tabindex="-1" aria-label="Books"><i></i><span aria-hidden="true">Books</span></button>
+  <button class="spot" type="button" data-spot="diploma" tabindex="-1" aria-label="Diploma"><i></i><span aria-hidden="true">Diploma</span></button>
+  <button class="spot" type="button" data-spot="cap" tabindex="-1" aria-label="Grad cap"><i></i><span aria-hidden="true">Grad cap</span></button>
+  <button class="spot" type="button" data-spot="frames" tabindex="-1" aria-label="The wall"><i></i><span aria-hidden="true">The wall</span></button>
+  <button class="spot" type="button" data-spot="f0" tabindex="-1" aria-label="NSBE"><i></i><span aria-hidden="true">NSBE</span></button>
+  <button class="spot" type="button" data-spot="f1" tabindex="-1" aria-label="MLT"><i></i><span aria-hidden="true">MLT</span></button>
+  <button class="spot" type="button" data-spot="f2" tabindex="-1" aria-label="Juniper"><i></i><span aria-hidden="true">Juniper</span></button>
+  <button class="spot" type="button" data-spot="f3" tabindex="-1" aria-label="SEO"><i></i><span aria-hidden="true">SEO</span></button>
+  <button class="spot" type="button" data-spot="f4" tabindex="-1" aria-label="Google"><i></i><span aria-hidden="true">Google</span></button>
+  <button class="spot" type="button" data-spot="portrait" tabindex="-1" aria-label="Photo"><i></i><span aria-hidden="true">Photo</span></button>
+  <button class="spot" type="button" data-spot="phone" tabindex="-1" aria-label="Phone"><i></i><span aria-hidden="true">Phone</span></button>
+  <button class="spot" type="button" data-spot="window" tabindex="-1" aria-label="Window"><i></i><span aria-hidden="true">Window</span></button>
+  <button class="spot" type="button" data-spot="bag" tabindex="-1" aria-label="Backpack"><i></i><span aria-hidden="true">Backpack</span></button>
 </div>
 
 <!-- The drawer: what you find when you click something. -->
@@ -150,8 +172,9 @@
 
 <!-- Fixed controls -->
 <div class="dock" id="dock">
-  <button class="found" type="button" id="foundBtn" aria-label="Things found in the room"><span class="found__ring" aria-hidden="true"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15"/><circle id="foundArc" cx="18" cy="18" r="15" pathLength="100"/></svg></span><span><b id="foundN">0</b> of <span id="foundT">18</span> found</span></button>
+  <button class="found" type="button" id="foundBtn" aria-label="Things found in the room"><span class="found__ring" aria-hidden="true"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15"/><circle id="foundArc" cx="18" cy="18" r="15" pathLength="100"/></svg></span><span><b id="foundN">0</b> of <span id="foundT">19</span> found</span></button>
   <button class="key key--sm key--walk dock__walk" type="button" data-explore aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="5" r="2"/><path d="M12 8v6l-3 6M12 14l3 6M8 11l4-2 4 2"/></svg><span>Walk around</span><span class="sheen" aria-hidden="true"></span></button>
+  <button class="dock__sound" type="button" id="soundBtn" aria-pressed="false" aria-label="Sound" title="Sound is off"><svg class="off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></svg><svg class="on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18.3 6.4a8 8 0 0 1 0 11.2"/></svg></button>
 </div>
 <ol class="steps" id="steps" aria-label="Where you are in the room">
   <li><button type="button" data-go="0" aria-label="The doorway"><span>Doorway</span></button></li>
@@ -178,11 +201,18 @@
       <div class="head__text" data-reveal>
         <p class="eyebrow"><span class="eyebrow__dot"></span>Experience</p>
         <h2 id="work-h">Where I’ve <em>worked</em></h2>
-        <p class="lede">Three internships across financial services, professional services and higher education, most recent first.</p>
+        <p class="lede">A full-time role at Fidelity Investments, after three internships across financial services, professional services and higher education. Most recent first.</p>
       </div>
     </header>
 
     <div class="jobs">
+      <article class="job" id="exp-leap" data-reveal>
+        <header class="job__head">
+          <div class="job__title"><h3>Software Engineer, LEAP Program</h3><p class="card__org">Fidelity Investments</p></div>
+          <p class="job__when"><span>Full-time</span></p>
+        </header>
+        <p class="job__note">Joining Fidelity Investments full-time as a Software Engineer in the LEAP program.</p>
+      </article>
       <article class="job" id="exp-fidelity" data-reveal>
         <header class="job__head">
           <div class="job__title"><h3>Software Engineer Intern</h3><p class="card__org">Fidelity Investments</p></div>
@@ -244,7 +274,7 @@
       <div class="show__tabs" role="tablist" aria-label="Projects">
         <button class="tab" role="tab" type="button" id="tab-0" aria-selected="true" aria-controls="pp-0"><span class="mono">2026 · Chrome extension</span><b>Homework Tracker</b></button>
         <button class="tab" role="tab" type="button" id="tab-1" aria-selected="false" aria-controls="pp-1" tabindex="-1"><span class="mono">2025 · Flutter</span><b>Crypto Investment App</b></button>
-        <button class="tab" role="tab" type="button" id="tab-2" aria-selected="false" aria-controls="pp-2" tabindex="-1"><span class="mono">2025–26 · Web</span><b>This Portfolio</b></button>
+        <button class="tab" role="tab" type="button" id="tab-2" aria-selected="false" aria-controls="pp-2" tabindex="-1"><span class="mono">2025–26 · three.js</span><b>This Portfolio</b></button>
         <button class="tab" role="tab" type="button" id="tab-3" aria-selected="false" aria-controls="pp-3" tabindex="-1"><span class="mono">2024 · Python</span><b>QR Code Generator</b></button>
       </div>
 
@@ -276,7 +306,7 @@
           <figure class="face">
             <div class="device device--window device--self">
               <div class="device__bar"><i></i><i></i><i></i><span class="mono">mmur2x.github.io</span></div>
-              <div class="device__screen device__screen--self" aria-label="A miniature of this page">
+              <div class="device__screen device__screen--self" role="img" aria-label="A miniature of this page">
                 <span class="self__word" aria-hidden="true">Murray</span>
                 <span class="self__orb" aria-hidden="true"></span>
                 <span class="self__line self__line--1" aria-hidden="true"></span><span class="self__line self__line--2" aria-hidden="true"></span><span class="self__btn" aria-hidden="true"></span>
@@ -293,7 +323,7 @@
       </div>
 
       <div class="show__panels">
-        <article class="pp is-on" id="pp-0" role="tabpanel" aria-labelledby="tab-0">
+        <div class="pp is-on" id="pp-0" role="tabpanel" aria-labelledby="tab-0">
           <h3>Homework Tracker Extension</h3>
           <p class="pp__when mono">Sep 2026 to present</p>
           <p>A Chrome extension that brings Canvas assignments to life. It syncs the moment you submit work, so there’s no manual refresh, and lays every due date, exam and deadline out on an interactive calendar.</p>
@@ -304,8 +334,8 @@
           </ul>
           <ul class="stack"><li>JavaScript</li><li>Chrome MV3</li><li>Service Workers</li><li>Canvas API</li></ul>
           <div class="screens" data-for="0"><button class="iconbtn" type="button" data-step="-1" aria-label="Previous screenshot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><span class="screens__dots"></span><button class="iconbtn iconbtn--ink" type="button" data-step="1" aria-label="Next screenshot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button><p class="screens__cap" aria-live="polite"></p></div>
-        </article>
-        <article class="pp" id="pp-1" role="tabpanel" aria-labelledby="tab-1" hidden>
+        </div>
+        <div class="pp" id="pp-1" role="tabpanel" aria-labelledby="tab-1">
           <h3>Cryptocurrency Investment App</h3>
           <p class="pp__when mono">Jun to Dec 2025</p>
           <p>A multi-tab mobile app built in Flutter with five working screens: Dashboard, Invest, News, Learn and Settings.</p>
@@ -317,20 +347,20 @@
           <ul class="stack"><li>Dart</li><li>Flutter</li><li>Mobile</li><li>SharedPreferences</li></ul>
           <div class="screens" data-for="1"><button class="iconbtn" type="button" data-step="-1" aria-label="Previous screenshot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><span class="screens__dots"></span><button class="iconbtn iconbtn--ink" type="button" data-step="1" aria-label="Next screenshot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button><p class="screens__cap" aria-live="polite"></p></div>
           <p class="fine">Sample screens. Some values shown are placeholders.</p>
-        </article>
-        <article class="pp" id="pp-2" role="tabpanel" aria-labelledby="tab-2" hidden>
+        </div>
+        <div class="pp" id="pp-2" role="tabpanel" aria-labelledby="tab-2">
           <h3>This Portfolio</h3>
           <p class="pp__when mono">Summer 2025, rebuilt in 3D in 2026</p>
-          <p>The site you’re on. Plain HTML, CSS and JavaScript with no framework and no build step, deployed on GitHub Pages.</p>
+          <p>The site you’re on: a bedroom I modelled in Blender, with its lighting baked into four layers (night, lamps, desk lamp and day) that are blended live as a day and night cycle passes outside. It runs on three.js, with KTX2 textures and meshopt-compressed geometry.</p>
           <ul class="points points--tight">
-            <li>The glass sculpture is hand-written WebGL: one morphing mesh that refracts the page behind it, with no 3D library.</li>
-            <li>Resolution adapts to the device, and the scene pauses when the tab is hidden.</li>
-            <li>Every color is a token, so the pearl and midnight themes share one stylesheet.</li>
+            <li>Scroll for a guided tour, or switch to walk mode and move around the room yourself.</li>
+            <li>A guitar rhythm game, a Rubik’s cube you can turn, and closet doors that open.</li>
+            <li>The resolution adapts to how fast the device draws, so it stays smooth on laptops and phones.</li>
           </ul>
-          <ul class="stack"><li>HTML</li><li>CSS</li><li>JavaScript</li><li>WebGL</li><li>GitHub Pages</li></ul>
+          <ul class="stack"><li>three.js</li><li>Blender</li><li>JavaScript</li><li>KTX2</li><li>GitHub Pages</li></ul>
           <a class="key key--sm" href="https://github.com/MMur2x/PersonalWebsite" target="_blank" rel="noopener">View the source</a>
-        </article>
-        <article class="pp" id="pp-3" role="tabpanel" aria-labelledby="tab-3" hidden>
+        </div>
+        <div class="pp" id="pp-3" role="tabpanel" aria-labelledby="tab-3">
           <h3>QR Code Generator</h3>
           <p class="pp__when mono">Fall 2024</p>
           <p>A Python tool that turns links and images into custom QR codes, built to make sharing resources easier for individuals and small businesses.</p>
@@ -339,7 +369,7 @@
             <li>Made for people who need a quick way to hand out a resource across platforms.</li>
           </ul>
           <ul class="stack"><li>Python</li><li>PyCharm</li></ul>
-        </article>
+        </div>
       </div>
 
       <div class="show__nav">
@@ -414,9 +444,10 @@
         <p>I’m pursuing a B.S. in Computer Science at the University of Massachusetts Lowell, graduating May 2027 as part of the Honors College. My interests sit where backend development meets infrastructure: automation, systems integration, and building tools that make complicated systems easier to understand.</p>
         <dl class="dl">
           <div><dt class="mono">Based in</dt><dd>Framingham, MA</dd></div>
-          <div><dt class="mono">Previous role</dt><dd>Software Engineer Intern, Fidelity Investments (Jun – Aug 2026)</dd></div>
+          <div><dt class="mono">Role</dt><dd>Software Engineer, LEAP Program · Fidelity Investments, full-time</dd></div>
           <div><dt class="mono">Honors</dt><dd>Honors College · RSM Excellence Academy Scholar</dd></div>
         </dl>
+        <p class="about__latest">For my latest updates, see <a href="https://www.linkedin.com/in/mayne-murray/" target="_blank" rel="noopener">LinkedIn ↗</a></p>
       </div>
 
       <div class="deck-wrap" data-reveal>
@@ -445,7 +476,8 @@
       <div class="end__text" data-reveal>
         <p class="eyebrow"><span class="eyebrow__dot"></span>Contact</p>
         <h2 id="contact-h">Let’s make something <em>clear.</em></h2>
-        <p class="lede">Recruiting, collaborating, or comparing notes on observability tooling. I’d like to hear from you.</p>
+        <p class="lede">I’m not looking for new roles. If you’d like to collaborate or compare notes on observability tooling, I’d like to hear from you.</p>
+        <p class="end__latest">For my latest updates, see <a href="https://www.linkedin.com/in/mayne-murray/" target="_blank" rel="noopener">LinkedIn ↗</a></p>
         <ul class="reach">
           <li><a class="reach__main" href="mailto:maynemurray@gmail.com"><span class="mono">Email</span><b>maynemurray@gmail.com</b></a><button class="key key--sm" type="button" data-copy="maynemurray@gmail.com" data-done="Email copied">Copy</button></li>
           <li><a class="reach__main" href="tel:+16177497436"><span class="mono">Phone</span><b>(617) 749-7436</b></a><button class="key key--sm" type="button" data-copy="(617) 749-7436" data-done="Phone number copied">Copy</button></li>
@@ -461,7 +493,7 @@
   </div>
   <footer class="foot wrap">
     <span>© 2026 Mayne Murray</span>
-    <span>Mayne’s Room. Hand-built with HTML, CSS, JavaScript and WebGL. No frameworks.</span>
+    <span>Mayne’s Room. Modelled in Blender, built with three.js and JavaScript.</span>
     <a href="#top">Back to the doorway ↑</a>
   </footer>
 </section>
@@ -478,9 +510,20 @@
   <iframe title="Mayne Murray résumé (PDF)" data-src="assets/docs/mayne-murray-resume.pdf#view=FitH"></iframe>
 </dialog>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<aside class="reward" id="reward" aria-labelledby="reward-h" hidden>
+  <button class="iconbtn" type="button" id="rewardClose" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <p class="eyebrow"><span class="eyebrow__dot"></span><span id="rewardCount">All found</span></p>
+  <h2 id="reward-h">You found everything</h2>
+  <p>Thanks for looking around my room. If you’d like to keep in touch:</p>
+  <ul class="reward__links"><li><a href="https://www.linkedin.com/in/mayne-murray/" target="_blank" rel="noopener">LinkedIn ↗</a></li><li><a href="https://github.com/MMur2x" target="_blank" rel="noopener">GitHub ↗</a></li><li><a href="mailto:maynemurray@gmail.com">Email</a></li></ul>
+  <p id="rewardBonus">You’ve unlocked a bonus song on the guitar: Jingle Bells.</p>
+  <button class="key key--sm key--ink" type="button" id="rewardPlay">Play the bonus song</button>
+</aside>
+<p class="sr-only" id="rewardLive" aria-live="polite"></p>
 
 
-<script src="assets/js/room.js?v=215" defer></script>
-<script src="assets/js/site.js?v=206" defer></script>
+<script src="assets/js/room.js?v=216" defer></script>
+<script src="assets/js/found.js?v=1" defer></script>
+<script src="assets/js/site.js?v=208" defer></script>
 </body>
 </html>

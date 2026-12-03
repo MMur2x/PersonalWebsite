@@ -28,7 +28,7 @@ Bricolage Grotesque and Hanken Grotesk (SIL Open Font License) letter the in-roo
 
 ## Music
 
-The guitar game in the room plays six tunes, all in the public domain. Each was transcribed by hand for this site (melody, chords and rhythm written out from the tune itself; no MIDI files or tabs were downloaded), and every sound is synthesized in the browser with Web Audio. The transcriptions are in `tools/room-site/play/songs.src.js`.
+The guitar game in the room plays seven tunes, all in the public domain (the seventh, Jingle Bells, unlocks once everything in the room is found). Each was transcribed by hand for this site (melody, chords and rhythm written out from the tune itself; no MIDI files or tabs were downloaded), and every sound is synthesized in the browser with Web Audio. The transcriptions are in `tools/room-site/play/songs.src.js`.
 
 | Title | Composer | Status |
 |---|---|---|
@@ -38,3 +38,8 @@ The guitar game in the room plays six tunes, all in the public domain. Each was 
 | Für Elise (opening theme) | Ludwig van Beethoven, 1810 | Public domain |
 | In the Hall of the Mountain King (from Peer Gynt) | Edvard Grieg, 1875 | Public domain |
 | William Tell Overture (finale galop) | Gioachino Rossini, 1829 | Public domain |
+| Jingle Bells (bonus song) | James Lord Pierpont, 1857 | Public domain |
+
+## Privacy
+
+The site sets no cookies and stores nothing in your browser. Optional visit counting uses GoatCounter (no cookies, no personal data, respects Do Not Track); it is switched off. See README.md, "Privacy".

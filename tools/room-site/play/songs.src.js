@@ -1,4 +1,4 @@
-/* The six songs, transcribed by hand for this site (melody and harmony written out from the public-domain tunes; no
+/* The six songs (and a seventh, the bonus for finding everything in the room), transcribed by hand for this site (melody and harmony written out from the public-domain tunes; no
    downloaded MIDI or tabs). make-charts.mjs turns them into the chart files the game loads (assets/play/songs/*.json).
    Melody: "pitch:beats" (beats are quarter notes; .5 = eighth), "r" is a rest, "|" marks a bar (checked against the time
    signature). Chords: one per bar, or "X/Y" for two halves. Tempo: [bar, quarter-note bpm] changes. */
@@ -78,5 +78,21 @@ export const SONGS = [
       END: ['G5:.25 G5:.25 G5:.5 B5:.5 G5:.5 | D6:1 G5:1', 'G | G']
     },
     form: [['G', -12], ['G', -12], ['G', -7], ['G', -7], ['G', -12], ['G', -12], ['END', -12]]
+  },
+  {
+    // the bonus: unlocked by finding everything in the room (bonus: true keeps it off the song list until then)
+    id: 'jinglebells', title: 'Jingle Bells', composer: 'James Lord Pierpont', year: 1857, level: 'Bonus', stars: 3, ts: [4, 4], bonus: true,
+    tempo: [[0, 150]], drums: 'march', bass: 'two', pad: false, easyLanes: 4, chordEvery: 2,
+    parts: {
+      V1: ['D4:1 B4:1 A4:1 G4:1 | D4:3 D4:.5 D4:.5 | D4:1 B4:1 A4:1 G4:1 | E4:4 | E4:1 C5:1 B4:1 A4:1 | F#4:4 | D5:1 D5:1 C5:1 A4:1 | B4:4',
+           'G | G | G | C | C | D | D | G'],
+      V2: ['D4:1 B4:1 A4:1 G4:1 | D4:3 D4:.5 D4:.5 | D4:1 B4:1 A4:1 G4:1 | E4:3 E4:1 | E4:1 C5:1 B4:1 A4:1 | D5:1 D5:1 D5:1 D5:1 | E5:1 D5:1 C5:1 A4:1 | G4:3 r:1',
+           'G | G | G | C | C | D | D | G'],
+      C1: ['B4:1 B4:1 B4:2 | B4:1 B4:1 B4:2 | B4:1 D5:1 G4:1.5 A4:.5 | B4:4 | C5:1 C5:1 C5:1.5 C5:.5 | C5:1 B4:1 B4:1 B4:.5 B4:.5 | B4:1 A4:1 A4:1 B4:1 | A4:2 D5:2',
+           'G | G | G | G | C | G | A | D'],
+      C2: ['B4:1 B4:1 B4:2 | B4:1 B4:1 B4:2 | B4:1 D5:1 G4:1.5 A4:.5 | B4:4 | C5:1 C5:1 C5:1.5 C5:.5 | C5:1 B4:1 B4:1 B4:.5 B4:.5 | D5:1 D5:1 C5:1 A4:1 | G4:4',
+           'G | G | G | G | C | G | D | G']
+    },
+    form: ['V1', 'V2', 'C1', 'C2', 'C1', 'C2']
   }
 ];

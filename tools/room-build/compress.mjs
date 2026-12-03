@@ -1,6 +1,9 @@
 // node compress.mjs <desktop|mobile> <in.glb> <out.glb> [lm_png_dir lm_out_dir]
 // Runtime-performance pass: strip live lights (lighting is baked), fix false emissives, size textures per device,
 // KTX2 one texture at a time (low RAM), meshopt geometry; mobile also drops normal maps and simplifies heavy meshes.
+// v5: drops what the site never reads: roughness/metal/occlusion textures and vertex normals on everything that is drawn
+// unlit (MeshBasicMaterial: all but the glowing things), caps a few textures that were bigger than they are ever seen, and
+// writes each file's size into the lightmap manifest (the loading bar weighs its parts by them).
 import { NodeIO } from "@gltf-transform/core";
 import { ALL_EXTENSIONS, KHRTextureBasisu, EXTMeshoptCompression, KHRLightsPunctual } from "@gltf-transform/extensions";
 import { dedup, prune, weld, reorder, quantize, simplify } from "@gltf-transform/functions";
@@ -15,7 +18,9 @@ const SIZE = MOBILE
   ? { atlasColor: 1024, atlasOrm: 512, color: 512, orm: 512, normal: 0, lightmap: 512 }
   : { atlasColor: 2048, atlasOrm: 1024, color: 1024, orm: 512, normal: 0, lightmap: 1024 };
 const GLOWS = /^(screen_|phone_screen|console_led|fairy_bulb|G_.*_glow|lava_|led_strip)/;
-const ATLAS = /^(walls|floor|desk|deskwall|window|bed|leftwall|rightwall|frontwall|center|outdoor|closet)_(alb|orm|nrm)/;
+const ATLAS = /^(walls|floor|desk|deskwall|window|bed|leftwall|rightwall|frontwall|center|outdoor|closet|pinboard)_(alb|orm|nrm)/;
+// textures that were stored bigger than they are ever seen on screen (desktop px; mobile halves them, capped by SIZE)
+const CAP = [[/kit_grunge/, 512], [/^instant/, 640], [/^phone(?!_screen)/, 512]];
 
 await Promise.all([MeshoptEncoder.ready, MeshoptDecoder.ready, MeshoptSimplifier.ready]);
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS)
@@ -49,6 +54,18 @@ for (const m of root.listMaterials()) if (!GLOWS.test(m.getName()) && (m.getEmis
 console.log("materials", JSON.stringify(fixMaterials(doc)));
 // 3. no normal maps (lighting is baked; they cost a texture fetch + memory per pixel)
 if (!SIZE.normal) for (const m of root.listMaterials()) m.setNormalTexture(null);
+// 3b. the site draws everything that does not glow with an unlit material (colour x baked light): it never reads their
+// roughness/metal/occlusion textures or their vertex normals. Glowing things (screens, bulbs, the moon) keep both.
+const glows = m => !!m && (!!m.getEmissiveTexture() || m.getEmissiveFactor().some(v => v > 0));
+let ormDropped = 0, normalsDropped = 0;
+for (const m of root.listMaterials()) if (!glows(m)) {
+  if (m.getMetallicRoughnessTexture() || m.getOcclusionTexture()) ormDropped++;
+  m.setMetallicRoughnessTexture(null).setOcclusionTexture(null);
+}
+for (const mesh of root.listMeshes()) for (const p of mesh.listPrimitives()) if (!glows(p.getMaterial()) && p.getAttribute("NORMAL")) {
+  p.setAttribute("NORMAL", null); p.setAttribute("TANGENT", null); normalsDropped++;
+}
+console.log("unlit: ORM textures dropped from", ormDropped, "materials; normals dropped from", normalsDropped, "primitives");
 await doc.transform(dedup(), prune({ keepLeaves: true, keepAttributes: true }), weld());
 // simplify: SIMPLIFY="ratio,error" overrides (for A/B tests). Desktop 0.5: measured on Intel Iris Xe, ~4 ms a frame cheaper at the opening view
 const [SR, SE] = (process.env.SIMPLIFY || (MOBILE ? "0.5,0.0005" : "0.5,0.0005")).split(",").map(Number);
@@ -61,7 +78,8 @@ for (const tex of root.listTextures()) {
   const name = tex.getName() || tex.getURI();
   const normal = slots.has("normalTexture"), srgb = slots.has("baseColorTexture") || slots.has("emissiveTexture");
   const atlas = ATLAS.test(name);
-  const max = normal ? (atlas ? SIZE.normal : SIZE.otherNormal) : srgb ? (atlas ? SIZE.atlasColor : SIZE.color) : (atlas ? SIZE.atlasOrm : SIZE.orm);
+  let max = normal ? (atlas ? SIZE.normal : SIZE.otherNormal) : srgb ? (atlas ? SIZE.atlasColor : SIZE.color) : (atlas ? SIZE.atlasOrm : SIZE.orm);
+  for (const [re, px] of CAP) if (re.test(name)) max = Math.min(max, MOBILE ? px / 2 : px);
   const { out, w, h } = await ktx(Buffer.from(tex.getImage()), { srgb, normal, max });
   tex.setImage(out).setMimeType("image/ktx2");
   if (tex.getURI()) tex.setURI(tex.getURI().replace(/\.(png|jpe?g|webp)$/i, ".ktx2"));
@@ -123,8 +141,9 @@ if (LM_IN) {
   for (const [g, layers] of Object.entries(man.groups)) for (const [l, e] of Object.entries(layers)) {
     const dst = path.join(LM_OUT, e.file.replace(".png", ".ktx2"));
     if (!fs.existsSync(dst)) fs.writeFileSync(dst, (await ktx(fs.readFileSync(path.join(LM_IN, e.file)), { srgb: false, normal: false, max: SIZE.lightmap })).out);
-    e.file = path.basename(dst); e.size = Math.min(e.size, SIZE.lightmap); total += fs.statSync(dst).size;
+    e.file = path.basename(dst); e.size = Math.min(e.size, SIZE.lightmap); e.bytes = fs.statSync(dst).size; total += e.bytes;
   }
+  man.glb = { [PROFILE]: fs.statSync(OUT).size };   // for the loading bar (room.js), with each lightmap's bytes
   man.encoding = `linear KTX2 (not sRGB-flagged): irradiance = pow(texel, ${man.gamma || 2.2}) * scale`;
   fs.writeFileSync(path.join(LM_OUT, "manifest.json"), JSON.stringify(man, null, 1));
   console.log("LIGHTMAPS", PROFILE, (total / 1e6).toFixed(2), "MB");

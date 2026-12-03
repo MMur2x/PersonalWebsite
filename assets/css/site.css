@@ -1,8 +1,8 @@
 /* =====================================================================
-   Mayne Murray — 3D portfolio
-   Layout idea: one glass sculpture lives behind the whole page and docks beside each section;
-   content sits on frosted panels above it. Pearl is the default look, midnight is the alternate.
-   To re-skin the site, edit the two token blocks below.
+   Mayne Murray — Mayne’s Room
+   Layout idea: a 3D bedroom (assets/js/room.js) is fixed behind the whole page; the tour's notes and the
+   details below it sit on panels above the room, in a warm tan palette set in Inter.
+   Colors are tokens: the room uses the dark block below (data-theme="dark" on <html>).
    ===================================================================== */
 @font-face { font-family: "Inter"; font-style: normal; font-weight: 100 900; font-display: swap; src: url("../fonts/inter-latin-wght-normal.woff2") format("woff2"); }
 
@@ -488,7 +488,7 @@ body.dim .layers, body.dim .spots, body.dim .steps { opacity: 0; pointer-events:
 .loader { position: fixed; z-index: 40; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 12px; color: var(--ink-2); font-size: .74rem; letter-spacing: .14em; text-transform: uppercase; pointer-events: none; transition: opacity .6s ease; }
 .loader__bulb { width: 10px; height: 10px; border-radius: 50%; background: var(--warm); animation: flick 1.1s steps(2, jump-none) infinite; }
 @keyframes flick { 50% { opacity: .15; } }
-.is-revealed .loader, html:not(.js) .loader, .no-webgl .loader { opacity: 0; }
+.is-revealed:not(.room-loading) .loader, html:not(.js) .loader, .no-webgl .loader { opacity: 0; }
 .js:not(.is-revealed) .dock, .js:not(.is-revealed) .chev, .js:not(.is-revealed) .steps, .js:not(.is-revealed) .rail { opacity: 0; }
 .rail, .chev, .steps { transition: opacity .6s ease .5s; }
 
@@ -738,3 +738,74 @@ html.playing { overflow: hidden; }
 .playing .lookpad, .playing .hud, .playing .stick, .playing .spots, .playing .plays, .playing .dock, .playing .steps, .playing .chev, .playing .rail, .playing .walknote { opacity: 0 !important; visibility: hidden; pointer-events: none !important; }
 .playing .nav { opacity: 0; pointer-events: none; transition: opacity .3s; }
 @media (prefers-reduced-motion: reduce) { .playchip, .playchip.is-on { transition: none; } }
+
+/* ===================================================================== v5 */
+/* the still picture of the room shows at once (room-wait is set in the page's head) and the 3D room fades in over it */
+.room-wait .stage { opacity: 0; }
+.room-wait:not(.no-webgl) body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(90deg, rgba(12,10,8,.62) 0, rgba(12,10,8,.38) 46%, rgba(12,10,8,.2) 100%), url("../images/room-still.webp") 60% center / cover no-repeat var(--room-bg); }
+@media (max-aspect-ratio: 4/5) {
+  .room-wait:not(.no-webgl) body::before { background: linear-gradient(180deg, rgba(12,10,8,.2) 0, rgba(12,10,8,.5) 45%, rgba(12,10,8,.8) 80%), url("../images/room-still-portrait.webp") center top / cover no-repeat var(--room-bg); }
+}
+/* the loading bar: real bytes of the first view (room.js). role="progressbar" */
+.loader { flex-wrap: wrap; justify-content: center; width: min(320px, calc(100vw - 48px)); row-gap: 10px; padding: 14px 18px 16px; border-radius: 16px; background: rgba(22, 19, 16, .82); border: 1px solid rgba(255, 238, 214, .16); color: #e6dfd3; }
+.loader__pct { margin-left: auto; color: #fff; font-variant-numeric: tabular-nums; letter-spacing: .04em; }
+.loader__bar { flex: 1 0 100%; height: 4px; border-radius: 4px; background: rgba(255, 238, 214, .18); overflow: hidden; }
+.loader__bar i { display: block; height: 100%; background: var(--glow); transform-origin: 0 50%; transform: scaleX(var(--p, 0)); transition: transform .2s linear; }
+.loader.is-done { opacity: 0; }
+.loader[hidden], html:not(.js) .loader, .no-webgl .loader { display: none; }
+/* Save-Data or a very slow connection: the still picture, and a button to load the room anyway */
+.roomload, .hero__hold { display: none; }
+.room-hold .roomload { display: inline-flex; }
+.room-hold .hero__hold { display: block; max-width: 46ch; color: #e6dfd3; font-size: .95rem; }
+/* no JavaScript: the room's note, and every section laid out flat (nothing waits for a script to show it) */
+.nojs { display: grid; gap: 14px; max-width: 560px; margin: calc(var(--nav-h) + 24px) clamp(20px, 6vw, 96px) 0; padding: 20px 22px; border-radius: 18px; background: rgba(22, 19, 16, .86); border: 1px solid rgba(255, 238, 214, .16); color: #e6dfd3; }
+.nojs img { width: 100%; height: auto; border-radius: 10px; }
+.nojs p { font-weight: 650; color: #fff; }
+.nojs ul { display: flex; flex-wrap: wrap; gap: 8px 18px; list-style: none; padding: 0; margin: 0; }
+.nojs a { color: var(--glow); text-decoration: underline; text-underline-offset: 3px; }
+html:not(.js) .nav__links a[data-stop], html:not(.js) [data-resume], html:not(.js) [data-copy], html:not(.js) .filters, html:not(.js) .show__tabs, html:not(.js) .show__stage, html:not(.js) .show__nav, html:not(.js) .screens, html:not(.js) .deck__nav { display: none; }
+html:not(.js) .show, html:not(.js) .show__panels { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
+.js .pp:not(.is-on) { display: none; }   /* the panels are not [hidden] in the markup, so they all show without JavaScript */
+html:not(.js) .pp { display: grid; grid-area: auto; animation: none; }
+html:not(.js) .deck { display: grid; gap: 16px; padding-top: 0; perspective: none; }
+html:not(.js) .deck__card { grid-area: auto; transform: none; min-height: 0; }
+html:not(.js) .orbit { height: auto; display: flex; flex-wrap: wrap; gap: 10px; cursor: auto; }
+html:not(.js) .tag { position: static; transform: none; cursor: auto; }
+html:not(.js) .skills { grid-template-columns: minmax(0, 1fr); }
+/* the speaker: off until you switch it on (or start a song); 44 x 44 */
+.dock__sound { width: 44px; height: 44px; display: grid; place-items: center; flex: none; padding: 0; border-radius: 999px; cursor: pointer; color: #fff; background: rgba(22, 19, 16, .78); border: 1px solid rgba(255, 238, 214, .22); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+.dock__sound svg { width: 20px; height: 20px; }
+.dock__sound .on { display: none; }
+.dock__sound[aria-pressed="true"] { background: var(--glow); color: #1d1610; border-color: #f6cf9a; }
+.dock__sound[aria-pressed="true"] .on { display: inline; } .dock__sound[aria-pressed="true"] .off { display: none; }
+.dock__sound:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+/* the reward for finding everything: a small card that slides in and never covers the room */
+.reward { position: fixed; z-index: 31; left: clamp(16px, 7vw, 112px); bottom: 80px; width: min(350px, calc(100vw - 32px)); display: grid; gap: 10px; padding: 20px 20px 18px; border-radius: 10px;
+  background: #f3ecdd; color: #221c15; box-shadow: 0 24px 50px -20px rgba(0, 0, 0, .7), 0 2px 6px rgba(0, 0, 0, .35); transform: translateY(18px); opacity: 0; transition: opacity .35s ease, transform .5s var(--ease); }
+.reward.is-on { opacity: 1; transform: none; }
+.reward[hidden] { display: none; }
+.reward h2 { font-size: 1.35rem; font-weight: 800; letter-spacing: -.02em; color: #1c1610; padding-right: 44px; }
+.reward p { font-size: .93rem; color: #3a332b; }
+.reward .eyebrow { color: #6b5c48; } .reward .eyebrow__dot { background: #b4692a; }
+.reward__links { display: flex; flex-wrap: wrap; gap: 6px 16px; list-style: none; margin: 0; padding: 0; font-weight: 650; }
+.reward__links a { color: #7a4512; text-decoration: underline; text-underline-offset: 3px; display: inline-block; padding: 6px 0; }
+.reward .iconbtn { position: absolute; top: 10px; right: 10px; width: 44px; height: 44px; background: #fffaf0; color: #1f1912; border-color: #cdbf9f; box-shadow: 0 3px 0 #cdbf9f; }
+.reward .key { justify-self: start; }
+.reward .key--ink { background: #241d16; color: #f6efe2; border-color: #000; box-shadow: 0 3px 0 #000; }
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.about__latest { margin-top: 12px; font-size: .95rem; color: var(--ink-2); }
+.end__latest { margin-top: 14px; color: var(--ink-2); }
+.about__latest a, .end__latest a { color: var(--accent); font-weight: 650; text-decoration: underline; text-underline-offset: 3px; }
+.job__note { color: var(--ink-2); }
+@media (max-width: 640px) {
+  .reward { left: 10px; right: 10px; width: auto; top: calc(var(--nav-h) + 8px); bottom: auto; transform: translateY(-18px); gap: 5px; padding: 12px 14px 14px; }
+  .reward .eyebrow { display: none; }   /* the dock already shows 19 of 19 */
+  .reward h2 { font-size: 1.08rem; padding-right: 48px; } .reward p { font-size: .84rem; line-height: 1.4; }
+  .reward__links a { padding: 3px 0; } .reward .iconbtn { top: 6px; right: 6px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .loader, .loader__bar i, .reward, .stage { transition: none; }
+  .loader__bulb { animation: none; }
+  .reward, .reward.is-on { transform: none; }
+}

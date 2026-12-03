@@ -31,7 +31,7 @@ console.log(JSON.stringify({
 }, null, 1));
 console.log("heaviest meshes:"); meshTris.sort((a, b) => b[1] - a[1]).slice(0, 15).forEach(r => console.log(" ", ...r));
 const names = new Set(root.listNodes().map(n => n.getName()));
-const HOT = ["monitor","laptop","paper","lamp","calendar","qr","books","diploma","cap","frames","f0","f1","f2","f3","f4","portrait","phone","window","bag"];
+const HOT = ["monitor","laptop","paper","lamp","calendar","qr","books","diploma","cap","frames","f0","f1","f2","f3","f4","portrait","phone","window","bag","projects"];
 console.log("missing hotspots:", HOT.filter(h => !names.has(h)).join(",") || "none");
 console.log("missing spot_ empties:", HOT.filter(h => !names.has("spot_" + h)).join(",") || "none");
 console.log("spot_ total:", [...names].filter(n => n.startsWith("spot_")).length, " col_ total:", [...names].filter(n => n.startsWith("col_")).length);

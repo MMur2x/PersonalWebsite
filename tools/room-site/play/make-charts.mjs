@@ -113,7 +113,7 @@ export function build(song) {
 
   const chart = {
     id: song.id, title: song.title, composer: song.composer, year: song.year, level: song.level, stars: song.stars, ts: song.ts,
-    tempo, beats, seconds: r3(tm.time(beats)), easy, normal, bass, drums, pad
+    tempo, beats, seconds: r3(tm.time(beats)), easy, normal, bass, drums, pad, ...(song.bonus ? { bonus: true } : {})
   };
   const err = checkChart(chart); if (err.length) throw new Error(song.id + ': ' + err.slice(0, 5).join('; '));
   return chart;

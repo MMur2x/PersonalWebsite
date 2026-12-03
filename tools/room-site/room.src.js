@@ -15,6 +15,7 @@ import {
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { progressMeter, soundMaster } from './lib/core.js';
 
 (function () {
   'use strict';
@@ -28,7 +29,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
   function smooth(t) { t = clamp(t, 0, 1); return t * t * t * (t * (t * 6 - 15) + 10); }
   function sstep(a, b, x) { var t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }
   var settled = false;
-  function settle() { if (settled) return; settled = true; root.classList.remove('room-loading'); document.dispatchEvent(new CustomEvent('room:settled')); }
+  function settle() { root.classList.remove('room-wait'); if (settled) return; settled = true; root.classList.remove('room-loading'); document.dispatchEvent(new CustomEvent('room:settled')); }
   function noWebGL(why) {
     if (why && window.console) console.warn('Mayne\'s Room:', why);
     root.classList.remove('has-webgl', 'room-loading'); root.classList.add('no-webgl'); settle();
@@ -43,14 +44,19 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
     var aaQ = /[?&]aa=([01])/.exec(location.search);
     renderer = new WebGLRenderer({ canvas: canvas, antialias: aaQ ? aaQ[1] === '1' : (!LOWGPU && (window.devicePixelRatio || 1) < 2), alpha: false, powerPreference: 'high-performance', stencil: false });
   } catch (e) { noWebGL(e.message); window.Room = null; return; }
-  root.classList.add('has-webgl', 'room-loading'); if (LOWGPU) root.classList.add('low-gpu');
+  /* Save-Data, or a 2G / very slow connection: the room is ~6-13 MB, so the page stays on the still picture (the same layout as
+     without WebGL) with a "Load the 3D room" button. ?hold forces this; ?room=load skips it. */
+  var conn = navigator.connection || {}, HOLD = /[?&]hold/.test(location.search) || (!/[?&]room=load/.test(location.search) &&
+    (conn.saveData === true || /^(slow-2g|2g)$/.test(conn.effectiveType || '') || (conn.effectiveType === '3g' && conn.downlink > 0 && conn.downlink < .7)));
+  if (HOLD) root.classList.add('no-webgl', 'room-hold'); else root.classList.add('has-webgl', 'room-loading');
+  if (LOWGPU) root.classList.add('low-gpu');
   renderer.outputColorSpace = SRGBColorSpace; renderer.toneMapping = AgXToneMapping; renderer.setClearColor(0x050608, 1);
   var q = location.search;
   var coarse = window.matchMedia('(pointer: coarse)').matches, small = Math.min(screen.width, screen.height) < 820;
   var MOBILE = /[?&]room=mobile/.test(q) || (!/[?&]room=desktop/.test(q) && ((coarse && small) || (navigator.deviceMemory || 8) <= 4 || renderer.capabilities.maxTextureSize < 4096));
   var PROFILE = MOBILE ? 'mobile' : 'desktop', BASE = 'assets/models/';
   var PREMIX = +((/[?&]pm=(\d+)/.exec(q) || [])[1]) || (MOBILE ? 512 : 1024);   // lightmap pre-mix size (?pm= to compare)
-  var MV = '?v=5';   // model version: bump whenever room*.glb or the lightmaps are rebuilt, so caches never mix old and new
+  var MV = '?v=6';   // model version: bump whenever room*.glb or the lightmaps are rebuilt, so caches never mix old and new
   var GLB = BASE + (MOBILE ? 'room-mobile.glb' : 'room.glb') + MV, LMDIR = BASE + 'lightmaps/' + PROFILE + '/';
   var scene = new Scene(), camera = new PerspectiveCamera(52, 1, .05, 1500);
 
@@ -79,18 +85,20 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
     var l = CAM[CAM.length - 1]; return [l[1], l[2]];
   }
 
-  /* hotspots: name: [x, y, z, stops where it is offered (the last one is its home), viewing distance].
+  /* hotspots: name: [x, y, z, stops where it is offered (the last one is its home), viewing distance, (optional) the direction
+     to look at it from: [dx, dz] away from the object, for things you see side-on from the tour].
      x, y, z are replaced by the spot_<name> markers in room.glb once it has loaded. */
   var SPOT = {
     monitor: [1.66, 1.225, .33, [0, 1], 1.45], laptop: [2.45, 1.02, .56, [1], 1.05], paper: [.73, .82, .83, [1], .95], lamp: [.92, 1.3, .32, [1], 1.15],
     calendar: [.71, 1.8, .02, [1], 1.35], qr: [2.58, 1.83, .02, [1], 1.35], books: [.3, .72, 2.62, [0, 2], 1.35], diploma: [.05, 1.61, 3.06, [2], 1.1], cap: [.17, 2.0, 2.41, [2], 1.15],
     frames: [.04, 2.05, 4.2, [0], 1.6], f0: [.04, 1.6, 3.72, [3], 1.15], f1: [.04, 1.6, 4.22, [3], 1.15], f2: [.04, 1.6, 4.72, [3], 1.15], f3: [.04, 2.28, 3.97, [3], 1.15], f4: [.04, 2.28, 4.47, [3], 1.15],
-    portrait: [3.21, .69, .24, [4], 1.0], phone: [3.2, .52, .49, [4], .95], window: [4.55, 1.92, -.06, [0, 4], 2.0], bag: [3.95, .82, 2.22, [4], 1.2]
+    portrait: [3.21, .69, .24, [4], 1.0], phone: [3.2, .52, .49, [4], .95], window: [4.55, 1.92, -.06, [0, 4], 2.0], bag: [3.95, .82, 2.22, [4], 1.2],
+    projects: [.03, 1.58, 1.05, [1, 2], 1.3, [1, .22]]   // the pinboard on the left wall, beside the desk
   };
   function stationEye(stop) { return camAt(Math.min(1, STOPS[stop] + .03))[0]; }
   function inRoom(e) { e[0] = clamp(e[0], .45, W - .45); e[2] = clamp(e[2], .45, D - .4); return e; }
   function focusPose(key) { // stand a comfortable distance from the object, on the line back to where you were standing
-    var s = SPOT[key], se = stationEye(s[3][s[3].length - 1]), dx = se[0] - s[0], dz = se[2] - s[2], l = Math.hypot(dx, dz) || 1, d = s[4];
+    var s = SPOT[key], se = stationEye(s[3][s[3].length - 1]), dx = s[5] ? s[5][0] : se[0] - s[0], dz = s[5] ? s[5][1] : se[2] - s[2], l = Math.hypot(dx, dz) || 1, d = s[4];
     return [inRoom([s[0] + dx / l * d, clamp(s[1] + .42, 1.18, 1.66), s[2] + dz / l * d]), [s[0], s[1], s[2]]];
   }
   var spots = $$('[data-spot]').map(function (el) { var k = el.getAttribute('data-spot'), s = SPOT[k]; return s ? { el: el, key: k, p: s } : null; }).filter(Boolean);
@@ -321,15 +329,42 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
   var ready = false, hiMats = {}, model = null, clockHands = null, moons = [];
   var ktx2 = new KTX2Loader().setTranscoderPath('assets/vendor/basis/').detectSupport(renderer);
   var gltfLoader = new GLTFLoader().setKTX2Loader(ktx2).setMeshoptDecoder(MeshoptDecoder);
-  var loaderText = $('#loader .mono'), loaderBase = loaderText ? loaderText.textContent : '';
-  function progressText(f) { if (loaderText) loaderText.textContent = loaderBase + (f > 0 && f < 1 ? '  ' + Math.round(f * 100) + '%' : ''); }
-  var manifestP = fetch(LMDIR + 'manifest.json' + MV).then(function (r) { if (!r.ok) throw new Error('manifest ' + r.status); return r.json(); });
-  var glbP = new Promise(function (res, rej) { gltfLoader.load(GLB, res, function (e) { if (e.total) progressText(e.loaded / e.total * .9); }, rej); });
+  /* the loading bar: real bytes of everything the first view needs (the model and the first lightmaps), weighted by their
+     expected sizes (manifest.json; the server's Content-Length when it is bigger), so it never goes backwards and is 100 only
+     when the room can be drawn. role="progressbar" in index.html. */
+  var loaderEl = $('#loader'), loaderPct = $('#loaderPct'), meter = null, glbSeen = null, shownPct = -1;
+  function showProgress(v) {
+    if (!loaderEl || v === shownPct) return; shownPct = v;
+    loaderEl.setAttribute('aria-valuenow', String(v)); loaderEl.style.setProperty('--p', (v / 100).toFixed(3)); if (loaderPct) loaderPct.textContent = v + '%';
+    if (v >= 100) { loaderEl.classList.add('is-done'); setTimeout(function () { loaderEl.hidden = true; }, calm ? 0 : 700); }
+  }
+  function partProgress(k) { return function (e) { if (meter && e && e.loaded) showProgress(meter.update(k, e.loaded, e.lengthComputable ? e.total : 0)); }; }
   var lmTex = {};   // file -> Promise<texture>
-  function loadLM(file) {
-    if (!lmTex[file]) lmTex[file] = ktx2.loadAsync(LMDIR + file + MV).then(function (t) { t.channel = 1; t.flipY = false; t.colorSpace = NoColorSpace; t.minFilter = LinearFilter; t.generateMipmaps = false; return t; });
+  function loadLM(file, first) {
+    if (!lmTex[file]) lmTex[file] = ktx2.loadAsync(LMDIR + file + MV, first ? partProgress(file) : undefined).then(function (t) {
+      t.channel = 1; t.flipY = false; t.colorSpace = NoColorSpace; t.minFilter = LinearFilter; t.generateMipmaps = false;
+      if (first && meter) showProgress(meter.done(file)); return t;
+    });
     return lmTex[file];
   }
+  // which lightmap layers have arrived (all areas but the lazy closet): a lamp switches on when its light is here
+  var layerNeed = [0, 0, 0, 0], layerGot = [0, 0, 0, 0];
+  function layerReady(i) { return layerGot[i] >= layerNeed[i]; }
+  function dayNow() { var h = hourNow(); return sstep(5.4, 7.4, h) * (1 - sstep(17.6, 19.6, h)); }
+  var loadStarted = false;
+  function startLoad() {
+  if (loadStarted) return; loadStarted = true;
+  var manifestP = fetch(LMDIR + 'manifest.json' + MV).then(function (r) { if (!r.ok) throw new Error('manifest ' + r.status); return r.json(); }).then(function (m) {
+    // the first view: the model and every area's night layer. Sizes from the manifest. Lamps and daylight follow at idle.
+    var parts = { glb: (m.glb && m.glb[PROFILE]) || 1 };
+    for (var g in m.groups) if (!LAZY_GROUPS[g]) { var e0 = m.groups[g][LAYERS[0]]; if (e0) parts[e0.file] = e0.bytes || 1; }
+    meter = progressMeter(parts); if (glbSeen) meter.update('glb', glbSeen[0], glbSeen[1]); showProgress(meter.value());
+    return m;
+  });
+  var glbP = new Promise(function (res, rej) {
+    gltfLoader.load(GLB, function (g) { if (meter) showProgress(meter.done('glb')); else glbSeen = [1, 1]; res(g); },
+      function (e) { if (!e || !e.loaded) return; glbSeen = [e.loaded, e.lengthComputable ? e.total : 0]; if (meter) showProgress(meter.update('glb', glbSeen[0], glbSeen[1])); }, rej);
+  });
   Promise.all([glbP, manifestP]).then(function (r) {
     var gltf = r[0], man = r[1].groups, vsc = (gltf.parser.json.extras || {}).vertexLightmapScale || {};
     uLG.value = r[1].gamma || 2.2;
@@ -339,8 +374,10 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
       var G = { s: new Vector4(), u: [{ value: black }, { value: black }, { value: black }, { value: black }], mats: [], live: { value: 1 }, day: { value: black }, stale: true, w: new Vector3(-1, -1, -1) }, size = 4;
       LAYERS.forEach(function (L, i) {
         if (!e[L]) return; G.s.setComponent(i, e[L].scale); size = Math.max(size, e[L].size || 512);
-        var job = function () { return loadLM(e[L].file).then(function (t) { G.u[i].value = t; G.stale = true; }); };
-        if (LAZY_GROUPS[g]) lazyJobs.push(job); else if (i === 0) nightJobs.push(job()); else laterJobs.push(job);   // the closet's inside: only when you come to it
+        var first = !LAZY_GROUPS[g] && i === 0;
+        var job = function () { return loadLM(e[L].file, first).then(function (t) { G.u[i].value = t; G.stale = true; if (!LAZY_GROUPS[g]) layerGot[i]++; }); };
+        if (!LAZY_GROUPS[g]) layerNeed[i]++;
+        if (LAZY_GROUPS[g]) lazyJobs.push(job); else if (first) nightJobs.push(job()); else { job.layer = i; laterJobs.push(job); }   // the closet's inside: only when you come to it
       });
       size = Math.min(size, PREMIX);   // pre-mixed at the lightmaps' own size (room v2: was half size on desktop, which softened every shadow edge)
       if (COMBINE) { G.rt = mixTarget(size); G.rtD = mixTarget(size); G.day.value = G.rtD.texture; }
@@ -402,13 +439,27 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
     scene.add(model);
     return Promise.all(nightJobs).then(function () { return laterJobs; });
   }).then(function (laterJobs) {
-    progressText(1); setDay(); refreshLights();
+    if (meter) showProgress(meter.value()); setDay(); refreshLights();
     renderer.compile(scene, camera);
     if (COMBINE) { var g0; for (g0 in groups) setLive(groups[g0], 0); renderer.compile(scene, camera); for (g0 in groups) setLive(groups[g0], 1); }   // both shader versions now, not mid-tour
-    ready = true; kick();
-    // the lamps and daylight layers arrive after the first frames, one at a time, so the first view is quick
-    var i = 0; (function next() { if (i >= laterJobs.length) { later = true; dirty = true; kick(); return; } laterJobs[i++]().then(function () { dirty = true; kick(); next(); }, next); })();
+    ready = true; root.classList.remove('room-wait'); kick(); try { performance.mark('room-first-frame'); } catch (e) {}
+    // the lamp and daylight layers come when the browser is idle after the first frames, one at a time (desk lamp, then the
+    // other lamps, then daylight), so the first view is quick; each lamp fades on as its light arrives
+    var ORDER = dayNow() > .001 ? [3, 2, 1] : [2, 1, 3];   // by day, daylight comes first of the rest
+    laterJobs.sort(function (a, b) { return ORDER.indexOf(a.layer) - ORDER.indexOf(b.layer); });
+    var ric = window.requestIdleCallback || function (f) { return setTimeout(f, 120); };
+    var i = 0; ric(function next() { if (i >= laterJobs.length) { later = true; dirty = true; kick(); return; } laterJobs[i++]().then(function () { dirty = true; kick(); next(); }, next); }, { timeout: 1500 });
   }).catch(function (e) { noWebGL(e && e.message ? e.message : String(e)); });
+  }
+  if (!HOLD) startLoad();
+  else {   // the still picture until asked; the button sits under the hero text (index.html #roomLoad)
+    settle();
+    $$('[data-room-load]').forEach(function (b) { b.addEventListener('click', function () {
+      root.classList.remove('no-webgl', 'room-hold'); root.classList.add('has-webgl', 'room-loading', 'room-wait'); window.scrollTo(0, 0);
+      if (loaderEl) { loaderEl.hidden = false; loaderEl.classList.remove('is-done'); }
+      dirtySize = true; startLoad(); kick(); document.dispatchEvent(new CustomEvent('room:load'));
+    }); });
+  }
   var later = false;
   /* the closet's inside (the interior and the backs of the doors) is hidden until a door opens, so its lightmaps are not part
      of the first download: they load when you come near the closet, point at a door or Tab to it (~0.23 MB), and a door
@@ -509,14 +560,15 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
     }
   }
 
-  // a quiet, synthesized creak (and a soft knock when a door shuts). Sound only ever starts from a click, tap or key.
-  var actx = null;
-  function audio() {
-    if (!actx) { var C = window.AudioContext || window.webkitAudioContext; if (!C) return null; try { actx = new C(); } catch (e) { return null; } }
-    if (actx.state === 'suspended') actx.resume(); return actx;
-  }
+  /* sound: everything (the doors' creak, the guitar game) goes through one master gain, off until you switch it on with the
+     speaker button or start a song. The AudioContext is made on the first click, tap or key that needs it, never before.
+     The choice lasts for this visit only. */
+  var SND = soundMaster(function () { var C = window.AudioContext || window.webkitAudioContext; if (!C) return null; try { return new C(); } catch (e) { return null; } });
+  SND.listen(function (v) { document.dispatchEvent(new CustomEvent('room:sound', { detail: { on: v } })); });
+  function audio() { return SND.context(); }
   function creak(open) {
-    var a = audio(); if (!a) return;
+    if (!SND.on) return;   // muted: not even made
+    var a = audio(), out = SND.output(); if (!a || !out) return;
     var sr = a.sampleRate, dur = calm ? .3 : open ? .62 : .46, n = Math.ceil(sr * dur), b = a.createBuffer(1, n, sr), x = b.getChannelData(0), ph = 0, seed = 7;
     var rnd = function () { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
     for (var i = 0; i < n; i++) {   // stick-slip: a train of tiny clicks whose rate wanders as the hinge turns
@@ -526,12 +578,12 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
     }
     var t = a.currentTime + .01, s = a.createBufferSource(), f1 = a.createBiquadFilter(), f2 = a.createBiquadFilter(), g = a.createGain();
     s.buffer = b; f1.type = 'bandpass'; f1.frequency.value = open ? 1250 : 1050; f1.Q.value = 7; f2.type = 'bandpass'; f2.frequency.value = 2400; f2.Q.value = 9;
-    g.gain.value = .05; s.connect(f1); s.connect(f2); f1.connect(g); f2.connect(g); g.connect(a.destination); s.start(t);
+    g.gain.value = .05; s.connect(f1); s.connect(f2); f1.connect(g); f2.connect(g); g.connect(out); s.start(t);
     if (!open) {   // the door meeting the frame
       var m = Math.ceil(sr * .12), kb = a.createBuffer(1, m, sr), y = kb.getChannelData(0);
       for (i = 0; i < m; i++) y[i] = (rnd() * 2 - 1) * Math.exp(-i / (sr * .018));
       var ks = a.createBufferSource(), lp = a.createBiquadFilter(), kg = a.createGain(); ks.buffer = kb; lp.type = 'lowpass'; lp.frequency.value = 260; kg.gain.value = .22;
-      ks.connect(lp); lp.connect(kg); kg.connect(a.destination); ks.start(t + (calm ? .22 : SHUT_DUR * .86));
+      ks.connect(lp); lp.connect(kg); kg.connect(out); ks.start(t + (calm ? .22 : SHUT_DUR * .86));
     }
   }
 
@@ -616,7 +668,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
   var tmp2 = new Vector3();
 
   /* the games: loaded the first time you start one (assets/js/play-cube.js, play-guitar.js) */
-  var PLAY_V = '1';
+  var PLAY_V = '2';
   function loadPlay(k) {
     var P = window.__mrPlay = window.__mrPlay || {};
     if (P[k]) return Promise.resolve(P[k]);
@@ -626,7 +678,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
       document.head.appendChild(s);
     });
   }
-  var playFrom = null;
+  var playFrom = null, bonus = false, playSong;
   function startPlay(U) {
     if (playing) return;
     playing = U.kind; playFrom = document.activeElement; keys = {}; joy[0] = joy[1] = 0; vel[0] = vel[1] = 0; setHover(null);
@@ -636,12 +688,15 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
       T: { Group: Group, Mesh: Mesh, BufferGeometry: BufferGeometry, BufferAttribute: BufferAttribute, MeshMatcapMaterial: MeshMatcapMaterial, CanvasTexture: CanvasTexture, SRGBColorSpace: SRGBColorSpace,
            Vector3: Vector3, Vector2: Vector2, Quaternion: Quaternion, Matrix4: Matrix4, Raycaster: Raycaster, Color: Color, Box3: Box3 },
       scene: scene, camera: camera, calm: calm, node: U.node, rest: U.rest, kick: function () { kick(); }, audio: audio,
+      out: function () { return SND.output(); }, sound: function (v) { SND.set(v); },   // the site's master volume; a song switches it on
+      unlocked: function () { return bonus; }, song: playSong,                          // the bonus song (everything found), and one to start straight away
       dim: function (a) { playDimTo = a; kick(); },
       view: function (v) { playView = v; kick(); },   // { e: [x, y, z], t: [x, y, z] } or null: where the camera should stand while playing
       hook: function (f) { playHook = f; kick(); },   // f(dt) is called every frame; return true while anything is still moving
       light: function () { return clamp(.18 + .6 * on[2] + .35 * on[3] + .9 * dayAmt, .15, 1.15); },   // how bright the desk is right now, for objects with no baked light
       exit: function () { stopPlay(); }
     };
+    playSong = undefined;
     loadPlay(U.kind).then(function (mod) { if (playing === U.kind) mod.open(ctx); }, function (e) { if (window.console) console.warn('Mayne\'s Room:', e.message); stopPlay(); });
     kick();
   }
@@ -659,7 +714,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
   /* ------------------------------------------------------------ state + frame */
   var film = $('#film'), p = 0, pShown = 0, time = 0, last = 0, raf = null, visible = true, tier = 0, applied = 0, fast = 0, upNeed = 120, upAt = -1e9, wantSharp = false, slow = 0, ema = .0167, turned = 0, lastLook = [0, 0, 0],   // turned: how far the look point moved this frame (turning counts as moving)
       retier = false, idle = true, dirty = true, moved = 0;
-  var intro = calm ? 1 : 0, introT = 0, lampOn = true, on = [0, 0, 0, 0, 0], px = 0, py = 0, sx = 0, sy = 0;
+  var intro = calm ? 1 : 0, introT = 0, lampOn = true, on = [0, 0, 0, 0, 0], px = 0, py = 0, sx = 0, sy = 0, dayIn = 0;   // dayIn: the daylight layer has arrived (fades in)
   var cur = null, tgt = null, focus = null, fAmt = 0, walk = 0, FOLLOW = 6;   // FOLLOW: how quickly the camera catches up (higher = snappier)
   var pVel = 0, P_SMOOTH = .085, TOUR_FOLLOW = 22, travelling = false;   // room v4: tour moves follow the scroll closely (the glide already eases them)
   // free walking: WALK_SPEED in metres a second, TURN_SPEED in radians a second (keys), BODY is how close you can get to furniture
@@ -715,7 +770,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
   // DAY_PRACTICAL less. ?dayp=0 keeps them at full strength.
   var DAY_PRACTICAL = +((q.match(/[?&]dayp=([\d.]+)/) || [0, .55])[1]);
   function refreshLights() {
-    var base = on[0], d = dayAmt;
+    var base = on[0], d = dayAmt * dayIn;
     uW.value.set(base, on[3] * .62 + on[4] * .38, on[2], d); uDP.value = DAY_PRACTICAL;   // the lamps' fade by day is applied in the shader (uDP), so daylight never makes a pre-mix stale
     uAmb.value.setRGB(.004 + .3 * d, .004 + .3 * d, .006 + .3 * d).multiplyScalar(base);
     renderer.toneMappingExposure = lerp(2.07, 1.0, d);
@@ -754,8 +809,9 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
     if (intro < 1) { introT += dt * (p > .015 ? 4 : 1); intro = Math.min(1, introT / 2.6); if (intro > .8) settle(); } else settle();
     // the lights come on one after another: moon, monitor, desk lamp, floor lamp + string lights, LED strip. The light switch
     // (lampOn) turns off every lamp: desk lamp, floor lamp, LED strip and string lights. The moon and the screens stay.
-    var want = [intro > .02 ? 1 : 0, intro > .3 ? 1 : 0, (intro > .5 && lampOn) ? 1 : 0, (intro > .82 && lampOn) ? 1 : 0, (intro > .66 && lampOn) ? 1 : 0], k = 1 - Math.pow(.004, dt);
+    var want = [intro > .02 ? 1 : 0, intro > .3 ? 1 : 0, (intro > .5 && lampOn && layerReady(2)) ? 1 : 0, (intro > .82 && lampOn && layerReady(1)) ? 1 : 0, (intro > .66 && lampOn && layerReady(1)) ? 1 : 0], k = 1 - Math.pow(.004, dt);
     for (i = 0; i < 5; i++) on[i] += (want[i] - on[i]) * (calm ? 1 : k);
+    var dayWant = layerReady(3) ? 1 : 0; dayIn += (dayWant - dayIn) * (calm ? 1 : k); if (Math.abs(dayWant - dayIn) < .004) dayIn = dayWant;
     flick = (intro > .3 && intro < .42) ? (Math.sin(time * 70) > 0 ? 1 : .25) : 1;
     sx += (px - sx) * .07; sy += (py - sy) * .07;
     setDay(); refreshLights(); if (updateMix(dt, false, travelling)) dirty = true;
@@ -846,7 +902,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
       fast = dt < .0185 ? fast + 1 : 0; if (fast > upNeed && tier > 0) { tier--; fast = 0; ema = .0167; upAt = now; retier = true; dirty = true; }
     }
     travelling = Math.abs(p - pShown) > .0004 || moved > .0006 || Math.abs(pVel) > .002;
-    var busy = bench || doorsMoving || playBusy || playDim !== playDimTo || playMoving() || (walking && (Math.abs(vel[0]) + Math.abs(vel[1]) > .002 || mx || mz || keys.q || keys.e)) || Math.abs(par - (free ? 0 : 1)) > .003 || intro < 1 || Math.abs(p - pShown) > .0004 || Math.abs(pVel) > .002 || moved > .0006 || turned > .0015 || Math.abs(fAmt - (focus ? 1 : 0)) > .002 || Math.abs(px - sx) + Math.abs(py - sy) > .002 || on.some(function (v, n) { return Math.abs(v - want[n]) > .004; });
+    var busy = bench || doorsMoving || playBusy || playDim !== playDimTo || playMoving() || (walking && (Math.abs(vel[0]) + Math.abs(vel[1]) > .002 || mx || mz || keys.q || keys.e)) || Math.abs(par - (free ? 0 : 1)) > .003 || intro < 1 || Math.abs(p - pShown) > .0004 || Math.abs(pVel) > .002 || moved > .0006 || turned > .0015 || Math.abs(fAmt - (focus ? 1 : 0)) > .002 || Math.abs(px - sx) + Math.abs(py - sy) > .002 || on.some(function (v, n) { return Math.abs(v - want[n]) > .004; }) || dayIn !== dayWant;
     // dawn and dusk: the light changes a little every frame, so frames keep coming (at full resolution if you stand still);
     // once the sky settles the room goes back to drawing only on demand, with one sharp frame.
     var sky = skyLive(); skyStill = !busy && sky;
@@ -887,7 +943,8 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
     walker: function () { return { pos: fpos.slice(), yaw: yaw, pitch: pitch, free: free, keys: Object.keys(keys).filter(function (k) { return keys[k]; }), joy: joy.slice() }; },
     lazy: function () { return { asked: !!lazyP, done: lazyDone }; },
     place: function (x, z, yw, pt) { fpos[0] = x; fpos[2] = z; if (yw !== undefined) yaw = yw; if (pt !== undefined) pitch = pt; collide(fpos); kick(); }, collide: function (x, z) { return collide([x, EYE, z]); },
-    pixelRatio: function () { return renderer.getPixelRatio(); }, packed: PACKED };
+    pixelRatio: function () { return renderer.getPixelRatio(); }, packed: PACKED,
+    sound: function () { return { on: SND.on, made: SND.made, gain: SND.made ? SND.output().gain.value : null }; }, layers: function () { return { need: layerNeed.slice(), got: layerGot.slice() }; }, focusPose: focusPose };
   window.Room = {
     lamp: function () { lampOn = !lampOn; kick(); return lampOn; },
     goTo: function (stop) { var max = film.offsetHeight - window.innerHeight; window.scrollTo({ top: STOPS[stop] * max, behavior: calm ? 'auto' : 'smooth' }); },
@@ -900,7 +957,13 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
     home: function (key) { var s = SPOT[key]; return s ? s[3][s[3].length - 1] : 0; },
     time: function (h) { todFixed = (h === null || h === undefined) ? null : ((+h % 24) + 24) % 24; dirty = true; kick(); return hourNow(); },
     stops: STOPS, progress: function () { return p; },
-    ready: function () { return ready && later; }, profile: PROFILE,
+    ready: function () { return ready && later; }, profile: PROFILE, held: function () { return HOLD && !loadStarted; },
+    sound: function (v) { if (v !== undefined) { SND.set(v); if (v) SND.output(); } return SND.on; },   // the speaker button (site.js): on/off for this visit only; switching on (a click) also unlocks audio (iOS)
+    unlock: function () { bonus = true; },                                       // everything found: the guitar's bonus song
+    playBonus: function () {   // the reward card's button: walk mode, then the guitar with the bonus song
+      var U = uses.guitar; if (!ready || !U || playing) return false;
+      bonus = true; if (!free) setFree(true); playSong = 6; startPlay(U); return true;
+    },
     // measure: draw continuously for `seconds` and report real frame times
     bench: function (seconds) {
       return new Promise(function (res) {

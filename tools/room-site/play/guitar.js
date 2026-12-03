@@ -1,8 +1,8 @@
 /* The guitar by the wardrobe, playable: a five-lane rhythm game. Loaded the first time you click the guitar
-   (assets/js/play-guitar.js). Six public-domain tunes, transcribed for this site (play/songs.src.js -> play/charts).
+   (assets/js/play-guitar.js). Six public-domain tunes, and a seventh once everything in the room is found, transcribed for this site (play/songs.src.js -> play/charts).
    The audio clock is the master: notes are placed and judged on what you hear (the output timestamp), and the game's
    own canvas is drawn only while it is open. Scores and settings last for the visit only (nothing is stored). */
-import { tempoMap, notesOf, Scorer, Matcher, Clock, LANE_COLORS, PERFECT, GOOD } from './guitar-core.js';
+import { tempoMap, notesOf, Scorer, Matcher, Clock, LANE_COLORS, PERFECT, GOOD, visibleSongs } from './guitar-core.js';
 import { makeAudio } from './guitar-audio.js';
 import ode from './charts/ode.json';
 import saints from './charts/saints.json';
@@ -10,8 +10,9 @@ import greensleeves from './charts/greensleeves.json';
 import elise from './charts/elise.json';
 import mountainking from './charts/mountainking.json';
 import williamtell from './charts/williamtell.json';
+import jinglebells from './charts/jinglebells.json';
 
-export const CHARTS = [ode, saints, greensleeves, elise, mountainking, williamtell];
+export const CHARTS = [ode, saints, greensleeves, elise, mountainking, williamtell, jinglebells];
 const KEYS = { KeyA: 0, KeyS: 1, KeyD: 2, KeyF: 3, KeyG: 4, Digit1: 0, Digit2: 1, Digit3: 2, Digit4: 3, Digit5: 4, Numpad1: 0, Numpad2: 1, Numpad3: 2, Numpad4: 3, Numpad5: 4 };
 const KEY_LABEL = ['A', 'S', 'D', 'F', 'G'];
 const best = {}, settings = { level: 'easy', vol: .6, mute: false, offset: 0, calibrated: false, sel: 0 };   // memory only
@@ -150,12 +151,13 @@ function makeUI() {
 function screen(s) {
   ui.root.setAttribute('data-s', s);
   const f = { select: '[data-songs] button', pause: '[data-a="resume"]', results: '[data-a="restart"]', cal: '[data-a="calgo"]' }[s];
-  if (f) setTimeout(() => { const b = ui && ui.root.querySelector('[data-p="' + s + '"] ' + f) || (ui && ui.root.querySelector(f)); if (b && s === 'select') { const sel = ui.root.querySelectorAll('[data-songs] button')[settings.sel]; (sel || b).focus({ preventScroll: true }); } else if (b) b.focus({ preventScroll: true }); }, 20);
+  if (f) setTimeout(() => { const b = ui && ui.root.querySelector('[data-p="' + s + '"] ' + f) || (ui && ui.root.querySelector(f)); if (b && s === 'select') { const sel = ui.root.querySelector('[data-song="' + settings.sel + '"]'); (sel || b).focus({ preventScroll: true }); } else if (b) b.focus({ preventScroll: true }); }, 20);
 }
 function sound() { if (A) A.volume(settings.vol, settings.mute); if (ui) { const m = ui.root.querySelector('[data-a="mute"]'); m.setAttribute('aria-pressed', String(settings.mute)); m.textContent = settings.mute ? 'Unmute' : 'Mute'; } }
 function paintSelect() {
   ui.root.querySelectorAll('[data-lv]').forEach(b => b.setAttribute('aria-checked', String(b.getAttribute('data-lv') === settings.level)));
-  ui.songs.innerHTML = CHARTS.map((c, i) => {
+  const shown = visibleSongs(CHARTS, !!(ctx.unlocked && ctx.unlocked()));
+  ui.songs.innerHTML = shown.map(i => { const c = CHARTS[i];
     const b = best[c.id + '|' + settings.level];
     return `<li><button type="button" class="gtrui__song" data-song="${i}"><b>${c.title}</b><span class="r gtrui__dots" role="img" aria-label="Difficulty ${c.stars} of 5">${'<i class="on"></i>'.repeat(c.stars)}${'<i></i>'.repeat(5 - c.stars)}</span>
       <small>${c.composer}, ${c.year < 1600 ? 'c. ' : ''}${c.year} &middot; ${fmtLen(c.seconds)}</small><small class="r">${c.level}${b ? ' &middot; best ' + b.score.toLocaleString() + ' ' + '&#9733;'.repeat(b.stars) : ''}</small></button></li>`;
@@ -180,6 +182,7 @@ function act(a) {
 /* ---------------------------------------------------------------- playing a song */
 function startSong(i) {
   const chart = CHARTS[i], lv = settings.level, notes = notesOf(chart, lv), tm = tempoMap(chart.tempo), spb = 60 / chart.tempo[0][1];
+  if (ctx.sound) ctx.sound(true);   // starting a song switches the site's sound on (the speaker button shows it)
   A.prepare([...new Set(notes.map(n => n.pitch))]);
   const back = [];
   for (const [b, k] of chart.drums) back.push({ t: tm.time(b), f: at => A.drum(k, at, b % 1 ? .75 : 1) });
@@ -191,6 +194,7 @@ function startSong(i) {
   game = { idx: i, chart, lv, notes, tm, lanes: chart[lv].lanes, sc: new Scorer(notes.length, lv === 'normal'), m: new Matcher(notes), clock: new Clock(), back, bi: 0,
     held: new Map(), down: [0, 0, 0, 0, 0], fx: [], travel: lv === 'easy' ? 1.9 : 1.55, last: -1e9, end: Math.max(chart.seconds, notes.length ? (notes[notes.length - 1].end || notes[notes.length - 1].t) : 0) + 1.2, over: false, hits: [], late: 0, lead: 1 };
   game.clock.begin(ac.currentTime + .12, count + .5);
+  document.dispatchEvent(new CustomEvent('room:song', { detail: { id: chart.id, title: chart.title } }));
   ui.live.textContent = chart.title + ', ' + (lv === 'easy' ? 'Easy' : 'Normal') + '. Starting.';
   screen('play'); schedule(); clearInterval(timer); timer = setInterval(schedule, 25); loop();
 }
@@ -391,10 +395,11 @@ function draw() {
 async function open(c) {
   ctx = c; T = c.T; active = true; base = null;
   ac = ctx.audio(); if (!ac) { ctx.exit(); return; }
-  if (!A || A.ctx !== ac) A = makeAudio(ac);
+  if (!A || A.ctx !== ac) A = makeAudio(ac, ctx.out ? ctx.out() : null);
   makeUI(); sound();
   base = poses(); setOrder(30); liftTo = 1; ctx.hook(hook); ctx.view(view()); ctx.dim(.6);
   paintSelect(); screen('select');
+  if (ctx.song !== undefined && CHARTS[ctx.song]) { settings.sel = ctx.song; startSong(ctx.song); }   // came from the reward card's bonus song button
 }
 function close() {
   if (!active) return; active = false;

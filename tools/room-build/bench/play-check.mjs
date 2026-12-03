@@ -2,7 +2,7 @@
 //   node bench/play-check.mjs <url> [shotsDir] [--phone]
 // Closet doors (click, Enter, E only turns, no popup, the inside shows, collision, never trapped, tour mode),
 // the Rubik's cube (lift, keys, Esc back to the desk with its state), the guitar (song select, a song played by the
-// debug bot, pause/resume, Esc, audio silenced), walking controls restored, "0 of 18 found" unchanged, no console errors.
+// debug bot, pause/resume, Esc, audio silenced), walking controls restored, "0 of 19 found" unchanged, no console errors.
 import puppeteer from "puppeteer-core";
 const args = process.argv.slice(2), url = args[0], shots = args[1] && !args[1].startsWith("--") ? args[1] : null, phone = args.includes("--phone");
 if (!url) { console.error("usage: node bench/play-check.mjs <url> [shotsDir] [--phone]"); process.exit(1); }
@@ -23,7 +23,7 @@ const ev = (f, ...a) => p.evaluate(f, ...a);
 const found = () => ev(() => document.getElementById("foundN").textContent + " of " + document.getElementById("foundT").textContent);
 const W = await ev(() => [innerWidth, innerHeight]), mid = [W[0] / 2, W[1] / 2];
 
-ok("found counter starts at 0 of 18", (await found()) === "0 of 18", await found());
+ok("found counter starts at 0 of 19", (await found()) === "0 of 19", await found());
 ok("all four play nodes found in room.glb", (await ev(() => Object.keys(__room.uses).sort().join())) === "cube,doorL,doorR,guitar", await ev(() => Object.keys(__room.uses)));
 ok("doors closed at load: inside hidden, front panel shown", await ev(() => { const s = __room.scene, i = s.getObjectByName("closet_interior"), f = s.getObjectByName("closet_front"); return i && !i.visible && f && f.visible && __room.uses.doorL.a === 0; }));
 
@@ -167,7 +167,7 @@ const gn = await ev(() => { const u = __room.uses.guitar; return u.node.position
 ok("the guitar is back exactly where it was", gn < 1e-6, gn);
 await shot("guitar-back");
 
-ok("found counter still 0 of 18", (await found()) === "0 of 18", await found());
+ok("found counter still 0 of 19", (await found()) === "0 of 19", await found());
 await ev(() => Room.explore(false)); await wait(800);
 const bad = errs.filter(e => !/favicon|DevTools/.test(e));
 ok("no console errors or warnings", bad.length === 0, bad.slice(0, 6));
