@@ -32,7 +32,7 @@
 <link rel="preload" href="assets/images/room-still.webp" as="image" type="image/webp" media="(min-aspect-ratio: 801/1000)" fetchpriority="high">
 <link rel="preload" href="assets/images/room-still-portrait.webp" as="image" type="image/webp" media="(max-aspect-ratio: 4/5)" fetchpriority="high">
 <link rel="preload" href="assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/css/site.css?v=210">
+<link rel="stylesheet" href="assets/css/site.css?v=211">
 </head>
 <body>
 <!-- The room. It is fixed behind the whole page and never leaves the screen. -->
@@ -188,7 +188,7 @@
 <!-- Free walking: a drag-to-look surface, an on-screen stick for touch, and a small heads-up bar. Shown only while exploring. -->
 <div class="lookpad" id="lookpad" aria-hidden="true"></div>
 <div class="hud" id="hud" hidden>
-  <p class="hud__tip mono" role="status"><span class="hud__keys" aria-hidden="true"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span><span class="hud__desk">to walk · <span class="hud__keys" aria-hidden="true"><kbd>←</kbd><kbd>→</kbd></span> to turn · drag to look · click the dots</span><span class="hud__touch">Left stick walks · drag to look · tap the dots</span></p>
+  <p class="hud__tip mono" role="status"><span class="hud__keys" aria-hidden="true"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span><span class="hud__desk">to walk · <span class="hud__keys" aria-hidden="true"><kbd>←</kbd><kbd>→</kbd></span> to turn · <span class="hud__keys" aria-hidden="true"><kbd>↑</kbd><kbd>↓</kbd></span> to look · drag to look · click the dots</span><span class="hud__touch">Left stick walks · drag to look · tap the dots</span></p>
   <button class="key key--sm key--ink" type="button" id="exploreExit">Back to the tour</button>
 </div>
 <div class="stick" id="stick" role="application" aria-label="Walk: drag in the direction you want to go" hidden><span class="stick__knob" id="stickKnob"></span></div>
@@ -522,8 +522,8 @@
 <p class="sr-only" id="rewardLive" aria-live="polite"></p>
 
 
-<script src="assets/js/room.js?v=216" defer></script>
+<script src="assets/js/room.js?v=217" defer></script>
 <script src="assets/js/found.js?v=1" defer></script>
-<script src="assets/js/site.js?v=208" defer></script>
+<script src="assets/js/site.js?v=209" defer></script>
 </body>
 </html>

@@ -566,6 +566,8 @@ body.dim .layers, body.dim .spots, body.dim .steps { opacity: 0; pointer-events:
 }
 @media (max-width: 640px) { .hud { left: 12px; right: 12px; transform: none; justify-content: space-between; top: calc(var(--nav-h) + 14px); animation: none; } .hud__tip { font-size: .64rem; white-space: normal; } .dock__walk { padding-inline: 13px; } }
 .no-webgl [data-explore], html:not(.js) [data-explore], .no-webgl .hud, .no-webgl .stick { display: none; }
+/* the walk controls exist only while walking: never during loading or the intro, and they step aside for a drawer or a game */
+.room-loading .stick, .room-loading .hud, .room-loading .lookpad, html:not(.is-revealed) .stick, html:not(.is-revealed) .hud, html:not(.is-revealed) .lookpad, html:not(.exploring) .stick, html:not(.exploring) .hud, .drawer-open .stick, .drawer-open .lookpad { display: none !important; }
 .layer--hero::before { content: ""; position: absolute; inset: 0 45% 0 0; background: linear-gradient(90deg, rgba(12, 10, 8, .62), rgba(12, 10, 8, .38) 60%, transparent); pointer-events: none; opacity: var(--hs, 1); }
 @media (max-width: 980px) { .layer--hero::before { inset: 38% 0 0 0; background: linear-gradient(180deg, transparent, rgba(12, 10, 8, .7) 30%); } }
 .exploring .layer--hero::before { opacity: 0; }
@@ -589,23 +591,26 @@ h1 em, h2 em { font-family: inherit; font-style: normal; font-weight: inherit; l
 .layer--right .note { rotate: 1deg; }
 .note::before { content: ""; position: absolute; left: 50%; top: -9px; width: 84px; height: 24px; margin-left: -42px; background: rgba(236, 222, 180, .78); box-shadow: 0 2px 4px rgba(0, 0, 0, .25); rotate: -2deg; }   /* a strip of masking tape */
 .note { position: relative; }
-.note .eyebrow { color: #6b5c48; } .note .eyebrow__num { color: #94541d; }   /* the original #7a6a55 / #b4692a, a shade darker: AA (4.5:1) on the paper */
+/* paper surfaces (the notes, the drawer, the experience cards, the reward card, the landing note): the room's light-on-dark
+   tokens would be pale grey on paper, so they are reset here. Body and description text is near-black (#1a1714). */
+.note, .drawer, .job, .reward, .walknote { --ink: #14110d; --ink-2: #1a1714; --ink-3: #4a3f33; --line: rgba(60, 45, 25, .2); }
+.note .eyebrow { color: #574a39; } .note .eyebrow__num { color: #94541d; }   /* the original #7a6a55 / #b4692a, a shade darker: AA (4.5:1) on the paper */
 .note h2 { color: #1c1610; } .note h2 em { color: #b4692a; }
-.note p { color: #3f362c; }
-.note__list li { border-top-color: rgba(60, 45, 25, .16); color: #1f1912; } .note__list span { color: #6f6253; }
+.note p { color: #1a1714; }
+.note__list li { border-top-color: rgba(60, 45, 25, .16); color: #1f1912; } .note__list span { color: #3d3329; }
 .note .key { background: #fffaf0; color: #1f1912; border-color: #cdbf9f; box-shadow: 0 3px 0 #cdbf9f; }
 .note .key--ink { background: #241d16; color: #f6efe2; border-color: #000; box-shadow: 0 3px 0 #000; }
 /* paper: the card you read when you pick something up */
 .drawer { background: #f3ecdd; background-image: linear-gradient(175deg, rgba(255, 255, 255, .5), rgba(255, 255, 255, 0) 30%), repeating-linear-gradient(0deg, rgba(120, 96, 60, .035) 0 1px, transparent 1px 3px); color: #221c15; border: 0; border-radius: 6px; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: 0 40px 90px -20px rgba(0, 0, 0, .9), 0 4px 10px rgba(0, 0, 0, .4); }
-.drawer h2 { color: #1c1610; } .drawer .eyebrow { color: #6b5c48; } .drawer .eyebrow__dot { background: #b4692a; }
+.drawer h2 { color: #1c1610; } .drawer .eyebrow { color: #574a39; } .drawer .eyebrow__dot { background: #b4692a; }
 .drawer__org { color: #94541d; }
-.drawer__body { color: #3a332b; } .drawer__body b { color: #17120d; }
-.drawer .stack li { color: #3a332b; border-color: rgba(60, 45, 25, .3); background: none; }
+.drawer__body { color: #1a1714; } .drawer__body b { color: #17120d; }
+.drawer .stack li { color: #1a1714; border-color: rgba(60, 45, 25, .3); background: none; }
 .drawer .points b { color: #17120d; }
 .drawer .iconbtn { background: #fffaf0; color: #1f1912; border-color: #cdbf9f; box-shadow: 0 3px 0 #cdbf9f; }
 .drawer .key { background: #fffaf0; color: #1f1912; border-color: #cdbf9f; box-shadow: 0 3px 0 #cdbf9f; }
 .drawer .key--ink { background: #241d16; color: #f6efe2; border-color: #000; box-shadow: 0 3px 0 #000; }
-.drawer .mono { color: #6b5c48; }
+.drawer .mono { color: #574a39; }
 /* hotspots: a small warm light, not a neon beacon */
 .spot i { width: 13px; height: 13px; margin: -6.5px; background: #fff6e6; box-shadow: 0 0 0 4px rgba(255, 226, 180, .28), 0 0 16px 4px rgba(255, 200, 130, .5); }
 .spot i::after { border-width: 1.5px; border-color: rgba(255, 240, 215, .7); }
@@ -684,7 +689,7 @@ body.dim .dock__walk::before, body.dim .dock__walk .sheen::after { animation-pla
 .walknote::before { content: ""; position: absolute; left: 50%; top: -8px; width: 66px; height: 20px; margin-left: -33px; background: rgba(236, 222, 180, .78); box-shadow: 0 2px 4px rgba(0, 0, 0, .25); rotate: 3deg; }   /* tape */
 .walknote__text { display: grid; gap: 2px; }
 .walknote b { font-size: 1.02rem; font-weight: 750; letter-spacing: -.01em; }
-.walknote__sub { font-size: .86rem; color: #3f362c; }
+.walknote__sub { font-size: .86rem; color: #1a1714; }
 .walknote__arrow { flex: none; width: 26px; height: 26px; color: #94541d; will-change: transform; animation: noteArrow 1.8s ease-in-out .8s infinite; }
 .walknote__arrow--up { animation-name: noteArrowUp; }
 @keyframes noteArrow { 0%, 100% { transform: translateY(-3px); } 50% { transform: translateY(4px); } }
@@ -704,14 +709,14 @@ body.dim .dock__walk::before, body.dim .dock__walk .sheen::after { animation-pla
 .job__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 24px; }
 .job h3 { font-size: clamp(1.35rem, 2.2vw, 1.75rem); font-weight: 750; color: #1c1610; }
 .job .card__org { color: #94541d; margin-top: 2px; }
-.job__when { display: grid; justify-items: end; gap: 1px; font-size: .9rem; font-weight: 650; color: #3f362c; text-align: right; }
-.job__when span + span { font-weight: 500; color: #5c5042; }
-.job__kind { font-size: .78rem; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: #6b5c48; margin-bottom: 4px; }
-.job .points { color: #2f281f; font-size: .97rem; line-height: 1.6; max-width: 72ch; }
+.job__when { display: grid; justify-items: end; gap: 1px; font-size: .9rem; font-weight: 650; color: #1a1714; text-align: right; }
+.job__when span + span { font-weight: 500; color: #3d3329; }
+.job__kind { font-size: .78rem; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: #574a39; margin-bottom: 4px; }
+.job .points { color: #1a1714; font-size: .97rem; line-height: 1.6; max-width: 72ch; }
 .job .points b { color: #17120d; }
 .job .stack { margin: 0; }
-.job .stack li { color: #3a332b; border-color: rgba(60, 45, 25, .3); opacity: 1; font-family: var(--sans); font-size: .78rem; font-weight: 600; letter-spacing: 0; }
-.job .stack--plain li { border-color: rgba(60, 45, 25, .22); color: #3a332b; }
+.job .stack li { color: #1a1714; border-color: rgba(60, 45, 25, .3); opacity: 1; font-family: var(--sans); font-size: .78rem; font-weight: 600; letter-spacing: 0; }
+.job .stack--plain li { border-color: rgba(60, 45, 25, .22); color: #1a1714; }
 .job.is-hit { animation: jobHit 1.4s ease; }
 @keyframes jobHit { 0%, 100% { box-shadow: 0 30px 60px -28px rgba(0, 0, 0, .85), 0 3px 8px rgba(0, 0, 0, .35); } 30% { box-shadow: 0 30px 60px -28px rgba(0, 0, 0, .85), 0 0 0 3px rgba(238, 178, 106, .9); } }
 @media (max-width: 640px) { .job__when { justify-items: start; text-align: left; } .job__head { flex-direction: column; } }
@@ -727,17 +732,25 @@ body.dim .found { background: rgba(22, 19, 16, .94); }
    buttons are only there for the keyboard, and show a ring when you Tab to them. The games bring their own styles. */
 .plays { position: fixed; inset: 0; z-index: 4; pointer-events: none; }
 .playchip { position: absolute; left: 0; top: 0; margin: 0; padding: 0; border: 0; background: none; cursor: pointer; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .25s ease, visibility 0s linear .25s; }
-.playchip > span { display: block; transform: translate(-50%, -50%); padding: 5px 11px; border-radius: 999px; font: 600 .7rem/1.2 var(--sans); letter-spacing: .02em; white-space: nowrap; color: #f4efe6; background: rgba(22, 19, 16, .82); border: 1px solid rgba(255, 238, 214, .3); box-shadow: 0 8px 22px -10px rgba(0, 0, 0, .8); }
+/* the chips on the things you can use: a cream pill with near-black text (high contrast on the dark room), at least 44 px tall,
+   a gentle pop-in and a slow pulse (none with reduced motion) */
+.playchip > span { position: relative; display: flex; align-items: center; gap: 8px; min-height: 44px; transform: translate(-50%, -50%); padding: 0 18px 0 14px; border-radius: 999px; font: 700 .9rem/1 var(--sans); letter-spacing: .01em; white-space: nowrap; color: #14110e; background: #f7efe2; border: 2px solid #eeb26a; box-shadow: 0 10px 26px -10px rgba(0, 0, 0, .85), 0 0 0 4px rgba(20, 17, 14, .35); }
+.playchip > span::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: #c9741f; flex: none; }
+.playchip > span::after { content: ""; position: absolute; inset: -2px; border-radius: inherit; border: 2px solid rgba(247, 239, 226, .9); opacity: 0; pointer-events: none; }
 .playchip.is-on { opacity: 1; visibility: visible; pointer-events: auto; transition: opacity .25s ease; }
-.playchip:hover > span, .playchip:focus-visible > span { background: rgba(238, 178, 106, .95); color: #1d1610; border-color: #f6cf9a; }
+.playchip.is-on > span { animation: chipIn .38s cubic-bezier(.2, 1.4, .4, 1) both; }
+.playchip.is-on > span::after { animation: chipPulse 2.4s ease-out .5s infinite; }
+@keyframes chipIn { from { transform: translate(-50%, -50%) scale(.6); opacity: 0; } }
+@keyframes chipPulse { 0% { opacity: .9; transform: scale(1); } 70%, 100% { opacity: 0; transform: scale(1.22, 1.5); } }
+.playchip:hover > span, .playchip:focus-visible > span, .playchip.is-hot > span { background: #eeb26a; color: #14110e; border-color: #fff4e2; }
 .playchip:focus-visible { outline: none; }
-.playchip--door, .playchip--door.is-on { width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%; opacity: 0; pointer-events: none; }
-.playchip--door.is-on:focus-visible { opacity: 1; box-shadow: 0 0 0 2px var(--focus), 0 0 0 6px rgba(246, 207, 154, .25); }
+.playchip:focus-visible > span { box-shadow: 0 0 0 3px var(--focus), 0 10px 26px -10px rgba(0, 0, 0, .85); }
+@media (hover: none) and (pointer: coarse) { .playchip > span { min-height: 46px; font-size: .95rem; } }
 .room-hover, .room-hover body, .room-hover .lookpad { cursor: pointer; }
 html.playing { overflow: hidden; }
 .playing .lookpad, .playing .hud, .playing .stick, .playing .spots, .playing .plays, .playing .dock, .playing .steps, .playing .chev, .playing .rail, .playing .walknote { opacity: 0 !important; visibility: hidden; pointer-events: none !important; }
 .playing .nav { opacity: 0; pointer-events: none; transition: opacity .3s; }
-@media (prefers-reduced-motion: reduce) { .playchip, .playchip.is-on { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .playchip, .playchip.is-on { transition: none; } .playchip.is-on > span, .playchip.is-on > span::after { animation: none; } }
 
 /* ===================================================================== v5 */
 /* the still picture of the room shows at once (room-wait is set in the page's head) and the 3D room fades in over it */
@@ -786,8 +799,8 @@ html:not(.js) .skills { grid-template-columns: minmax(0, 1fr); }
 .reward.is-on { opacity: 1; transform: none; }
 .reward[hidden] { display: none; }
 .reward h2 { font-size: 1.35rem; font-weight: 800; letter-spacing: -.02em; color: #1c1610; padding-right: 44px; }
-.reward p { font-size: .93rem; color: #3a332b; }
-.reward .eyebrow { color: #6b5c48; } .reward .eyebrow__dot { background: #b4692a; }
+.reward p { font-size: .93rem; color: #1a1714; }
+.reward .eyebrow { color: #574a39; } .reward .eyebrow__dot { background: #b4692a; }
 .reward__links { display: flex; flex-wrap: wrap; gap: 6px 16px; list-style: none; margin: 0; padding: 0; font-weight: 650; }
 .reward__links a { color: #7a4512; text-decoration: underline; text-underline-offset: 3px; display: inline-block; padding: 6px 0; }
 .reward .iconbtn { position: absolute; top: 10px; right: 10px; width: 44px; height: 44px; background: #fffaf0; color: #1f1912; border-color: #cdbf9f; box-shadow: 0 3px 0 #cdbf9f; }
@@ -797,7 +810,7 @@ html:not(.js) .skills { grid-template-columns: minmax(0, 1fr); }
 .about__latest { margin-top: 12px; font-size: .95rem; color: var(--ink-2); }
 .end__latest { margin-top: 14px; color: var(--ink-2); }
 .about__latest a, .end__latest a { color: var(--accent); font-weight: 650; text-decoration: underline; text-underline-offset: 3px; }
-.job__note { color: var(--ink-2); }
+.job__note { color: #1a1714; }
 @media (max-width: 640px) {
   .reward { left: 10px; right: 10px; width: auto; top: calc(var(--nav-h) + 8px); bottom: auto; transform: translateY(-18px); gap: 5px; padding: 12px 14px 14px; }
   .reward .eyebrow { display: none; }   /* the dock already shows 19 of 19 */
