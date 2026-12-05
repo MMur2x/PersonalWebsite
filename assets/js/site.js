@@ -234,7 +234,7 @@
     var d = DETAIL[key]; if (!d || !drawer) return;
     clearTimeout(hideT); lastSpot = src || null;
     if (d.pages) fillPage(d, 0); else fill(d.kicker, d.title, d.org, typeof d.body === 'function' ? d.body() : d.body, d.keys);
-    drawer.hidden = false; void drawer.offsetWidth; drawer.classList.add('is-open'); drawer.scrollTop = 0;
+    drawer.hidden = false; void drawer.offsetWidth; drawer.classList.add('is-open'); drawer.scrollTop = 0; root.classList.add('drawer-open');
     $('#drawerClose').focus({ preventScroll: true });
     if (!d.skip) { var r = found.mark(key); if (r.newly) { paintFound(true); if (r.complete) foundAll(); } }
   }
@@ -264,7 +264,7 @@
   }
   function closeDrawer(quiet) {
     if (window.Room && window.Room.blur) window.Room.blur(); focusStop = -1;
-    if (!drawer || drawer.hidden) return; drawer.classList.remove('is-open');
+    if (!drawer || drawer.hidden) return; drawer.classList.remove('is-open'); root.classList.remove('drawer-open');
     hideT = setTimeout(function () { drawer.hidden = true; }, calm ? 0 : 420);
     if (!quiet && lastSpot && lastSpot.classList.contains('is-on')) lastSpot.focus({ preventScroll: true }); lastSpot = null;
   }
@@ -309,13 +309,18 @@
   if ($('#exploreExit')) $('#exploreExit').addEventListener('click', function () { setExplore(false); });
   function inGame() { return !!(window.Room && window.Room.playing && window.Room.playing()); }   // the cube or the guitar is open: Esc and scrolling belong to it
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && exploring && !inGame() && (!drawer || drawer.hidden)) setExplore(false); });
+  // the back/forward cache brings a page back exactly as it was left: never come back mid-walk with the stick showing
+  window.addEventListener('pagehide', function () { if (exploring && window.Room && window.Room.explore) window.Room.explore(false); });
+  window.addEventListener('pageshow', function (e) { if (e.persisted && (exploring || root.classList.contains('exploring'))) { if (window.Room && window.Room.explore) window.Room.explore(false); paintExplore(false); } });
   window.addEventListener('scroll', function () { if (exploring && !inGame() && Math.abs(window.pageYOffset - exploreY) > 60) setExplore(false); }, { passive: true });   // scrolling picks the tour back up
   if (pad) {
     var lastX = 0, lastY = 0, dragId = null;
     pad.addEventListener('pointerdown', function (e) { dragId = e.pointerId; lastX = e.clientX; lastY = e.clientY; pad.classList.add('is-drag'); try { pad.setPointerCapture(e.pointerId); } catch (err) {} });
     pad.addEventListener('pointermove', function (e) {
       if (e.pointerId !== dragId) return; var k = e.pointerType === 'touch' ? LOOK_TOUCH : LOOK_MOUSE;
-      window.Room.look((e.clientX - lastX) * -k, (e.clientY - lastY) * -k); lastX = e.clientX; lastY = e.clientY;   // drag the world: pull left to look right
+      // touch: the view follows your finger (drag right to look right, up to look up). Mouse: drag the world (pull left to look right), as before
+      var sgn = e.pointerType === 'touch' ? 1 : -1;
+      window.Room.look((e.clientX - lastX) * k * sgn, (e.clientY - lastY) * k * sgn); lastX = e.clientX; lastY = e.clientY;
     });
     var endDrag = function (e) { if (e.pointerId === dragId) { dragId = null; pad.classList.remove('is-drag'); } };
     pad.addEventListener('pointerup', endDrag); pad.addEventListener('pointercancel', endDrag);

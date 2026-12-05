@@ -160,3 +160,29 @@ test('the plucked string is in tune (Karplus-Strong with a fractional delay)', (
     assert.ok(Math.abs(bestC) <= 5, m + ': ' + bestC + ' cents');
   }
 });
+
+/* ------------------------------------------------------------ mobile-fixes: the menu, the settings and the accessibility modes */
+import { PALETTES, LANE_SHAPES, laneColors, laneOrder, DEFAULT_KEYS, laneForKey, keyName, travelTime, backOf, countWord, SPEEDS } from '../play/guitar-core.js';
+test('colour modes: each palette changes the lane colours, has five distinct colours, and every lane has its own shape', () => {
+  const std = laneColors('standard');
+  for (const m of ['deuteranopia', 'protanopia', 'tritanopia', 'contrast']) {
+    const c = laneColors(m); assert.equal(c.length, 5); assert.equal(new Set(c).size, 5, m + ' colours are distinct');
+    assert.notDeepEqual(c, std, m + ' differs from standard');
+  }
+  assert.equal(new Set(LANE_SHAPES).size, 5, 'five different shapes'); assert.deepEqual(laneColors('nope'), std);
+});
+test('left-handed order mirrors the lanes; keys follow screen positions; 1-5 work too', () => {
+  assert.deepEqual(laneOrder(5, false), [0, 1, 2, 3, 4]); assert.deepEqual(laneOrder(5, true), [4, 3, 2, 1, 0]); assert.deepEqual(laneOrder(3, true), [2, 1, 0]);
+  assert.equal(laneForKey('KeyA', DEFAULT_KEYS, 5, false), 0); assert.equal(laneForKey('KeyA', DEFAULT_KEYS, 5, true), 4);
+  assert.equal(laneForKey('Digit2', DEFAULT_KEYS, 5, false), 1); assert.equal(laneForKey('KeyG', DEFAULT_KEYS, 4, false), undefined, 'no fifth lane on a 4-lane chart');
+  const remap = ['KeyJ', 'KeyK', 'KeyL', 'Semicolon', 'Quote']; assert.equal(laneForKey('KeyL', remap, 5, false), 2); assert.equal(laneForKey('KeyA', remap, 5, false), undefined);
+  assert.equal(keyName('KeyA'), 'A'); assert.equal(keyName('Digit3'), '3'); assert.equal(keyName('Semicolon'), ';'); assert.equal(keyName('ArrowLeft'), '←');
+});
+test('slower note speeds give more time; Esc goes back one level', () => {
+  assert.ok(travelTime('easy', 'slow') > travelTime('easy', 'normal')); assert.ok(travelTime('normal', 'practice') > travelTime('normal', 'slow'));
+  assert.equal(travelTime('easy'), 1.9); assert.ok(SPEEDS.practice > SPEEDS.slow);
+  assert.equal(backOf('how', 'first'), null, 'the first How to play: Esc puts the guitar back'); assert.equal(backOf('how', 'menu'), 'menu');
+  assert.equal(backOf('settings', 'menu'), 'menu'); assert.equal(backOf('settings', 'pause'), 'pause'); assert.equal(backOf('cal'), 'settings');
+  assert.equal(backOf('menu'), null); assert.equal(backOf('results'), 'menu');
+  assert.equal(countWord(6), 'Six'); assert.equal(countWord(7), 'Seven'); assert.equal(countWord(12), '12');
+});

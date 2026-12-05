@@ -78,3 +78,20 @@ test('rapid key presses through the queue never corrupt the cube', () => {
   }
 });
 test('parse rejects unknown moves', () => { assert.throws(() => parse('Q')); assert.throws(() => parse("R3")); });
+test('A1: every turn is slower than before (single 170 ms, queued 70 ms, scramble 45 ms) unless motion is reduced', async () => {
+  const { TURN, queuedDur, scrambleDur, settleDur, easeTurn } = await import('../play/cube.js');
+  const OLD = { single: .17, queued: .07, scramble: .045 };
+  assert.ok(TURN.single > OLD.single, 'single ' + TURN.single);
+  assert.ok(Math.abs(TURN.single - .5) < .05, 'single turns are about 500 ms');
+  assert.ok(queuedDur(0, false) > OLD.single, 'one move on its own');
+  for (let n = 0; n <= 100; n++) { const d = queuedDur(n, false); assert.ok(d > OLD.queued && d >= .3, n + ' waiting: ' + d); }   // queued keys never faster than 300 ms
+  for (let n = 1; n < 20; n++) assert.ok(queuedDur(n, false) <= queuedDur(n - 1, false), 'a longer queue is never slower');
+  assert.ok(scrambleDur(false) > OLD.scramble && Math.abs(scrambleDur(false) - .15) < .02, 'scramble about 150 ms a move');
+  for (const f of [.05, .3, .5, 1]) assert.ok(settleDur(f, false) >= .3, 'a let-go drag settles at the slow pace: ' + f);
+  // reduced motion keeps the fast path
+  assert.ok(queuedDur(0, true) < OLD.single && scrambleDur(true) === 0);
+  // ease-in-out: starts and ends gently (no snap), symmetric
+  assert.equal(easeTurn(0), 0); assert.equal(easeTurn(1), 1); assert.ok(Math.abs(easeTurn(.5) - .5) < 1e-9);
+  assert.ok(easeTurn(.05) < .01 && 1 - easeTurn(.95) < .01, 'gentle at both ends');
+  for (let t = 0; t < 1; t += .01) assert.ok(easeTurn(t + .01) >= easeTurn(t));
+});

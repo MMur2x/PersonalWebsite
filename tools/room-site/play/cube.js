@@ -4,6 +4,16 @@
    stickers, lit by a warm matcap (it has no baked light). The logic is cube-core.js. Its state lasts for the visit. */
 import { solved, apply, isSolved, scramble, parse, inverse, Queue, DESK_SCRAMBLE, applyAll, COLORS } from './cube-core.js';
 
+/* ---------------------------------------------------------------- how fast the cube turns (seconds per quarter turn). Tune here.
+   single: one move (a key, a button, Undo, a whole-cube turn); a drag that you let go settles at the same pace.
+   queuedMin: keys pressed in a row speed up a little (single / (1 + queuedStep x moves waiting)), never below this.
+   scramble: each move of a scramble. calm: everything when reduced motion is on (scrambles are then instant). */
+export const TURN = { single: .5, queuedStep: .25, queuedMin: .3, scramble: .15, calm: .06 };
+export function queuedDur(waiting, calm) { return calm ? TURN.calm : Math.max(TURN.queuedMin, TURN.single / (1 + TURN.queuedStep * Math.max(0, waiting))); }
+export function scrambleDur(calm) { return calm ? 0 : TURN.scramble; }
+export function settleDur(fraction, calm) { return calm ? TURN.calm : Math.max(TURN.queuedMin, TURN.single * Math.min(1, Math.max(0, fraction))); }   // a drag let go: the rest of the turn, at the same pace
+export function easeTurn(t) { return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }   // ease-in-out: a gentle start and a gentle settle, no snap
+
 const PITCH = .019, HALF = .0093, ROUND = .0017, ST = .0073, ST_R = .0021;   // 5.7 cm cube: cubie spacing, half size, edge rounding, sticker half size and corner
 let S = null;          // everything that lasts for the visit
 let ctx = null, T = null, ui = null, active = false;
@@ -152,13 +162,13 @@ function hook(dt) {
   if (S.lift) { S.pose = Math.max(0, Math.min(1, S.pose + S.lift * dt / (ctx.calm ? .15 : .6))); busy = true; if ((S.lift > 0 && S.pose >= 1) || (S.lift < 0 && S.pose <= 0)) { const d = S.lift; S.lift = 0; if (d < 0) finishClose(); } }
   if (S.spin > 0) { S.spin = Math.max(0, S.spin - dt / 1.2); busy = true; }
   if (S.anim) {
-    const A = S.anim; A.t = Math.min(1, A.t + dt / A.dur); const e = 1 - Math.pow(1 - A.t, 3);
+    const A = S.anim; A.t = Math.min(1, A.t + dt / A.dur); const e = easeTurn(A.t);
     turnVisual(A.axis, A.layers, A.from + (A.to - A.from) * e); busy = true;
-    if (A.t >= 1) { S.anim = null; sync(); A.done && A.done(); }
+    if (A.t >= 1) { S.anim = null; sync(); A.done && A.done(); while (S.undoAfter > 0) { S.undoAfter--; act('undo'); } }   // Undo pressed while a drag was settling: now, in order
   } else if (!S.drag) {
-    if (!S.scrambling) S.q.dur = ctx.calm ? .06 : Math.max(.07, .17 / (1 + .5 * S.q.q.length));   // one turn snaps in 170 ms; a run of queued keys plays faster
+    if (!S.scrambling) S.q.dur = queuedDur(S.q.q.length, ctx.calm);   // TURN.single for one move; a run of queued keys a little faster
     const st = S.q.step(dt);
-    if (st) { const d = parse(st.move); turnVisual(d.axis, d.layers, d.q * Math.PI / 2 * (1 - Math.pow(1 - st.t, 3))); busy = true; if (st.t >= 1) sync(); }
+    if (st) { const d = parse(st.move); turnVisual(d.axis, d.layers, d.q * Math.PI / 2 * easeTurn(st.t)); busy = true; if (st.t >= 1) sync(); }
     else if (S.q.done.length !== S.seen) { S.seen = S.q.done.length; sync(); after(); }
   }
   if (S.drag && S.drag.live) busy = true;
@@ -177,8 +187,25 @@ const CSS = `
 .cubeui button:hover { background: rgba(62, 54, 46, .95); } .cubeui button:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(0, 0, 0, .45); }
 .cubeui button:focus-visible { outline: 2px solid #f6cf9a; outline-offset: 2px; }
 .cubeui .cubeui__done { background: #eeb26a; color: #1d1610; border-color: #f6cf9a; }
-.cubeui__help { position: absolute; left: 50%; bottom: calc(70px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); font-size: .72rem; color: #cfc6b8; text-align: center; width: min(640px, calc(100vw - 24px)); text-shadow: 0 1px 2px rgba(0, 0, 0, .8); }
-.cubeui__help kbd { font: inherit; font-weight: 700; color: #f4efe6; }
+/* how to play: two columns at the sides (wide screens), a card you can hide (phones), and a card when the cube first opens */
+.cubeui__col { position: absolute; top: 50%; transform: translateY(-50%); width: 232px; padding: 16px 18px; border-radius: 16px; background: rgba(22, 19, 16, .86); border: 1px solid rgba(255, 238, 214, .2); box-shadow: 0 18px 50px -18px rgba(0, 0, 0, .8); }
+.cubeui__col--l { left: max(20px, env(safe-area-inset-left, 0px)); } .cubeui__col--r { right: max(20px, env(safe-area-inset-right, 0px)); }
+.cubeui h3 { margin: 0 0 10px; font-size: .72rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #e9c79a; }
+.cubeui__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; font-size: .9rem; line-height: 1.45; color: #ece5d8; }
+.cubeui__list b { color: #fff; font-weight: 700; }
+.cubeui__keys li { display: grid; gap: 5px; }
+.cubeui__caps { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; color: #cfc6b8; font-size: .8rem; }
+.cubeui kbd { min-width: 28px; height: 28px; display: inline-grid; place-items: center; padding: 0 7px; border-radius: 7px; font: 700 .8rem/1 var(--sans, Inter, system-ui, sans-serif); color: #fff; background: rgba(238, 178, 106, .16); border: 1px solid rgba(255, 238, 214, .32); box-shadow: 0 2px 0 rgba(255, 238, 214, .22); }
+.cubeui__card { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(560px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow: auto; padding: 22px 22px 20px; border-radius: 20px; background: rgba(22, 19, 16, .95); border: 1px solid rgba(255, 238, 214, .22); box-shadow: 0 30px 80px -30px rgba(0, 0, 0, .9); display: grid; gap: 16px; }
+.cubeui__card h2 { margin: 0; font-size: 1.3rem; font-weight: 800; letter-spacing: -.01em; color: #f4efe6; }
+.cubeui__cols { display: grid; grid-template-columns: 1fr 1fr; gap: 18px 24px; }
+.cubeui__card .cubeui__go { justify-self: start; padding: 12px 20px; font-size: .95rem; }
+.cubeui__tips { position: absolute; left: 50%; transform: translateX(-50%); top: 62px; width: min(380px, calc(100vw - 20px)); padding: 12px 14px 12px 16px; border-radius: 14px; background: rgba(22, 19, 16, .9); border: 1px solid rgba(255, 238, 214, .2); display: none; gap: 8px; }
+.cubeui__tips .cubeui__list { font-size: .9rem; gap: 6px; }
+.cubeui__tips-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.cubeui__tips-head h3 { margin: 0; }
+.cubeui .cubeui__help-btn { display: none; }
+.cubeui__intro .cubeui__col, .cubeui__intro .cubeui__tips, .cubeui__intro .cubeui__help-btn { display: none !important; }
 .cubeui__pad { display: none; }
 .cubeui__banner { position: absolute; top: 74px; left: 50%; transform: translateX(-50%); padding: 10px 18px; border-radius: 14px; background: #eeb26a; color: #1d1610; font-size: .95rem; box-shadow: 0 18px 50px -18px rgba(0, 0, 0, .8); animation: cubein .5s cubic-bezier(.2, .8, .2, 1) both; }
 @keyframes cubein { from { opacity: 0; transform: translate(-50%, -8px); } }
@@ -186,8 +213,14 @@ const CSS = `
 .cubeui__confetti i { position: absolute; width: 9px; height: 9px; border-radius: 2px; animation: cubeconf 1.6s cubic-bezier(.2, .7, .3, 1) var(--d) both; }
 @keyframes cubeconf { from { transform: translate(0, 0) rotate(0); opacity: 1; } to { transform: translate(calc(var(--x) * 42vw), 48vh) rotate(var(--r)); opacity: 0; } }
 .cubeui__sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+@media (max-width: 899px), (max-height: 520px), (hover: none) and (pointer: coarse) {
+  .cubeui__col { display: none; }
+  .cubeui__tips:not([hidden]) { display: grid; }
+  .cubeui .cubeui__help-btn { display: inline-block; padding: 7px 11px; }
+  .cubeui__cols { grid-template-columns: 1fr; }
+}
+@media (hover: none) and (pointer: coarse) { .cubeui [data-keys] { display: none !important; } }   /* touch-only: no keyboard list */
 @media (pointer: coarse), (max-width: 700px) {
-  .cubeui__help { display: none; }
   .cubeui__pad { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(72px + env(safe-area-inset-bottom, 0px)); width: min(360px, calc(100vw - 20px)); }
   .cubeui__bar { flex-wrap: nowrap; gap: 6px; } .cubeui__bar button { padding: 10px 12px; font-size: .78rem; }
   .cubeui__pad button { padding: 11px 0; font-size: .85rem; }
@@ -196,13 +229,31 @@ const CSS = `
 }
 @media (prefers-reduced-motion: reduce) { .cubeui__banner { animation: none; } }
 `;
+const TOUCH_ONLY = () => typeof matchMedia === 'function' && matchMedia('(hover: none) and (pointer: coarse)').matches;
+const POINTER_ITEMS = '<li><b>Drag a face</b> to turn it.</li><li><b>Drag around the cube</b> to turn the whole cube.</li>';
+const HOW_POINTER = cls => `<section class="${cls}" aria-label="Mouse or touch"><h3>${TOUCH_ONLY() ? 'Touch' : 'Mouse / touch'}</h3><ul class="cubeui__list">${POINTER_ITEMS}${TOUCH_ONLY() ? '<li>Or tap the <b>move buttons</b> at the bottom.</li>' : ''}</ul></section>`;
+const K = s => s.split(' ').map(k => '<kbd>' + k + '</kbd>').join('');
+const HOW_KEYS = cls => `<section class="${cls}" data-keys aria-label="Keys"><h3>Keys</h3><ul class="cubeui__list cubeui__keys">
+  <li><span class="cubeui__caps">${K('U D L R F B')}</span>turn a face</li>
+  <li><span class="cubeui__caps"><kbd>Shift</kbd> + key</span>turn it the other way</li>
+  <li><span class="cubeui__caps">${K('M E S')}</span>middle slices</li>
+  <li><span class="cubeui__caps">${K('← → ↑ ↓')} or ${K('X Y Z')}</span>turn the whole cube</li>
+  <li><span class="cubeui__caps"><kbd>Esc</kbd></span>put it back</li></ul></section>`;
+function setIntro(on) {   // the "How to play" card when the cube first opens; Play starts
+  if (!ui) return; ui.intro = on; ui.root.classList.toggle('cubeui__intro', on); ui.root.querySelector('[data-intro]').hidden = !on;
+  if (!on) { S.introSeen = true; setTimeout(() => { const b = ui && ui.root.querySelector('[data-act="scramble"]'); if (b) b.focus({ preventScroll: true }); }, 30); }
+  else setTimeout(() => { const b = ui && ui.root.querySelector('[data-act="play"]'); if (b) b.focus({ preventScroll: true }); }, 30);
+}
+function setTips(on) { if (!ui) return; ui.root.querySelector('[data-tips]').hidden = !on; const b = ui.root.querySelector('[data-act="tips"]'); b.setAttribute('aria-expanded', String(on)); b.hidden = on; S.tipsOff = !on; }
 function makeUI() {
   if (!document.getElementById('cubeui-css')) { const st = document.createElement('style'); st.id = 'cubeui-css'; st.textContent = CSS; document.head.appendChild(st); }
   const r = document.createElement('div'); r.className = 'cubeui playui'; r.setAttribute('role', 'dialog'); r.setAttribute('aria-label', 'Rubik’s cube');
   r.innerHTML = `
-    <div class="cubeui__top"><span class="cubeui__stat">Moves<b data-moves>0</b></span><span class="cubeui__stat">Time<b data-time>0:00.0</b></span></div>
+    <div class="cubeui__top"><span class="cubeui__stat">Moves<b data-moves>0</b></span><span class="cubeui__stat">Time<b data-time>0:00.0</b></span><button type="button" class="cubeui__help-btn" data-act="tips" aria-expanded="false">How to play</button></div>
     <p class="cubeui__banner" data-banner hidden></p>
-    <p class="cubeui__help">Drag a face to turn it &middot; drag around the cube to turn it all &middot; <kbd>U D L R F B</kbd> (<kbd>Shift</kbd> reverses), <kbd>M E S</kbd> middle slices, <kbd>&larr; &rarr; &uarr; &darr;</kbd> or <kbd>X Y Z</kbd> turn the cube &middot; <kbd>Esc</kbd> puts it back</p>
+    ${HOW_POINTER('cubeui__col cubeui__col--l')}${HOW_KEYS('cubeui__col cubeui__col--r')}
+    <div class="cubeui__tips" data-tips><div class="cubeui__tips-head"><h3>How to play</h3><button type="button" data-act="hidetips" aria-label="Hide how to play">Hide</button></div><ul class="cubeui__list">${POINTER_ITEMS}</ul></div>
+    <div class="cubeui__card" data-intro role="group" aria-labelledby="cubeHowH"><h2 id="cubeHowH">How to play</h2><div class="cubeui__cols">${HOW_POINTER('')}${HOW_KEYS('')}</div><button type="button" class="cubeui__done cubeui__go" data-act="play">Play &rarr;</button></div>
     <div class="cubeui__pad" data-pad>${['U', 'D', 'L', 'R', 'F', 'B', 'M', 'y', 'x'].map(k => `<button type="button" data-mv="${k}">${k === 'y' ? '&#8635; Y' : k === 'x' ? '&#8635; X' : k}</button>`).join('')}<button type="button" data-prime aria-pressed="false">&prime;</button></div>
     <div class="cubeui__bar"><button type="button" data-act="scramble">Scramble</button><button type="button" data-act="undo">Undo</button><button type="button" data-act="reset">Reset</button><button type="button" class="cubeui__done" data-act="done">Done</button></div>
     <p class="cubeui__sr" aria-live="polite" data-live></p>`;
@@ -215,19 +266,24 @@ function makeUI() {
   r.querySelectorAll('[data-mv]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); const k = b.getAttribute('data-mv'); userMove(k + (ui.prime ? "'" : '')); }));
   r.addEventListener('pointerdown', down); r.addEventListener('pointermove', moveP); r.addEventListener('pointerup', up); r.addEventListener('pointercancel', up);
   window.addEventListener('keydown', key, true); document.addEventListener('visibilitychange', onVis);
-  paint(); setTimeout(() => $('[data-act="scramble"]').focus({ preventScroll: true }), 30);
+  paint(); setTips(!S.tipsOff); setIntro(!S.introSeen);
 }
 function paintTime() { if (ui) ui.time.textContent = fmt(elapsed()); }
 function paint() { if (!ui) return; ui.moves.textContent = S.moves; paintTime(); }
 function act(a) {
   if (a === 'done') return close();
+  if (a === 'play') return setIntro(false);
+  if (a === 'tips') return setTips(true);
+  if (a === 'hidetips') return setTips(false);
+  if (ui && ui.intro) return;
   if (S.drag) return;
   if (a === 'scramble') {
     S.q.flush(); sync(); const seq = scramble(); S.moves = 0; S.hist = []; S.running = false; S.tAcc = 0; S.scrambled = true; ui.banner.hidden = true; ui.root.classList.remove('is-solved');
-    S.scrambling = true; S.q.dur = ctx.calm ? 0 : .045; seq.forEach(m => S.q.push(m)); S.q.done = []; S.seen = 0;
+    S.scrambling = true; S.q.dur = scrambleDur(ctx.calm); seq.forEach(m => S.q.push(m)); S.q.done = []; S.seen = 0;
     const wait = () => { if (S.q.busy()) return setTimeout(wait, 50); S.scrambling = false; S.q.done = []; S.seen = 0; }; wait();
     ui.live.textContent = 'Scrambled with ' + seq.length + ' moves. The timer starts on your first move.';
   } else if (a === 'undo') {
+    if (S.anim) { S.undoAfter = (S.undoAfter || 0) + 1; return; }   // a drag is still settling: undo once it has landed (so it undoes in order)
     const mv = S.hist.pop(); if (!mv) return; if (isFace(mv)) S.moves = Math.max(0, S.moves - 1); S.q.push(inverse(mv));
   } else if (a === 'reset') {
     S.q.flush(); S.q.state = solved(); sync(); S.moves = 0; S.hist = []; S.running = false; S.tAcc = 0; S.scrambled = false; ui.banner.hidden = true; ui.root.classList.remove('is-solved');
@@ -238,6 +294,7 @@ function act(a) {
 function key(e) {
   if (!active) return;
   if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); close(); return; }
+  if (ui && ui.intro) { if (e.key !== 'Enter' && e.key !== ' ' && e.key !== 'Tab') { e.stopImmediatePropagation(); if (/^Arrow|^ $/.test(e.key)) e.preventDefault(); } return; }   // the How to play card: Enter on Play starts
   if (e.ctrlKey || e.metaKey || e.altKey) { if ((e.ctrlKey || e.metaKey) && e.code === 'KeyZ') { e.preventDefault(); act('undo'); } return; }
   const tag = (e.target && e.target.tagName) || ''; if (/INPUT|TEXTAREA|SELECT/.test(tag)) return;
   if ((e.key === 'Enter' || e.key === ' ') && tag === 'BUTTON') return;   // buttons keep their own keys
@@ -261,15 +318,17 @@ function hitCube(x, y) {
   return { p: local, n: nn, ax, cubie: c };
 }
 function screenOf(v) { const w = v.clone().applyMatrix4(S.group.matrixWorld).project(ctx.camera); return [(w.x * .5 + .5) * innerWidth, (1 - (w.y * .5 + .5)) * innerHeight]; }
+function idle() { return !S.anim && !S.q.busy(); }
 function down(e) {
-  if (e.target.closest('button') || S.anim || S.lift) return;
-  S.q.flush(); sync(); S.seen = S.q.done.length;
-  const h = hitCube(e.clientX, e.clientY);
-  S.drag = { id: e.pointerId, x: e.clientX, y: e.clientY, h, live: false };
+  if (e.target.closest('button, .cubeui__card, .cubeui__col, .cubeui__tips') || S.lift || S.drag || (ui && ui.intro)) return;
+  // a drag that starts while a move is still turning waits its turn: it begins once the cube is still
+  S.drag = { id: e.pointerId, x: e.clientX, y: e.clientY, h: null, live: false, wait: !idle() };
+  if (!S.drag.wait) { sync(); S.seen = S.q.done.length; S.drag.h = hitCube(e.clientX, e.clientY); }
   try { ui.root.setPointerCapture(e.pointerId); } catch (err) {}
 }
 function moveP(e) {
   const D = S.drag; if (!D || e.pointerId !== D.id) return;
+  if (D.wait) { if (!idle()) return; D.wait = false; sync(); S.seen = S.q.done.length; D.h = hitCube(D.x, D.y); }
   const dx = e.clientX - D.x, dy = e.clientY - D.y;
   if (!D.live) {
     if (Math.hypot(dx, dy) < 9) return;
@@ -305,7 +364,7 @@ function up(e) {
   const D = S.drag; if (!D || e.pointerId !== D.id) return; S.drag = null;
   if (!D.live) { ctx.kick(); return; }
   const qn = Math.round((D.angle || 0) / (Math.PI / 2)), target = qn * Math.PI / 2;
-  animTurn(D.axis, D.layers, D.angle || 0, target, ctx.calm ? .06 : .17, () => {
+  animTurn(D.axis, D.layers, D.angle || 0, target, settleDur(Math.abs(target - (D.angle || 0)) / (Math.PI / 2), ctx.calm), () => {
     if (qn) userMove(layerName(D.axis, D.layer, qn), true); else sync();
   });
 }
@@ -330,5 +389,5 @@ function finishClose() {   // back on the desk: the cube keeps its state there f
 }
 function h2() { place(); return false; }   // on the desk it still follows the room's light
 
-window.__mrPlay = window.__mrPlay || {};
-window.__mrPlay.cube = { open, debug: () => S && { state: S.q.state, solved: isSolved(S.q.state), moves: S.moves, running: S.running, scrambled: S.scrambled, busy: S.q.busy() || !!S.anim || !!S.lift, pose: S.pose, active } };
+if (typeof window !== 'undefined') window.__mrPlay = window.__mrPlay || {};
+if (typeof window !== 'undefined') window.__mrPlay.cube = { open, debug: () => S && { state: S.q.state, solved: isSolved(S.q.state), moves: S.moves, running: S.running, scrambled: S.scrambled, busy: S.q.busy() || !!S.anim || !!S.lift, pose: S.pose, active } };

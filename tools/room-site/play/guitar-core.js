@@ -4,6 +4,46 @@
 export const PERFECT = .045, GOOD = .09;
 export const LANE_COLORS = ['#3fbf4f', '#e0443c', '#f2c230', '#3f7fe0', '#f08a2c'];   // green, red, yellow, blue, orange
 
+/* accessibility: colour modes. Every lane also has its own shape (drawn on the notes and the frets), so colour is never the
+   only way to tell lanes apart. Palettes are built for each kind of colour blindness (Okabe-Ito based), plus high contrast. */
+export const PALETTES = {
+  standard: { name: 'Standard', colors: LANE_COLORS },
+  deuteranopia: { name: 'Deuteranopia (green-weak)', colors: ['#0072b2', '#e69f00', '#56b4e9', '#f0e442', '#cc79a7'] },
+  protanopia: { name: 'Protanopia (red-weak)', colors: ['#3a7fd5', '#f5e14c', '#a7d8f7', '#d59a00', '#f2f2f2'] },
+  tritanopia: { name: 'Tritanopia (blue-weak)', colors: ['#e8384f', '#14b8a6', '#ff9cc2', '#f4f4f0', '#a05ad6'] },
+  contrast: { name: 'High contrast', colors: ['#ffffff', '#ffff00', '#00ffff', '#ff4dff', '#4dff4d'] }
+};
+export const LANE_SHAPES = ['circle', 'triangle', 'square', 'diamond', 'star'];
+export function laneColors(mode) { return (PALETTES[mode] || PALETTES.standard).colors; }
+// where each lane is drawn: position -> lane. Left-handed play mirrors the highway (lane 0 on the right)
+export function laneOrder(lanes, leftHanded) { const o = []; for (let i = 0; i < lanes; i++) o.push(leftHanded ? lanes - 1 - i : i); return o; }
+// keys: one per on-screen position (left to right), so A is always the leftmost fret whichever way round the lanes are
+export const DEFAULT_KEYS = ['KeyA', 'KeyS', 'KeyD', 'KeyF', 'KeyG'];
+const NUM = { Digit1: 0, Digit2: 1, Digit3: 2, Digit4: 3, Digit5: 4, Numpad1: 0, Numpad2: 1, Numpad3: 2, Numpad4: 3, Numpad5: 4 };
+export function laneForKey(code, keys, lanes, leftHanded) {
+  let pos = keys.indexOf(code); if (pos < 0 && NUM[code] !== undefined) pos = NUM[code];
+  if (pos < 0 || pos >= lanes) return undefined;
+  return laneOrder(lanes, leftHanded)[pos];
+}
+const ARROWS = { ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓' };
+export function keyName(code) {
+  if (/^Key[A-Z]$/.test(code)) return code.slice(3);
+  if (/^Digit[0-9]$/.test(code)) return code.slice(5);
+  if (/^Numpad[0-9]$/.test(code)) return 'Num ' + code.slice(6);
+  return ARROWS[code] || ({ Space: 'Space', Semicolon: ';', Comma: ',', Period: '.', Slash: '/', Quote: "'", BracketLeft: '[', BracketRight: ']' })[code] || code;
+}
+// note speed: how many seconds a note is on screen before it reaches the line (easy / normal), slower for reading or practice
+export const SPEEDS = { normal: 1, slow: 1.35, practice: 1.7 };
+export function travelTime(level, speed) { return (level === 'easy' ? 1.9 : 1.55) * (SPEEDS[speed] || 1); }
+
+/* the screens: How to play -> the menu (difficulty, songs, how to play, settings) -> a song (pause, results).
+   Esc goes back one level; from the top (the menu, or the first How to play) it puts the guitar back (null). */
+export function backOf(screen, from) {
+  return ({ how: from === 'menu' ? 'menu' : null, settings: from === 'pause' ? 'pause' : 'menu', cal: 'settings', keys: 'settings', menu: null, play: null, pause: null, results: 'menu', load: null })[screen] ?? null;
+}
+const WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'];
+export function countWord(n) { return WORDS[n] || String(n); }
+
 /* tempo map: [[beat, bpm], ...] sorted by beat, first at beat 0 */
 export function tempoMap(changes) {
   const segs = []; let t = 0;

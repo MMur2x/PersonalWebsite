@@ -12,13 +12,17 @@ The page itself is plain HTML, CSS and JavaScript (`index.html`, `assets/css/sit
 ## Three ways to move
 
 - **Tour:** scroll. The camera walks doorway → desk → shelf → wall of frames → bed. The nav, the side dots and the chevron jump between stops.
-- **Walk around:** press W A S D (or a "Walk around" button). Drag to look; Q/E or the arrow keys turn.
-  - On a phone, a stick appears bottom-left to walk, and you drag anywhere to look.
+- **Walk around:** press W A S D (or a "Walk around" button). Drag to look; Q/E or ← → turn, ↑ ↓ look up and down (not while a game, a drawer or a dialog is open).
+  - On a phone, a stick appears bottom-left to walk, and you drag anywhere to look. The view follows your finger (drag right to look right, up to look up); with a mouse you drag the world instead (drag right turns left), as before.
+  - The stick, the drag surface and the top bar exist only while walking: never during loading, the intro or the tour, and they step aside for a drawer or a game. Coming back with the browser's Back button never lands you mid-walk (the page leaves walk mode when it is hidden).
   - Scrolling, Esc or "Back to the tour" returns to the tour.
 - **Click a dot:** the camera walks up to that object and a drawer opens with the detail. Dots are green until viewed, then red with a "Viewed" tag. "Found" progress lives in memory only and starts at 0 on every visit.
   - The total is the number of `.spot` buttons in `index.html` that have a `DETAIL` entry (the wall's far-off dot only points at the five frames), so adding a spot raises it by itself. It is 19 now.
   - Finding all of them slides in a small "You found everything" card (thanks, links, and a bonus song on the guitar: Jingle Bells).
   - The Projects pinboard beside the desk opens the four projects in the drawer, with Previous and Next.
+- **Use things:** the closet doors, the Rubik's cube on the desk and the guitar by the wardrobe. Near them a cream chip says "Click to play" / "Click to open" / "Click to close" ("Tap" on a touch screen); clicking or tapping the object itself does the same (a press within ~34 px of the cube or the guitar counts on a phone). Pointing at one gives it a soft grey glow (the hotspots glow warm). The cube and the guitar work while walking, the doors from the tour too.
+  - **The cube:** a How to play card on first open, then the instructions in two columns (mouse/touch, keys); on a phone a hideable "How to play" card and move buttons. Turn speed is the `TURN` block at the top of `tools/room-site/play/cube.js` (one move 500 ms, queued keys never under 300 ms, scramble 150 ms a move; reduced motion keeps it near-instant).
+  - **The guitar:** How to play → the menu (Difficulty, Songs with dots and length, Instructions, Settings). Settings: volume and sound (the site's speaker switch), timing calibration, colour modes (deuteranopia, protanopia, tritanopia, high contrast; every lane also has its own shape), bigger notes, slower notes or Practice (can't be failed), reduce flashes, left-handed lane order and remappable keys. Esc goes back one level. Settings last for the visit.
 
 ## Sound
 
@@ -33,13 +37,13 @@ Off until you press the speaker in the dock or start a guitar song (which switch
 | Overlays | `.layers` in `index.html` | Fixed copy. Each `.fx` fades in at `data-in` and out at `data-out` (values of `p`). |
 | Hotspots | `.spot[data-spot]` | Dots pinned to objects (`spot_*` empties in the model). Clicking one opens the drawer and counts toward "found". |
 | Drawer text | `DETAIL` in `assets/js/site.js` | What each object says. Most of it is lifted from the detail sections lower on the page, so edit the text there. |
-| Details | `.after` in `index.html` | Experience (with inline-SVG illustrations), projects, skills, about and contact. They slide up over the dimmed room. |
+| Details | `.after` in `index.html` | Experience (one paper card per role), projects, skills, about and contact. They slide up over the dimmed room. |
 
 ## Things you will want to edit
 
 - **Tour path:** `CAM` in `room.src.js`. Each row is `[p, where you stand, what you look at]`. `STOPS` are the values of `p` that the nav, dots and chevron jump to.
 - **Walking feel:**
-  - In `room.src.js`: `WALK_SPEED`, `TURN_SPEED`, `BODY` (how close you can get to furniture) and `FOLLOW`.
+  - In `room.src.js`: `WALK_SPEED`, `TURN_SPEED`, `PITCH_SPEED` (the up/down arrows), `BODY` (how close you can get to furniture) and `FOLLOW`.
   - In `site.js`: `LOOK_MOUSE` and `LOOK_TOUCH`.
   - Furniture you cannot walk through comes from the `col_*` boxes in the model.
 - **Where a hotspot sits, and how close the camera walks up:** `SPOT` in `room.src.js`. The position is taken from the model's `spot_*` empty when there is one.
@@ -56,7 +60,7 @@ Off until you press the speaker in the dock or start a guitar song (which switch
 ## Fallbacks and performance
 
 - **No WebGL or no JavaScript:** the overlays become a normal stacked page over a still of the room (`assets/images/room-still*.webp`), and every detail is still reachable. Without JavaScript a `<noscript>` note says so and links to each section, and every section is laid out flat (all four projects, every leadership card, every skill).
-- **Loading:** the still of the room shows at once (portrait version on tall screens), with "Switching on the lights" and a bar that counts real bytes of the first view: the model and the night lightmaps (and the daylight ones if it is day). The lamp and daylight layers come afterwards, when the browser is idle, and each lamp fades on as its light arrives. The closet's lightmaps load only when you come to the closet.
+- **Loading:** the still of the room shows at once (portrait version on tall screens), with "Switching on the lights" and a bar that counts real bytes of the first view: the model and the night lightmaps (the first view is always lit as night, whatever the time). The lamp and daylight layers come afterwards, when the browser is idle, and each lamp fades on as its light arrives. The closet's lightmaps load only when you come to the closet.
 - **Save-Data or a very slow connection** (2G, or 3G under 0.7 Mbit/s): the page stays on the still with a "Load the 3D room" button, and everything else works. `?hold` forces this, `?room=load` skips it.
 - **Reduced motion:** no intro, no camera easing, no pulsing or sweeping buttons, and the illustrations stay still.
 - **Performance:**
@@ -71,7 +75,11 @@ Off until you press the speaker in the dock or start a guitar song (which switch
 python3 -m http.server 8000
 ```
 
-Then open http://localhost:8000. Old page addresses (`experience.html`, `projects.html` and so on) redirect into the single page (`resume.html` opens the résumé).
+Then open http://localhost:8000.
+
+**On your own phone** (same Wi-Fi as the computer): run `python -m http.server 8000 --bind 0.0.0.0` in the repository folder, find the computer's address (`ipconfig` on Windows, the "IPv4 Address", e.g. 192.168.1.23) and open `http://192.168.1.23:8000` on the phone. Windows may ask to allow Python through the firewall the first time (allow it on private networks).
+
+**Checks** (from `tools/room-build`, with the site served): `node bench/mf-check.mjs <url>` (joystick, look direction, arrows, chips, guitar menu and colour modes, cube speed), `node bench/mf-phone.mjs <url>` (tap targets, overlaps, text size and horizontal scroll at 360×740, 390×844 and landscape), `node bench/mf-contrast.mjs <url>` (text contrast from getComputedStyle). Unit tests: `npm test` in `tools/room-site`. Old page addresses (`experience.html`, `projects.html` and so on) redirect into the single page (`resume.html` opens the résumé).
 
 `sitemap.xml` lists the page for search engines (update its `lastmod` when the content changes, and submit it once in Google Search Console). `404.html` ("Wrong room.") is what GitHub Pages shows for any address that does not exist; its links are absolute (`/PersonalWebsite/...`) because it can be served at any depth.
 
