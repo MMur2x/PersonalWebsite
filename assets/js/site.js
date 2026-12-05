@@ -167,7 +167,7 @@
     f2: { kicker: 'Frame 3 · Sep 2024 to present', title: 'Juniper Scholars Fellow', org: 'Juniper Networks', body: card(2), keys: [{ label: 'Leadership in full', href: '#about' }] },
     f3: { kicker: 'Frame 4 · Jul 2024 to Jun 2025', title: 'SEO Career, Technology Track', org: 'Sponsors for Educational Opportunity', body: card(3), keys: [{ label: 'Leadership in full', href: '#about' }] },
     f4: { kicker: 'Frame 5 · Jul 2025', title: 'Grow with Google Scholar', org: 'Google · Coursera', body: card(4), keys: [{ label: 'Leadership in full', href: '#about' }] },
-    portrait: { kicker: 'On the nightstand', title: 'Mayne Murray', org: 'Software engineer · Framingham, MA', body: function () { return from('.about__me > p') ? '<p>' + from('.about__me > p') + '</p>' : ''; }, keys: [{ label: 'About me', href: '#about' }, { label: 'Say hello', href: '#contact', ink: true }] },
+    portrait: { kicker: 'On the nightstand', title: 'Mayne Murray', org: 'Software Engineer · Framingham, MA', body: function () { return from('.about__me > p') ? '<p>' + from('.about__me > p') + '</p>' : ''; }, keys: [{ label: 'About me', href: '#about' }, { label: 'Say hello', href: '#contact', ink: true }] },
     window: { kicker: 'Out the window', title: 'Say hello', org: 'Framingham, Massachusetts', body: '<p>I’m not looking for new roles. If you’d like to collaborate or compare notes on observability tooling, I’d like to hear from you.</p><p>For my latest updates, see LinkedIn.</p>', keys: [{ label: 'Email me', href: 'mailto:maynemurray@gmail.com', ink: true }, { label: 'LinkedIn', href: 'https://www.linkedin.com/in/mayne-murray/', ext: true }, { label: 'GitHub', href: 'https://github.com/MMur2x', ext: true }] },
     projects: { kicker: 'On the pinboard', title: 'Projects', pages: function () { return $$('.tab').length || 4; }, page: function (n) {
       var t = $$('.tab')[n], b = t && $('b', t), m = t && $('.mono', t);
@@ -445,8 +445,14 @@
     }
     var yaw = 0, pitch = -.25, vy = calm ? 0 : .0035, vp = 0, drag = false, lx = 0, ly = 0, moved = 0, on = false, raf = null, R = 200;
     function size() { R = Math.min(box.clientWidth * .43, box.clientHeight * .44); }
+    // on phones the tags are too small and too close together to tap on a turning sphere: there they sit in a plain list
+    var listMq = window.matchMedia ? matchMedia('(pointer: coarse) and (max-width: 640px)') : null, list = false;
+    function setList() {
+      list = !!(listMq && listMq.matches); box.classList.toggle('orbit--list', list);
+      if (list) tags.forEach(function (el) { el.style.transform = el.style.opacity = el.style.zIndex = ''; }); else kick();
+    }
     function draw() {
-      raf = null;
+      raf = null; if (list) return;
       var cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
       for (var i = 0; i < n; i++) {
         var p = pts[i], x = p[0] * cy + p[2] * sy, z = -p[0] * sy + p[2] * cy, y2 = p[1] * cp - z * sp, z2 = p[1] * sp + z * cp;
@@ -459,10 +465,11 @@
       if (on && (!calm || drag || Math.abs(vy) > .0002)) raf = requestAnimationFrame(draw);
     }
     function kick() { if (!raf) raf = requestAnimationFrame(draw); }
-    size(); draw();
+    size(); setList(); draw();
+    if (listMq) { if (listMq.addEventListener) listMq.addEventListener('change', setList); else if (listMq.addListener) listMq.addListener(setList); }
     window.addEventListener('resize', function () { size(); kick(); });
     if ('IntersectionObserver' in window) new IntersectionObserver(function (es) { on = es[0].isIntersecting; if (on) kick(); }).observe(box); else { on = true; kick(); }
-    box.addEventListener('pointerdown', function (e) { drag = true; moved = 0; lx = e.clientX; ly = e.clientY; root.classList.add('is-grabbing'); });
+    box.addEventListener('pointerdown', function (e) { if (list) { moved = 0; return; } drag = true; moved = 0; lx = e.clientX; ly = e.clientY; root.classList.add('is-grabbing'); });
     window.addEventListener('pointermove', function (e) {
       if (!drag) return; var dx = e.clientX - lx, dy = e.clientY - ly; lx = e.clientX; ly = e.clientY; moved += Math.abs(dx) + Math.abs(dy);
       yaw += dx * .006; pitch = Math.max(-1.1, Math.min(1.1, pitch + dy * .004)); vy = dx * .006; kick();
