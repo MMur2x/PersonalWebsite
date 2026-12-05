@@ -50,12 +50,12 @@ const SC = {
   // the load sequence: what shows before the room is ready (the joystick bug)
   async load(b, d) {
     const p = await page(b, d), seen = [];
-    p.goto(base, { waitUntil: "domcontentloaded" }).catch(() => {});
+    p.goto(base + "?debug", { waitUntil: "domcontentloaded" }).catch(() => {});
     for (const t of [300, 900, 1800, 3500]) { await wait(t - (seen.length ? [300, 900, 1800, 3500][seen.length - 1] : 0)); try { seen.push({ t, ...(await visible(p)) }); await shot(p, d, "load-" + t); } catch (e) { seen.push({ t, err: e.message }); } }
     await ready(p); await settle(p); seen.push({ t: "ready", ...(await visible(p)) }); await shot(p, d, "load-ready");
     log({ d, sc: "load", seen, errs: p.errs }); await p.close();
   },
-  async hero(b, d) { const p = await page(b, d); await p.goto(base, { waitUntil: "load" }); await ready(p); await settle(p); await shot(p, d, "hero"); log({ d, sc: "hero", vis: await visible(p), errs: p.errs }); await p.close(); },
+  async hero(b, d) { const p = await page(b, d); await p.goto(base + "?debug", { waitUntil: "load" }); await ready(p); await settle(p); await shot(p, d, "hero"); log({ d, sc: "hero", vis: await visible(p), errs: p.errs }); await p.close(); },
   async walk(b, d) {
     const p = await page(b, d); await p.goto(base + "?debug", { waitUntil: "load" }); await ready(p); await settle(p);
     const before = await visible(p); await p.evaluate(() => document.querySelector("[data-explore]").click()); await wait(1500);
@@ -103,7 +103,7 @@ const SC = {
     log({ d, sc: "sections", overflowX: await p.evaluate(() => document.documentElement.scrollWidth - innerWidth), errs: p.errs }); await p.close();
   },
   async tour(b, d) {   // the scroll tour, the page dots and the chevron
-    const p = await page(b, d); await p.goto(base, { waitUntil: "load" }); await ready(p); await settle(p);
+    const p = await page(b, d); await p.goto(base + "?debug", { waitUntil: "load" }); await ready(p); await settle(p);
     for (let s = 1; s < 5; s++) { await p.evaluate(s => Room.goTo(s), s); await wait(2600); await shot(p, d, "tour-" + s); }
     const t = await p.evaluate(() => [...document.querySelectorAll("#steps button, #chev, #dock > *, .nav a, .nav button")].filter(e => e.getBoundingClientRect().width).map(e => { const r = e.getBoundingClientRect(); return { e: (e.id || e.className || e.tagName).toString().slice(0, 30), w: Math.round(r.width), h: Math.round(r.height) }; }));
     log({ d, sc: "tour", targets: t, errs: p.errs }); await p.close();

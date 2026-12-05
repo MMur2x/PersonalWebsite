@@ -822,3 +822,37 @@ html:not(.js) .skills { grid-template-columns: minmax(0, 1fr); }
   .loader__bulb { animation: none; }
   .reward, .reward.is-on { transform: none; }
 }
+
+/* ---------------------------------------------------------------- mobile-fixes: phones
+   Touch screens: every control at least 44 x 44 px, body text at least 16 px, nothing fixed overlapping, the safe areas respected. */
+@media (pointer: coarse) {
+  .iconbtn, .nav .iconbtn { width: 44px; height: 44px; }
+  .key--sm, .nav .key, .found, .seg__btn, .dock__walk { min-height: 44px; } .seg__btn { min-width: 44px; }
+  .nav__brand { min-height: 44px; }
+  .steps { gap: 0; } .steps button { width: 44px; height: 44px; }
+  .points, .job .points, .screens__cap, .deck__card > p:not(.card__org), .deck__card li, .pp > p, .about__me > p { font-size: 1rem; }
+}
+@media (max-width: 980px) and (pointer: coarse) { .layer--hero .lede, .note p { font-size: 1rem; } }
+@media (max-width: 640px) {
+  .dock { bottom: calc(22px + env(safe-area-inset-bottom, 0px)); }
+  /* the chevron sat on top of the sound button: it now sits above it, at the right edge, clear of the notes */
+  .chev { right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(22px + 44px + 14px + env(safe-area-inset-bottom, 0px)); }
+  .layer, .layer--right { padding-bottom: calc(140px + env(safe-area-inset-bottom, 0px)); }
+  .reward p { font-size: 1rem; }
+}
+/* a short landscape phone: the page dots start below the top bar instead of behind the Résumé button */
+@media (max-height: 520px) and (max-width: 980px) { .steps { top: calc(var(--nav-h) + 10px); transform: none; } }
+/* a short landscape phone: the landing title sat behind the top bar (it was sized for portrait); smaller, and the text wider */
+@media (max-height: 520px) and (max-width: 980px) {
+  .layer, .layer--right { padding-bottom: 84px; }
+  .layer--hero .layer__copy { gap: 8px; max-width: min(760px, 78vw); padding-top: 0; }
+  .layer--hero h1 { font-size: 2.3rem; line-height: 1; }
+  .layer--hero .lede { max-width: 72ch; line-height: 1.5; }
+  .walknote { padding: 10px 14px 9px 12px; }
+}
+@media (max-height: 520px) and (max-width: 980px) {
+  /* the tour's notes: never under the top bar; a compact card that scrolls inside if the text is long */
+  .note { width: min(640px, 74vw); max-height: calc(100vh - var(--nav-h) - 84px - 34px); max-height: calc(100dvh - var(--nav-h) - 84px - 34px); overflow-y: auto; overscroll-behavior: contain; padding: 14px 18px 14px; gap: 6px; }
+  .note h2 { font-size: 1.35rem; }
+  .note p { line-height: 1.45; }
+}

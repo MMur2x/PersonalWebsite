@@ -45,6 +45,7 @@
 .gtrui__note { font-size: .82rem; color: #ddd5c8; }
 .gtrui__hint { display: none; font-size: .82rem; color: #eeb26a; margin-top: 6px !important; }
 @media (orientation: portrait) and (pointer: coarse) { .gtrui__hint { display: block; } }
+@media (hover: none) and (pointer: coarse) { .gtrui [data-keyset] { display: none; } }   /* a touch-only phone has no keys to remap */
 .gtrui__big { font-size: 2.2rem; font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
 .gtrui__stars { font-size: 1.5rem; color: #eeb26a; letter-spacing: 3px; margin: 2px 0 10px !important; }
 .gtrui__grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0 16px; }
@@ -103,7 +104,7 @@
         </fieldset>
         <label><input type="checkbox" data-set="calmFx"> Reduce flashes and shake</label>
         <label><input type="checkbox" data-set="lefty"> Left-handed lane order</label>
-        <fieldset><legend>Keys (left to right)</legend><div class="gtrui__keys" data-keys></div>
+        <fieldset data-keyset><legend>Keys (left to right)</legend><div class="gtrui__keys" data-keys></div>
           <p class="gtrui__note" data-keymsg>Choose a lane, then press the key you want for it.</p>
           <div class="gtrui__row"><button type="button" data-a="keysreset">Reset keys</button></div></fieldset>
       </div>
