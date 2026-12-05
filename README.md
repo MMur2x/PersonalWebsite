@@ -37,7 +37,7 @@ Off until you press the speaker in the dock or start a guitar song (which switch
 | Overlays | `.layers` in `index.html` | Fixed copy. Each `.fx` fades in at `data-in` and out at `data-out` (values of `p`). |
 | Hotspots | `.spot[data-spot]` | Dots pinned to objects (`spot_*` empties in the model). Clicking one opens the drawer and counts toward "found". |
 | Drawer text | `DETAIL` in `assets/js/site.js` | What each object says. Most of it is lifted from the detail sections lower on the page, so edit the text there. |
-| Details | `.after` in `index.html` | Experience (one paper card per role), projects, skills, about and contact. They slide up over the dimmed room. |
+| Details | `.after` in `index.html` | Experience (one paper card per role), projects, skills (a sphere of tags you can turn; on a phone a plain list of 44 px tags), about and contact. They slide up over the dimmed room. |
 
 ## Things you will want to edit
 
@@ -79,7 +79,7 @@ Then open http://localhost:8000.
 
 **On your own phone** (same Wi-Fi as the computer): run `python -m http.server 8000 --bind 0.0.0.0` in the repository folder, find the computer's address (`ipconfig` on Windows, the "IPv4 Address", e.g. 192.168.1.23) and open `http://192.168.1.23:8000` on the phone. Windows may ask to allow Python through the firewall the first time (allow it on private networks).
 
-**Checks** (from `tools/room-build`, with the site served): `node bench/mf-check.mjs <url>` (joystick, look direction, arrows, chips, guitar menu and colour modes, cube speed), `node bench/mf-phone.mjs <url>` (tap targets, overlaps, text size and horizontal scroll at 360×740, 390×844 and landscape), `node bench/mf-contrast.mjs <url>` (text contrast from getComputedStyle). Unit tests: `npm test` in `tools/room-site`. Old page addresses (`experience.html`, `projects.html` and so on) redirect into the single page (`resume.html` opens the résumé).
+**Checks** (from `tools/room-build`, with the site served): `node bench/mf-check.mjs <url>` (joystick, look direction, arrows, chips, guitar menu and colour modes, cube speed), `node bench/mf-phone.mjs <url>` (tap targets, overlaps, text size and horizontal scroll at 360×740, 390×844 and landscape), `node bench/mf-contrast.mjs <url>` (text contrast from getComputedStyle), `node bench/css-same.mjs <url> <old.css> <new.css>` (a CSS clean-up changes nothing: compares every element's computed style in each state, on desktop, tablet, phone and landscape). Unit tests: `npm test` in `tools/room-site`. Old page addresses (`experience.html`, `projects.html` and so on) redirect into the single page (`resume.html` opens the résumé).
 
 `sitemap.xml` lists the page for search engines (update its `lastmod` when the content changes, and submit it once in Google Search Console). `404.html` ("Wrong room.") is what GitHub Pages shows for any address that does not exist; its links are absolute (`/PersonalWebsite/...`) because it can be served at any depth.
 
