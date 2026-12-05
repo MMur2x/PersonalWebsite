@@ -77,16 +77,20 @@
   }
   ['wheel', 'touchstart', 'keydown'].forEach(function (ev) { window.addEventListener(ev, stopGlide, { passive: true }); });
   function goStop(n) { if (window.Room && window.Room.exploring && window.Room.exploring()) window.Room.explore(false); closeDrawer(); glide(STOPS[n] * filmMax()); }
+  // the page's layout is read in the scroll event (when it is still clean) and the update below only writes: reading it after
+  // writing made the browser lay the page out again in the middle of every scrolled frame
+  var sc = { y: 0, max: 1, filmH: 0, afterTop: 0, vh: 0 };
+  function readScroll() { if (!film) return; sc.filmH = film.offsetHeight; sc.y = window.pageYOffset; sc.vh = window.innerHeight; sc.max = Math.max(1, sc.filmH - sc.vh); sc.afterTop = after.getBoundingClientRect().top; }
   function onScroll() {
-    ticking = false; if (!film || !film.offsetHeight) return;
-    var y = window.pageYOffset, p = clamp01(y / filmMax()), i, f, o;
+    ticking = false; if (!film || !sc.filmH) return;
+    var y = sc.y, p = clamp01(y / sc.max), i, f, o;
     root.classList.toggle('has-scrolled', y > 12);   // the "scroll down to walk in" note fades once you start
     for (i = 0; i < fx.length; i++) {
       f = fx[i]; o = clamp01((p - f.a) / FADE) * clamp01((f.b - p) / FADE); o = Math.round(o * 100) / 100;
       if (o !== f.o) { f.o = o; f.el.style.setProperty('--o', o); f.el.classList.toggle('is-live', o > .5); if (o > .5) f.el.removeAttribute('inert'); else f.el.setAttribute('inert', ''); }
     }
     var stop = 0, best = 9; for (i = 0; i < STOPS.length; i++) if (Math.abs(p - STOPS[i]) < best) { best = Math.abs(p - STOPS[i]); stop = i; }
-    var dim = after.getBoundingClientRect().top < window.innerHeight * .62;
+    var dim = sc.afterTop < sc.vh * .62;
     if (dim !== inAfter) { inAfter = dim; document.body.classList.toggle('dim', dim); chev.classList.toggle('is-end', dim); chev.setAttribute('aria-label', dim ? 'Back to the doorway' : 'Go to the next part of the room'); if (dim) closeDrawer(); }
     if (focusStop >= 0 && stop !== focusStop && Date.now() - focusAt > 1600) closeDrawer(true);   // you walked away from what you were looking at
     if (stop !== curStop) {
@@ -95,7 +99,7 @@
     }
     stopLinks.forEach(function (a) { a.setAttribute('aria-current', !dim && +a.getAttribute('data-stop') === stop ? 'true' : 'false'); });
   }
-  function queue() { if (!ticking) { ticking = true; requestAnimationFrame(onScroll); } }
+  function queue() { readScroll(); if (!ticking) { ticking = true; requestAnimationFrame(onScroll); } }
   window.addEventListener('scroll', queue, { passive: true }); window.addEventListener('resize', queue);
   window.addEventListener('load', queue); window.addEventListener('pageshow', queue);   // the browser may restore a scroll position after this script has run
   // the chevron steps to the next stop, then into the details, then turns round and takes you back to the top

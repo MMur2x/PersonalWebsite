@@ -1,7 +1,7 @@
 // Checks the things you can use in the room (play-v1) in a real browser, the way a visitor would: mouse clicks, keys.
 //   node bench/play-check.mjs <url> [shotsDir] [--phone]
 // Closet doors (click, Enter, E only turns, no popup, the inside shows, collision, never trapped, tour mode),
-// the Rubik's cube (lift, keys, Esc back to the desk with its state), the guitar (song select, a song played by the
+// the Rubik's cube (lift, How to play card, keys, Esc back to the desk with its state), the guitar (How to play, menu, a song played by the
 // debug bot, pause/resume, Esc, audio silenced), walking controls restored, "0 of 19 found" unchanged, no console errors.
 import puppeteer from "puppeteer-core";
 const args = process.argv.slice(2), url = args[0], shots = args[1] && !args[1].startsWith("--") ? args[1] : null, phone = args.includes("--phone");
@@ -81,6 +81,7 @@ await wait(1000); await ev(() => __room.use("doorR")); await wait(900);
 ok("the cube and the guitar do not start from the tour", !(await ev(() => __room.use("cube"))) && !(await ev(() => __room.use("guitar"))));
 
 /* ---- the Rubik's cube */
+const cubeIdle = (ms = 15000) => p.waitForFunction(() => window.__mrPlay && __mrPlay.cube && !__mrPlay.cube.debug().busy, { timeout: ms, polling: 100 }).then(() => wait(150));   // every queued turn done (~0.5 s a turn)
 await ev(() => Room.explore(true)); await wait(1500);
 await ev(() => __room.place(1.03, 1.45, 0, -.62)); await wait(1500);
 const cubeAt = await ev(() => { const v = __room.uses.cube.center.clone().project(__room.camera); return [(v.x * .5 + .5) * innerWidth, (1 - (v.y * .5 + .5)) * innerHeight]; });
@@ -96,22 +97,24 @@ const cs = await ev(() => window.__mrPlay && __mrPlay.cube && __mrPlay.cube.debu
 ok("click lifts the cube into view, room dims, HUD shows", cs && cs.active && cs.pose > .99 && await ev(() => !!document.querySelector(".cubeui") && document.documentElement.classList.contains("playing")), cs && { pose: cs.pose });
 ok("lazy: play-cube.js loaded only now", await ev(() => [...document.scripts].some(s => /play-cube\.js/.test(s.src)) && ![...document.scripts].some(s => /play-guitar\.js/.test(s.src))));
 await shot("cube-play");
+// the first time, a How to play card covers the cube: Play (Enter) puts it away
+if (await ev(() => { const c = document.querySelector(".cubeui [data-intro]"); return !!c && !c.hidden; })) { await ev(() => document.querySelector('.cubeui [data-intro] [data-act="play"]').click()); await wait(500); }
 for (const k of ["r", "u", "R", "U"]) { if (k === k.toUpperCase()) { await p.keyboard.down("Shift"); await p.keyboard.press(k.toLowerCase()); await p.keyboard.up("Shift"); } else await p.keyboard.press(k); }
-await wait(1200);
+await cubeIdle();
 const c2 = await ev(() => __mrPlay.cube.debug());
 ok("U/R keys turn the cube; R U R' U' counted", c2.moves === 4, { moves: c2.moves });
 // mouse: drag across a face turns that slice (one move); dragging beside the cube turns the whole cube (not a move)
 const lc = await ev(() => { const g = __room.scene.getObjectByName("live_rubik"), v = g.position.clone().project(__room.camera), r = g.position.clone().add(new g.position.constructor(0, .0285, 0)).project(__room.camera); return { x: (v.x * .5 + .5) * innerWidth, y: (1 - (v.y * .5 + .5)) * innerHeight, r: Math.abs((r.y - v.y) * .5 * innerHeight) }; });
-await p.mouse.move(lc.x - lc.r * .3, lc.y + lc.r * .5); await p.mouse.down(); for (let i = 1; i <= 8; i++) await p.mouse.move(lc.x - lc.r * .3 + i * 14, lc.y + lc.r * .5); await p.mouse.up(); await wait(700);
+await p.mouse.move(lc.x - lc.r * .3, lc.y + lc.r * .5); await p.mouse.down(); for (let i = 1; i <= 8; i++) await p.mouse.move(lc.x - lc.r * .3 + i * 14, lc.y + lc.r * .5); await p.mouse.up(); await cubeIdle();
 const c2b = await ev(() => __mrPlay.cube.debug());
 ok("dragging a face turns a slice and snaps (one move)", c2b.moves === 5 && !c2b.busy, { moves: c2b.moves, r: Math.round(lc.r) });
-await p.mouse.move(lc.x + lc.r * 3.2, lc.y); await p.mouse.down(); for (let i = 1; i <= 8; i++) await p.mouse.move(lc.x + lc.r * 3.2 + i * 16, lc.y); await p.mouse.up(); await wait(700);
+await p.mouse.move(lc.x + lc.r * 3.2, lc.y); await p.mouse.down(); for (let i = 1; i <= 8; i++) await p.mouse.move(lc.x + lc.r * 3.2 + i * 16, lc.y); await p.mouse.up(); await cubeIdle();
 const c2c = await ev(() => __mrPlay.cube.debug());
 ok("dragging beside the cube turns the whole cube (not counted)", c2c.moves === 5 && !c2c.busy, { moves: c2c.moves });
 await shot("cube-drag");
 // rapid keys
 for (let i = 0; i < 30; i++) await p.keyboard.press("rufldb"[i % 6]);
-await wait(4500);
+await cubeIdle(30000);
 const c3 = await ev(() => { const d = __mrPlay.cube.debug(); const pos = new Set(d.state.map(c => c.p.join())); return { n: pos.size, busy: d.busy, moves: d.moves }; });
 ok("rapid key presses: the cube stays a valid cube", c3.n === 26 && !c3.busy && c3.moves === 35, c3);
 const walkDuring = await ev(() => __room.walker());
@@ -141,8 +144,9 @@ ok("pointing at the guitar highlights it", (await ev(() => __room.hover())) === 
 await shot("guitar-hover");
 const gb = await ev(() => __room.walker());
 await p.mouse.click(gAt[0], gAt[1]); await wait(2500);
-ok("click opens the song select over the dimmed room", (await ev(() => document.querySelector(".gtrui") && document.querySelector(".gtrui").getAttribute("data-s"))) === "select");
-ok("six songs listed", (await ev(() => document.querySelectorAll(".gtrui__song").length)) === 6);
+ok("click opens How to play over the dimmed room", (await ev(() => document.querySelector(".gtrui") && document.querySelector(".gtrui").getAttribute("data-s"))) === "how");
+await ev(() => document.querySelector('.gtrui [data-a="play"]').click()); await wait(600);
+ok("Play: the menu, six songs listed", (await ev(() => document.querySelector(".gtrui").getAttribute("data-s"))) === "menu" && (await ev(() => document.querySelectorAll(".gtrui [data-song]").length)) === 6);
 await shot("guitar-select");
 await ev(() => { __mrPlay.guitar.debug.bot(true); __mrPlay.guitar.debug.start(0, "normal"); }); await wait(9000);
 await shot("guitar-play");

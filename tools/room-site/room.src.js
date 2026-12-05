@@ -595,7 +595,7 @@ import { progressMeter, soundMaster } from './lib/core.js';
   }
   function pickAt(x, y) {
     if (!useList.length || !cur) return null;
-    ndc.set(x / window.innerWidth * 2 - 1, -(y / window.innerHeight) * 2 + 1); ray.setFromCamera(ndc, camera);
+    ndc.set(x / VW * 2 - 1, -(y / VH) * 2 + 1); ray.setFromCamera(ndc, camera);
     var best = null;
     for (var i = 0; i < useList.length; i++) {
       var U = useList[i]; if (!canUse(U)) continue;
@@ -612,7 +612,7 @@ import { progressMeter, soundMaster } from './lib/core.js';
     for (var i = 0; i < useList.length; i++) {
       var U = useList[i]; if (U.kind === 'door' || !U.center || !canUse(U)) continue;
       tmp.copy(U.center).project(camera); if (tmp.z > 1 || tmp.z < -1) continue;
-      var d = Math.hypot((tmp.x * .5 + .5) * window.innerWidth - x, (1 - (tmp.y * .5 + .5)) * window.innerHeight - y); if (d >= bd) continue;
+      var d = Math.hypot((tmp.x * .5 + .5) * VW - x, (1 - (tmp.y * .5 + .5)) * VH - y); if (d >= bd) continue;
       var dv = [U.center.x - o.x, U.center.y - o.y, U.center.z - o.z], l = Math.hypot(dv[0], dv[1], dv[2]) || 1;
       if (l > (free ? USE_RANGE : TOUR_RANGE) || (l > .5 && !inSight(o, U.center) && !inSight(o, U.top))) continue;
       best = U; bd = d;
@@ -672,7 +672,7 @@ import { progressMeter, soundMaster } from './lib/core.js';
   }
   function placeChips() {
     if (!chips.length) return;
-    var vw = window.innerWidth, vh = window.innerHeight;
+    var vw = VW, vh = VH;
     for (var i = 0; i < chips.length; i++) {
       var c = chips[i], U = c.U, show = false, P = U.kind === 'door' ? doorMid(U) : U.center;
       if (canUse(U) && settled) {
@@ -710,7 +710,7 @@ import { progressMeter, soundMaster } from './lib/core.js';
       T: { Group: Group, Mesh: Mesh, BufferGeometry: BufferGeometry, BufferAttribute: BufferAttribute, MeshMatcapMaterial: MeshMatcapMaterial, CanvasTexture: CanvasTexture, SRGBColorSpace: SRGBColorSpace,
            Vector3: Vector3, Vector2: Vector2, Quaternion: Quaternion, Matrix4: Matrix4, Raycaster: Raycaster, Color: Color, Box3: Box3 },
       scene: scene, camera: camera, calm: calm, node: U.node, rest: U.rest, kick: function () { kick(); }, audio: audio,
-      out: function () { return SND.output(); }, sound: function (v) { SND.set(v); },   // the site's master volume; a song switches it on
+      out: function () { return SND.output(); }, sound: function (v) { if (v !== undefined) SND.set(!!v); return SND.on; },   // the site's master switch: sound() reads it, sound(true/false) sets it (a song switches it on). Calling it with nothing used to switch it off.
       unlocked: function () { return bonus; }, song: playSong,                          // the bonus song (everything found), and one to start straight away
       dim: function (a) { playDimTo = a; kick(); },
       view: function (v) { playView = v; kick(); },   // { e: [x, y, z], t: [x, y, z] } or null: where the camera should stand while playing
@@ -785,7 +785,18 @@ import { progressMeter, soundMaster } from './lib/core.js';
     if (Math.abs(renderer.getPixelRatio() - dpr) > .001 || dirtySize) { renderer.setPixelRatio(dpr); renderer.setSize(window.innerWidth, window.innerHeight, false); dirtySize = false; }
   }
   var dirtySize = true;
-  function progress() { var max = film ? film.offsetHeight - window.innerHeight : 1; return clamp(window.pageYOffset / Math.max(1, max), 0, 1); }
+  /* reading the page's layout (sizes, positions, what is under the pointer) makes the browser lay the page out again if anything
+     changed since. A frame used to read, write, read again and so on: 3-4 full layouts a frame, measured at 12-15 ms of a phone
+     frame. Now every frame reads everything it needs here, once, at its start, and after that only writes. */
+  var VW = window.innerWidth, VH = window.innerHeight, filmH = 0, scrollTop = 0, cover = [], needPick = false;
+  var COVER = '.fx.is-live .note__card, .fx.is-live.note, .fx.is-live.layer__copy, #steps, #chev, #dock > *, .hud:not([hidden]), .stick:not([hidden])';
+  function readDom() {
+    VW = window.innerWidth; VH = window.innerHeight; filmH = film ? film.offsetHeight : 0; scrollTop = window.pageYOffset;
+    cover.length = 0;   // the paper notes, hero cards and on-screen controls: dots never sit on top of them (a dot under the page dots could not be clicked)
+    if (ready) $$(COVER).forEach(function (el) { var b = el.getBoundingClientRect(); if (b.width && b.height) cover.push(b); });
+    if (needPick) { needPick = false; repick(); }   // what is under the pointer, now that the camera has moved (elementFromPoint is a read too)
+  }
+  function progress() { return film ? clamp(scrollTop / Math.max(1, filmH - VH), 0, 1) : 0; }
   // the lights: moon (room light), monitor, desk lamp, floor lamp, LED strip -> layer weights, glows and exposure
   var flick = 1;
   // by day the lamps and the string lights fade back (they are still on, but daylight swamps them): the 'practical' layer at
@@ -817,7 +828,11 @@ import { progressMeter, soundMaster } from './lib/core.js';
   var frames = [], bench = null, hiShown = null;
 
   function frame(now) {
-    raf = null; var dt = idle ? .016 : Math.min(.12, (now - last) / 1000 || .016), i; last = now; idle = false;   // real elapsed time, so a slow machine keeps up with the scroll instead of playing in slow motion
+    raf = null; readDom();
+    // a scroll that does not move the camera (down in the detail sections, where the tour has ended): nothing to draw
+    if (scrollOnly && idle && !dirty && ready && intro >= 1 && progress() === pShown && document.body.classList.contains('dim')) { scrollOnly = false; return; }
+    scrollOnly = false;
+    var dt = idle ? .016 : Math.min(.12, (now - last) / 1000 || .016), i; last = now; idle = false;   // real elapsed time, so a slow machine keeps up with the scroll instead of playing in slow motion
     // dynamic resolution: a slow GPU draws fewer pixels only while the view moves; the frame you stop on is drawn sharp
     var tt = wantSharp ? (SHARP ? -1 : 0) : skyStill ? 4 : tier; if (retier || tt !== applied) { retier = false; applied = tt; resize(); }   // dawn/dusk while you stand still: the screen's own resolution, never a dynamic drop (supersampling every frame was measured: 120-190 late frames on Iris Xe)
     if (!ready) { renderer.render(scene, camera); return; }
@@ -843,7 +858,7 @@ import { progressMeter, soundMaster } from './lib/core.js';
     playCam += ((playView ? 1 : 0) - playCam) * (calm ? 1 : 1 - Math.exp(-dt * 4.5)); if (Math.abs(playCam - (playView ? 1 : 0)) < .002) playCam = playView ? 1 : 0;
 
     // where the camera wants to be: the scroll position, or right in front of the thing you clicked
-    var aspect = window.innerWidth / Math.max(1, window.innerHeight), c = camAt(pShown), want2 = focus ? focusPose(focus) : c, e = want2[0], t = want2[1], walking = free && !focus && cur, mx = 0, mz = 0;
+    var aspect = VW / Math.max(1, VH), c = camAt(pShown), want2 = focus ? focusPose(focus) : c, e = want2[0], t = want2[1], walking = free && !focus && cur, mx = 0, mz = 0;
     if (walking) { // you are steering: keys, the on-screen stick, and drag to look
       if (!playing) {   // a game has every walking control: you stand still until you leave it
         mx = (keys.d ? 1 : 0) - (keys.a ? 1 : 0) + joy[0]; mz = (keys.w ? 1 : 0) - (keys.s ? 1 : 0) + joy[1]; var ml = Math.hypot(mx, mz); if (ml > 1) { mx /= ml; mz /= ml; }
@@ -875,16 +890,14 @@ import { progressMeter, soundMaster } from './lib/core.js';
     var kx = aspect > 1.15 ? -.24 * fAmt : 0, ky = aspect < .9 ? .3 * (pShown > .12 || focus ? 1 : .5) * Math.max(par, fAmt) : 0;   // slide the picture on screen to leave room for the copy
     if (kx || ky) { camera.projectionMatrix.elements[8] -= kx; camera.projectionMatrix.elements[9] -= ky; camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert(); }
     camera.updateMatrixWorld();
-    shadeMat.uniforms.uMob.value = window.innerWidth <= 980 ? 1 : 0; shadeMat.uniforms.uScrim.value = par;
+    shadeMat.uniforms.uMob.value = VW <= 980 ? 1 : 0; shadeMat.uniforms.uScrim.value = par;
     if (hi !== hiShown) { if (hiShown && hiMats[hiShown]) hiMats[hiShown].forEach(function (m) { m.userData.uHi.value = 0; }); if (hi && hiMats[hi]) hiMats[hi].forEach(function (m) { m.userData.uHi.value = 1; }); hiShown = hi; }
 
     renderer.render(scene, camera);
 
     // hotspots follow their objects
     var stop = 0, best = 9; STOPS.forEach(function (s, n) { var d2 = Math.abs(pShown - s); if (d2 < best) { best = d2; stop = n; } });
-    var moving = !free && moved > dt * 1.8, dim = document.body.classList.contains('dim') || !!playing, vw = window.innerWidth, vh = window.innerHeight;
-    var cover = [];   // the paper notes, hero cards and on-screen controls: dots never sit on top of them (a dot under the page dots could not be clicked)
-    $$('.fx.is-live .note__card, .fx.is-live.note, .fx.is-live.layer__copy, #steps, #chev, #dock > *, .hud:not([hidden]), .stick:not([hidden])').forEach(function (el) { var b = el.getBoundingClientRect(); if (b.width && b.height) cover.push(b); });
+    var moving = !free && moved > dt * 1.8, dim = document.body.classList.contains('dim') || !!playing, vw = VW, vh = VH;   // cover: read in readDom()
     for (i = 0; i < spots.length; i++) {
       var s = spots[i], P = s.p, ox = P[0] - eye.x, oy = P[1] - eye.y, oz = P[2] - eye.z, od = Math.hypot(ox, oy, oz);
       tmp.set(P[0], P[1], P[2]).project(camera);
@@ -893,9 +906,14 @@ import { progressMeter, soundMaster } from './lib/core.js';
       var seen = qv && od < 7 && (od < .5 || !blocked([eye.x, eye.y, eye.z], [ox / od, oy / od, oz / od], od - .4, P));
       var show = settled && !dim && !moving && seen && qv[0] > 24 && qv[0] < vw - 24 && qv[1] > 76 && qv[1] < vh * (aspect < .9 && stop > 0 && !focus && !free ? .6 : 1) - 44;
       for (var cc = 0; show && cc < cover.length; cc++) { var cb = cover[cc]; if (qv[0] > cb.left - 16 && qv[0] < cb.right + 16 && qv[1] > cb.top - 16 && qv[1] < cb.bottom + 16) show = false; }
-      if (qv) s.el.style.transform = 'translate3d(' + qv[0].toFixed(1) + 'px,' + qv[1].toFixed(1) + 'px,0)';
-      var kk = Math.round(clamp(1.95 - od * .2, .72, 1.6) * 20) / 20;   // dot size: about 10 px across the room, about 22 px up close
-      if (s.k !== kk) { s.k = kk; s.el.style.setProperty('--k', kk); }
+      // a dot is moved and sized only while it shows or fades out (~0.4 s), and only when that changes: writing all twenty every
+      // frame made the browser restyle them (and restart their size transition) on every frame
+      s.fade = show ? 26 : Math.max(0, (s.fade || 0) - 1);
+      if (qv && s.fade) {
+        var tf = 'translate3d(' + qv[0].toFixed(1) + 'px,' + qv[1].toFixed(1) + 'px,0)'; if (s.tf !== tf) { s.tf = tf; s.el.style.transform = tf; }
+        var kk = Math.round(clamp(1.95 - od * .2, .72, 1.6) * 20) / 20;   // dot size: about 10 px across the room, about 22 px up close
+        if (s.k !== kk) { s.k = kk; s.el.style.setProperty('--k', kk); }
+      }
       s.want = show; s.qv = qv; s.od = od;
     }
     // the wall: one dot from afar, one per frame once you are close (2.8 m) or the five frames sit clearly apart on screen (a phone's view stands further back)
@@ -915,7 +933,7 @@ import { progressMeter, soundMaster } from './lib/core.js';
     frames.push(dt * 1000); if (frames.length > (bench ? 4000 : 240)) frames.shift();
     // only while the camera moves: a changing sky alone (dawn, dusk) never lowers the resolution
     var camMoved = moved > .0006 || turned > .0015 || Math.abs(p - pShown) > .0004 || (walking && (Math.abs(vel[0]) + Math.abs(vel[1]) > .002 || keys.q || keys.e || keys.lu || keys.ld)) || playMoving();
-    if (camMoved && ptr && now - lastPick > 150) { lastPick = now; repick(); }   // what is under the pointer changes as you move (at most every 150 ms)
+    if (camMoved && ptr && now - lastPick > 150) { lastPick = now; needPick = true; }   // what is under the pointer changes as you move (at most every 150 ms; read at the start of the next frame)
     if (!lazyP && free && camMoved && uses.doorL && Math.hypot(fpos[0] - uses.doorL.hinge[0], fpos[2] - uses.doorL.hinge[1]) < 3) loadLazy();   // walking up to the closet
     if (!calm && intro >= 1 && !bench && applied >= 0 && camMoved) {
       // averaged, because with vsync a device managing 50 fps alternates 16.7 and 33 ms frames: counting only long frames never trips
@@ -930,13 +948,15 @@ import { progressMeter, soundMaster } from './lib/core.js';
     // once the sky settles the room goes back to drawing only on demand, with one sharp frame.
     var sky = skyLive(); skyStill = !busy && sky;
     if (busy || sky) wantSharp = false;
-    if (busy || sky) { dirty = false; kick(); } else if (applied >= 0 && (SHARP || applied > 0)) { wantSharp = true; dirty = false; kick(); } else if (dirty) { dirty = false; kick(); } else idle = true;
+    // the sky alone changes so slowly (a whole dawn takes ~30 s) that 10 frames a second look the same as 60 and cost a sixth
+    if (busy) { dirty = false; kick(); } else if (sky) { dirty = false; if (!skyT) skyT = setTimeout(function () { skyT = 0; dirty = true; kick(); }, 100); } else if (applied >= 0 && (SHARP || applied > 0)) { wantSharp = true; dirty = false; kick(); } else if (dirty) { dirty = false; kick(); } else idle = true;
   }
-  function kick() { if (!raf && visible) raf = requestAnimationFrame(frame); }
-  window.addEventListener('scroll', function () { dirty = true; kick(); }, { passive: true });
+  var scrollOnly = false, skyT = 0;   // the next frame was asked for by a scroll alone (any other kick clears it); the next dawn/dusk frame
+  function kick() { scrollOnly = false; if (!raf && visible) raf = requestAnimationFrame(frame); }
+  window.addEventListener('scroll', function () { var had = !!raf; kick(); if (!had && raf) scrollOnly = true; }, { passive: true });
   window.addEventListener('resize', function () { dirtySize = true; dirty = true; resize(); if (raf) cancelAnimationFrame(raf); raf = null; frame(performance.now()); });
   window.addEventListener('pageshow', function () { dirty = true; kick(); });
-  window.addEventListener('pointermove', function (e) { if (calm || e.pointerType === 'touch') return; px = e.clientX / window.innerWidth - .5; py = e.clientY / window.innerHeight - .5; kick(); }, { passive: true });
+  window.addEventListener('pointermove', function (e) { if (calm || e.pointerType === 'touch') return; px = e.clientX / VW - .5; py = e.clientY / VH - .5; kick(); }, { passive: true });
   // keyboard: W A S D (or the arrow keys once you are walking) to move, Q and E to turn
   var KEYMAP = { w: 'w', a: 'a', s: 's', d: 'd', q: 'q', e: 'e', arrowup: 'lu', arrowdown: 'ld', arrowleft: 'q', arrowright: 'e' };   // W/S walk; the up/down arrows look up and down
   function typing(el) { return el && (/^(input|textarea|select)$/i.test(el.tagName) || el.isContentEditable); }
