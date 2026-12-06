@@ -73,7 +73,7 @@ export function makeRecordAudio(ac, out) {
     lift() { wantPlay = false; needle = false; ramp(0, FADE); setNoise(false); clearTimeout(pauseT); pauseT = setTimeout(() => { if (!wantPlay) el.pause(); }, FADE * 1000 + 40); },   // fades out, then pauses: no click
     fadeOut() { ramp(0, FADE); setNoise(false); },   // the arm is held up by hand: the music fades while you hold it
     fadeIn() { ramp(1, FADE * 1.5); setNoise(needle); },
-    seek(t) { try { el.currentTime = t; } catch (e) {} },
+    seek(t) { startAt = t; if (!srcNext) { try { el.currentTime = t; } catch (e) {} } },   // also where a record about to start starts from
     rate(r) { el.playbackRate = r; },
     time: () => el.currentTime || 0,
     duration: () => (isFinite(el.duration) ? el.duration : 0),

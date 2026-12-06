@@ -168,6 +168,8 @@ test('fades: quick changes (pause then play within the fade) never leave the mus
     assert.ok(lv() > .99, 'back at full level: ' + lv());
     A.fadeOut(); now = .93; A.lift(); now = 1.3; assert.ok(lv() < .01, 'lifted: silent, ' + lv());
    }
+   // a seek in the moment between the needle landing and the music starting is kept
+   { hold = true; now = 0; const A = makeRecordAudio(ac, {}); A.load({ id: 'aria' }); A.drop(0, .06); A.seek(120); await new Promise(r => setTimeout(r, 90)); assert.equal(A.el.currentTime, 120, 'the seek wins over the start position'); }
   } finally { globalThis.Audio = g0; }
 });
 
