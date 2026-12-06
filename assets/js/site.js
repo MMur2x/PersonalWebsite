@@ -558,4 +558,11 @@
   document.addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && e.target.classList.contains('key')) e.target.classList.add('is-down'); });
   document.addEventListener('keyup', function (e) { if (e.target.classList) e.target.classList.remove('is-down'); });
 
+  /* ------------------------------------------------------------ the service worker (sw.js): keeps the room's big files for
+     the next visit. Not on ?debug pages; ?sw=0 removes it. Where it is not available (plain http) nothing happens. */
+  if ('serviceWorker' in navigator) {
+    if (/[?&]sw=0/.test(location.search)) navigator.serviceWorker.getRegistrations().then(function (r) { r.forEach(function (x) { x.unregister(); }); }, function () {});
+    else if (!/[?&]debug/.test(location.search)) window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+  }
+
 })();
