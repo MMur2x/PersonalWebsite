@@ -675,7 +675,9 @@ import { progressMeter, soundMaster, MusicLock } from './lib/core.js';
      (walking), "Click to open" / "Click to close" on the closet doors ("Tap" on a touch screen). Clicking the object itself does the same. */
   var chipBox = null, chips = [];
   function buildChips() {
-    chipBox = document.createElement('div'); chipBox.className = 'plays'; document.body.appendChild(chipBox);
+    chipBox = document.createElement('div'); chipBox.className = 'plays';
+    var hud = document.getElementById('hud');   // in the tab order straight after the walk bar ("Back to the tour"), not after the whole page
+    if (hud && hud.parentNode) hud.parentNode.insertBefore(chipBox, hud.nextSibling); else document.body.appendChild(chipBox);
     var verb = window.matchMedia('(hover: none) and (pointer: coarse)').matches ? 'Tap' : 'Click';
     useList.forEach(function (U) {
       var b = document.createElement('button'); b.type = 'button'; b.tabIndex = -1;

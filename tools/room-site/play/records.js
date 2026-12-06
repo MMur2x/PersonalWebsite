@@ -145,7 +145,7 @@ function view() {
 }
 
 /* ---------------------------------------------------------------- what the deck asks of the player (sound and motion) */
-function after(s, f) { const id = setTimeout(() => { seq = seq.filter(x => x !== id); f(); }, calm() ? 0 : s * 1000); seq.push(id); }
+function after(s, f, real) { const id = setTimeout(() => { seq = seq.filter(x => x !== id); f(); }, calm() && !real ? 0 : s * 1000); seq.push(id); }   // real: a pause in the music, not an animation (kept with reduced motion)
 function clearSeq() { seq.forEach(clearTimeout); seq = []; pending = false; }
 function claim() { if (ctx.music) ctx.music.claim({ pause: lockPause, resume: lockResume }); }
 function release() { if (ctx.music) ctx.music.release(); }
@@ -195,7 +195,7 @@ function stopMusic() {   // stop: the arm goes back to its rest and the platter 
 function onEnded() {   // the record ran out: the arm goes back; with Play all on, the next one starts
   if (!deck || !deck.record || deck.state === 'end') return;
   const next = deck.ended(); A.stop(); armHome(true); paint();
-  if (next !== null) { pending = true; after(1.4, () => { pending = false; if (deck.state === 'end') choose(next, true); }); }
+  if (next !== null) { pending = true; after(1.4, () => { pending = false; if (deck.state === 'end') choose(next, true); }, true); }
   else { release(); say('That was the last record in the crate.'); }
   emit();
 }

@@ -937,27 +937,28 @@ html:not(.js) .skills { grid-template-columns: minmax(0, 1fr); }
 }
 @media (prefers-reduced-motion: reduce) { .nowpill__eq i { animation: none; transform: scaleY(.7); } }
 .low-gpu .nowpill { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(22, 19, 16, .93); }
+@media (pointer: coarse) { .nowpill { height: 48px; } .nowpill__name { height: 46px; } .nowpill__btn { width: 44px; height: 44px; } }   /* any touch screen (a phone on its side too): 44 px targets */
 
 /* the walk bar's "?": all the controls on one card */
 .hud__help { width: 36px; height: 36px; flex: none; display: grid; place-items: center; border-radius: 999px; font: 800 .95rem/1 var(--sans); color: #fff; background: rgba(238, 178, 106, .16); border: 1px solid rgba(255, 238, 214, .32); cursor: pointer; }
 .hud__help:hover { background: rgba(238, 178, 106, .3); } .hud__help:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .hud__touch b { font-weight: 800; color: #fff; }
 @media (hover: none) and (pointer: coarse) { .hud__help { width: 44px; height: 44px; } }
-.controls { width: min(860px, 100% - 24px); max-width: none; max-height: min(88vh, 760px); max-height: min(88dvh, 760px); padding: 0; border: 1px solid rgba(255, 238, 214, .22); border-radius: 20px; background: rgba(24, 20, 17, .97); color: #f4efe6; box-shadow: 0 30px 80px -30px rgba(0, 0, 0, .9); overflow: auto; overscroll-behavior: contain; }
-.controls::backdrop { background: rgba(10, 8, 6, .5); }
-.controls[open] { animation: hudin .3s var(--ease) both; }
-.controls__card { position: relative; padding: 22px 22px 18px; }
-.controls h2 { margin: 0 52px 12px 0; font-size: 1.3rem; font-weight: 800; letter-spacing: -.01em; color: #f4efe6; }
-.controls__close { position: absolute; top: 12px; right: 12px; width: 44px; height: 44px; color: #f4efe6; background: rgba(48, 42, 36, .95); border-color: rgba(255, 238, 214, .26); box-shadow: none; }
-.controls__table { width: 100%; border-collapse: collapse; font-size: .92rem; line-height: 1.55; color: #ece5d8; }
-.controls__table th, .controls__table td { text-align: left; vertical-align: top; padding: 10px 12px 10px 0; border-top: 1px solid rgba(255, 238, 214, .12); }
-.controls__table thead th { border-top: 0; padding-top: 0; font-size: .72rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #e9c79a; }
-.controls__table tbody th { width: 9.5em; font-weight: 750; color: #fff; }
-.controls__table td { width: 45%; }
-.controls kbd { min-width: 22px; height: 22px; display: inline-grid; place-items: center; padding: 0 5px; margin: 1px; border-radius: 6px; font: 700 .74rem/1 var(--sans); color: #fff; background: rgba(238, 178, 106, .16); border: 1px solid rgba(255, 238, 214, .3); box-shadow: 0 2px 0 rgba(255, 238, 214, .22); }
-@media (hover: none) and (pointer: coarse) { .controls__keys { display: none; } .controls__table td { width: auto; } }   /* a touch-only phone has no keys */
-@media (max-width: 640px) { .controls__table, .controls__table tbody, .controls__table tr, .controls__table th, .controls__table td { display: block; width: auto !important; } .controls__table thead { display: none; } .controls__table tbody th { padding-bottom: 2px; } .controls__table td { border-top: 0; padding-top: 2px; font-size: 1rem; } }
-@media (prefers-reduced-motion: reduce) { .controls[open] { animation: none; } }
+.keycard { width: min(860px, 100% - 24px); max-width: none; max-height: min(88vh, 760px); max-height: min(88dvh, 760px); padding: 0; border: 1px solid rgba(255, 238, 214, .22); border-radius: 20px; background: rgba(24, 20, 17, .97); color: #f4efe6; box-shadow: 0 30px 80px -30px rgba(0, 0, 0, .9); overflow: auto; overscroll-behavior: contain; }
+.keycard::backdrop { background: rgba(10, 8, 6, .5); }
+.keycard[open] { animation: hudin .3s var(--ease) both; }
+.keycard__card { position: relative; padding: 22px 22px 18px; }
+.keycard h2 { margin: 0 52px 12px 0; font-size: 1.3rem; font-weight: 800; letter-spacing: -.01em; color: #f4efe6; }
+.keycard__close { position: absolute; top: 12px; right: 12px; width: 44px; height: 44px; color: #f4efe6; background: rgba(48, 42, 36, .95); border-color: rgba(255, 238, 214, .26); box-shadow: none; }
+.keycard__table { width: 100%; border-collapse: collapse; font-size: .92rem; line-height: 1.55; color: #ece5d8; }
+.keycard__table th, .keycard__table td { text-align: left; vertical-align: top; padding: 10px 12px 10px 0; border-top: 1px solid rgba(255, 238, 214, .12); }
+.keycard__table thead th { border-top: 0; padding-top: 0; font-size: .72rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #e9c79a; }
+.keycard__table tbody th { width: 9.5em; font-weight: 750; color: #fff; }
+.keycard__table td { width: 45%; }
+.keycard kbd { min-width: 22px; height: 22px; display: inline-grid; place-items: center; padding: 0 5px; margin: 1px; border-radius: 6px; font: 700 .74rem/1 var(--sans); color: #fff; background: rgba(238, 178, 106, .16); border: 1px solid rgba(255, 238, 214, .3); box-shadow: 0 2px 0 rgba(255, 238, 214, .22); }
+@media (hover: none) and (pointer: coarse) { .keycard__keys { display: none; } .keycard__table td { width: auto; } }   /* a touch-only phone has no keys */
+@media (max-width: 640px) { .keycard__table, .keycard__table tbody, .keycard__table tr, .keycard__table th, .keycard__table td { display: block; width: auto !important; } .keycard__table thead { display: none; } .keycard__table tbody th { padding-bottom: 2px; } .keycard__table td { border-top: 0; padding-top: 2px; font-size: 1rem; } }
+@media (prefers-reduced-motion: reduce) { .keycard[open] { animation: none; } }
 
 /* the first time you walk in: a sticky note with what you can play with (once per visit, gone once you open one) */
 .walktip { position: fixed; z-index: 7; right: clamp(16px, 4vw, 48px); top: calc(var(--nav-h) + 86px); max-width: 290px; padding-right: 48px; pointer-events: auto; animation: tipIn .5s var(--ease) .4s both; }

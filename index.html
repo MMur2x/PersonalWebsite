@@ -42,7 +42,7 @@
 <link rel="preload" href="assets/images/room-still.webp" as="image" type="image/webp" media="(min-aspect-ratio: 801/1000)" fetchpriority="high">
 <link rel="preload" href="assets/images/room-still-portrait.webp" as="image" type="image/webp" media="(max-aspect-ratio: 4/5)" fetchpriority="high">
 <link rel="preload" href="assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/css/site.css?v=214">
+<link rel="stylesheet" href="assets/css/site.css?v=216">
 </head>
 <body>
 <!-- The room. It is fixed behind the whole page and never leaves the screen. -->
@@ -211,18 +211,18 @@
   <span class="walknote__text"><b>Things to play with</b><span class="walknote__sub">The Rubik’s cube on the desk, the guitar and the record player by the bed, and the closet doors.</span></span>
   <button class="walktip__close" type="button" id="walkTipClose" aria-label="Dismiss the tip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
 </aside>
-<dialog class="controls" id="controls" aria-labelledby="controls-h">
-  <div class="controls__card">
-    <button class="iconbtn controls__close" type="button" id="controlsClose" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+<dialog class="keycard" id="controls" aria-labelledby="controls-h">
+  <div class="keycard__card">
+    <button class="iconbtn keycard__close" type="button" id="controlsClose" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <h2 id="controls-h">All the controls</h2>
-    <table class="controls__table">
-      <thead><tr><th scope="col"><span class="sr-only">What</span></th><th scope="col"><span class="for-pointer">Mouse / touch</span><span class="for-touch">Touch</span></th><th scope="col" class="controls__keys">Keys</th></tr></thead>
+    <table class="keycard__table">
+      <thead><tr><th scope="col"><span class="sr-only">What</span></th><th scope="col"><span class="for-pointer">Mouse / touch</span><span class="for-touch">Touch</span></th><th scope="col" class="keycard__keys">Keys</th></tr></thead>
       <tbody>
-        <tr><th scope="row">Walking</th><td>Drag to look around. On a touch screen, the stick at the bottom left walks. Click or tap the dots.</td><td class="controls__keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk · <kbd>←</kbd><kbd>→</kbd> or <kbd>Q</kbd><kbd>E</kbd> turn · <kbd>↑</kbd><kbd>↓</kbd> look up and down · <kbd>Enter</kbd> uses what is in front of you · <kbd>Esc</kbd> back to the tour</td></tr>
-        <tr><th scope="row">Rubik’s cube</th><td>Drag a face to turn it; drag beside the cube to turn the whole cube. On a phone, the move buttons too.</td><td class="controls__keys"><kbd>U</kbd><kbd>D</kbd><kbd>L</kbd><kbd>R</kbd><kbd>F</kbd><kbd>B</kbd> turn a face (<kbd>Shift</kbd> the other way) · <kbd>M</kbd><kbd>E</kbd><kbd>S</kbd> middle slices · arrows or <kbd>X</kbd><kbd>Y</kbd><kbd>Z</kbd> turn the cube · <kbd>Esc</kbd> put it back</td></tr>
-        <tr><th scope="row">Guitar</th><td>Tap a lane as its note reaches the line; hold for long notes. Pause is at the top right.</td><td class="controls__keys"><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><kbd>F</kbd><kbd>G</kbd> (or <kbd>1</kbd>–<kbd>5</kbd>) hit the notes · <kbd>P</kbd> pause · <kbd>Esc</kbd> put it back</td></tr>
-        <tr><th scope="row">Record player</th><td>Choose a record from the crate. Drag the tonearm or the progress bar to move through the music.</td><td class="controls__keys"><kbd>Space</kbd> play / pause · <kbd>N</kbd> / <kbd>P</kbd> next, previous · <kbd>←</kbd><kbd>→</kbd> 10 seconds · <kbd>3</kbd> / <kbd>4</kbd> speed · <kbd>Esc</kbd> back, then put it back</td></tr>
-        <tr><th scope="row">Closet doors</th><td>Click or tap a door to open or close it.</td><td class="controls__keys"><kbd>Enter</kbd> while you look at it, or <kbd>Tab</kbd> to its label</td></tr>
+        <tr><th scope="row">Walking</th><td>Drag to look around. On a touch screen, the stick at the bottom left walks. Click or tap the dots.</td><td class="keycard__keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk · <kbd>←</kbd><kbd>→</kbd> or <kbd>Q</kbd><kbd>E</kbd> turn · <kbd>↑</kbd><kbd>↓</kbd> look up and down · <kbd>Enter</kbd> uses what is in front of you · <kbd>Esc</kbd> back to the tour</td></tr>
+        <tr><th scope="row">Rubik’s cube</th><td>Drag a face to turn it; drag beside the cube to turn the whole cube. On a phone, the move buttons too.</td><td class="keycard__keys"><kbd>U</kbd><kbd>D</kbd><kbd>L</kbd><kbd>R</kbd><kbd>F</kbd><kbd>B</kbd> turn a face (<kbd>Shift</kbd> the other way) · <kbd>M</kbd><kbd>E</kbd><kbd>S</kbd> middle slices · arrows or <kbd>X</kbd><kbd>Y</kbd><kbd>Z</kbd> turn the cube · <kbd>Esc</kbd> put it back</td></tr>
+        <tr><th scope="row">Guitar</th><td>Tap a lane as its note reaches the line; hold for long notes. Pause is at the top right.</td><td class="keycard__keys"><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><kbd>F</kbd><kbd>G</kbd> (or <kbd>1</kbd>–<kbd>5</kbd>) hit the notes · <kbd>P</kbd> pause · <kbd>Esc</kbd> put it back</td></tr>
+        <tr><th scope="row">Record player</th><td>Choose a record from the crate. Drag the tonearm or the progress bar to move through the music.</td><td class="keycard__keys"><kbd>Space</kbd> play / pause · <kbd>N</kbd> / <kbd>P</kbd> next, previous · <kbd>←</kbd><kbd>→</kbd> 10 seconds · <kbd>3</kbd> / <kbd>4</kbd> speed · <kbd>Esc</kbd> back, then put it back</td></tr>
+        <tr><th scope="row">Closet doors</th><td>Click or tap a door to open or close it.</td><td class="keycard__keys"><kbd>Enter</kbd> while you look at it, or <kbd>Tab</kbd> to its label</td></tr>
       </tbody>
     </table>
   </div>
@@ -558,8 +558,8 @@
 <p class="sr-only" id="rewardLive" aria-live="polite"></p>
 
 
-<script src="assets/js/room.js?v=220" defer></script>
+<script src="assets/js/room.js?v=221" defer></script>
 <script src="assets/js/found.js?v=1" defer></script>
-<script src="assets/js/site.js?v=213" defer></script>
+<script src="assets/js/site.js?v=214" defer></script>
 </body>
 </html>
