@@ -58,6 +58,8 @@ import { progressMeter, soundMaster } from './lib/core.js';
   var PREMIX = +((/[?&]pm=(\d+)/.exec(q) || [])[1]) || (MOBILE ? 512 : 1024);   // lightmap pre-mix size (?pm= to compare)
   var MV = '?v=6';   // model version: bump whenever room*.glb or the lightmaps are rebuilt, so caches never mix old and new
   var GLB = BASE + (MOBILE ? 'room-mobile.glb' : 'room.glb') + MV, LMDIR = BASE + 'lightmaps/' + PROFILE + '/';
+  if (/[?&]debug/.test(q)) { var pre = Array.prototype.map.call(document.querySelectorAll('link[rel="preload"][as="fetch"]'), function (l) { return l.getAttribute('href'); });   // index.html starts these downloads early
+    if (pre.length && pre.indexOf(GLB) < 0) console.warn('room: index.html preloads ' + pre[0] + ' but the room loads ' + GLB + ': keep the two in step'); }
   var scene = new Scene(), camera = new PerspectiveCamera(52, 1, .05, 1500);
 
   /* ------------------------------------------------------------ the room. 6.7 m wide (x), 5.8 m deep (z), 2.9 m tall. Back wall z=0, left wall x=0. */
@@ -359,6 +361,9 @@ import { progressMeter, soundMaster } from './lib/core.js';
     var parts = { glb: (m.glb && m.glb[PROFILE]) || 1 };
     for (var g in m.groups) if (!LAZY_GROUPS[g]) { var e0 = m.groups[g][LAYERS[0]]; if (e0) parts[e0.file] = e0.bytes || 1; }
     meter = progressMeter(parts); if (glbSeen) meter.update('glb', glbSeen[0], glbSeen[1]); showProgress(meter.value());
+    // the night lightmaps (and with them the basis decoder) start now, alongside the model, instead of after it has been parsed:
+    // on a phone over 4G they used to wait ~6 s for it. loadLM keeps each promise, so the room's own jobs pick these up.
+    if (!/[?&]early=0/.test(q)) for (var g1 in parts) if (g1 !== 'glb') loadLM(g1, true);
     return m;
   });
   var glbP = new Promise(function (res, rej) {

@@ -28,6 +28,16 @@
 <script>(function (d) { d.classList.add('js', 'room-wait');
   // arriving at a section (#work, or from an old page address): jump straight there, not a long smooth scroll through the room
   if (location.hash.length > 1) { d.style.scrollBehavior = 'auto'; addEventListener('load', function () { setTimeout(function () { d.style.scrollBehavior = ''; }, 100); }); }
+  // the room's big downloads start now, not once room.js has run (~2 s later on a phone). The same file and conditions as
+  // room.js (its MOBILE, HOLD and MV, tools/room-site/room.src.js): keep them in step when they change.
+  try {
+    var q = location.search, c = navigator.connection || {};
+    if (!window.WebGLRenderingContext || /[?&]hold/.test(q) || (!/[?&]room=load/.test(q) && (c.saveData === true || /^(slow-2g|2g)$/.test(c.effectiveType || '') || (c.effectiveType === '3g' && c.downlink > 0 && c.downlink < .7)))) return;
+    var m = /[?&]room=mobile/.test(q) || (!/[?&]room=desktop/.test(q) && ((matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 820) || (navigator.deviceMemory || 8) <= 4));
+    ['assets/models/' + (m ? 'room-mobile.glb' : 'room.glb') + '?v=6', 'assets/models/lightmaps/' + (m ? 'mobile' : 'desktop') + '/manifest.json?v=6', 'assets/vendor/basis/basis_transcoder.js', 'assets/vendor/basis/basis_transcoder.wasm'].forEach(function (u) {
+      var l = document.createElement('link'); l.rel = 'preload'; l.as = 'fetch'; l.crossOrigin = 'anonymous'; l.href = u; l.setAttribute('fetchpriority', 'low'); document.head.appendChild(l);
+    });
+  } catch (e) {}
 })(document.documentElement);</script>
 <link rel="preload" href="assets/images/room-still.webp" as="image" type="image/webp" media="(min-aspect-ratio: 801/1000)" fetchpriority="high">
 <link rel="preload" href="assets/images/room-still-portrait.webp" as="image" type="image/webp" media="(max-aspect-ratio: 4/5)" fetchpriority="high">
