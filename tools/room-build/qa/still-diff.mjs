@@ -1,5 +1,5 @@
 // The still (sharp) frame at each tour stop, from two builds, compared pixel by pixel (pixelmatch).
-//   node qa/still-diff.mjs <urlA> <urlB> <outDir> [--dev=desktop] [--hour=23] [--q=extra query]
+//   node qa/still-diff.mjs <urlA> <urlB> <outDir> [--dev=desktop|phone] [--hour=23] [--q=extra query] [--stops=0,1] [--side=a|b]
 import fs from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
@@ -25,7 +25,10 @@ async function shots(url, tag) {
   }
   await p.context().close(); return files;
 }
-const fa = await shots(A, "a"), fbb = await shots(B, "b"), rows = [];
+// --side=a / --side=b shoots one side only (the other is kept from an earlier run), for comparing two states of one server
+const side = opt("side"); const keep = t => stops.map(i => path.join(out, `${t}-stop${i}.png`));
+const fa = side === "b" ? keep("a") : await shots(A, "a"), fbb = side === "a" ? keep("b") : await shots(B, "b"), rows = [];
+if (side === "a") { await b.close(); process.exit(0); }
 for (let i = 0; i < fa.length; i++) {
   const x = PNG.sync.read(fs.readFileSync(fa[i])), y = PNG.sync.read(fs.readFileSync(fbb[i])), d = new PNG({ width: x.width, height: x.height });
   const n = pixelmatch(x.data, y.data, d.data, x.width, x.height, { threshold: 0.1 });

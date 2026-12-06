@@ -8,6 +8,7 @@ Source files live in `art-source/` (git-ignored). These scripts turn `art-source
 | Export | `blender -b mayne-room_bake.blend --python export_room.py -- <bake_dir> room_raw.glb` | raw GLB (~190 MB) + `mayne-room_export.blend` |
 | Lightmaps | `blender -b --factory-startup --python lm_convert.py -- <bake_dir> <lm_png_dir>` | 8-bit PNG lightmaps + `manifest.json` |
 | Compress | `node compress.mjs desktop\|mobile room_raw.glb <out.glb> <lm_png_dir> <lm_out_dir>` | `room.glb` / `room-mobile.glb`, KTX2 lightmaps |
+| Trim | `node trim.mjs <in.glb> <out.glb>` (also run inside compress.mjs) | drops ORM textures the site never reads and the light/camera helper empties, re-encoding nothing else |
 | Check | `node inspect.mjs <file.glb>` | draw calls, triangles, texture memory, hotspot names |
 
 ## What is in `assets/models/`

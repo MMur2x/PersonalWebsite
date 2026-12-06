@@ -10,6 +10,7 @@ import { dedup, prune, weld, reorder, quantize, simplify } from "@gltf-transform
 import { MeshoptEncoder, MeshoptDecoder, MeshoptSimplifier } from "meshoptimizer";
 import { encodeToKTX2 } from "ktx2-encoder";
 import { fixMaterials } from "./matfix.mjs";
+import { trimDoc } from "./trim.mjs";
 import sharp from "sharp"; import fs from "fs"; import path from "path";
 
 const [PROFILE, IN, OUT, LM_IN, LM_OUT] = process.argv.slice(2);
@@ -66,6 +67,7 @@ for (const mesh of root.listMeshes()) for (const p of mesh.listPrimitives()) if 
   p.setAttribute("NORMAL", null); p.setAttribute("TANGENT", null); normalsDropped++;
 }
 console.log("unlit: ORM textures dropped from", ormDropped, "materials; normals dropped from", normalsDropped, "primitives");
+console.log("trim", JSON.stringify(await trimDoc(doc)));   // glowing materials' unread ORM textures, helper empties, the camera (trim.mjs)
 await doc.transform(dedup(), prune({ keepLeaves: true, keepAttributes: true }), weld());
 // simplify: SIMPLIFY="ratio,error" overrides (for A/B tests). Desktop 0.5: measured on Intel Iris Xe, ~4 ms a frame cheaper at the opening view
 const [SR, SE] = (process.env.SIMPLIFY || (MOBILE ? "0.5,0.0005" : "0.5,0.0005")).split(",").map(Number);
