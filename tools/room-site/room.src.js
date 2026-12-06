@@ -317,7 +317,9 @@ import { progressMeter, soundMaster } from './lib/core.js';
 
   /* the time outside: it starts at your own clock and a whole day passes every DAY_LEN seconds. Room.time(15.5) pins it, Room.time(null) lets it run again. */
   var DAY_LEN = 360, todStart = (function () { var d = new Date(); return d.getHours() + d.getMinutes() / 60; })(), todT0 = performance.now(), todFixed = null;
-  function hourNow() { if (todFixed !== null) return todFixed; var h = todStart + (calm ? 0 : (performance.now() - todT0) / 1000 * 24 / DAY_LEN); return ((h % 24) + 24) % 24; }
+  // the day stands still while the tab is hidden or a game / dialog dims the room, and carries on from there (no jump)
+  var todPaused = null; function todPause(on) { var n = performance.now(); if (on && todPaused === null) todPaused = n; else if (!on && todPaused !== null) { todT0 += n - todPaused; todPaused = null; } }
+  function hourNow() { if (todFixed !== null) return todFixed; var h = todStart + (calm ? 0 : ((todPaused === null ? performance.now() : todPaused) - todT0) / 1000 * 24 / DAY_LEN); return ((h % 24) + 24) % 24; }
   var dayAmt = 0, duskAmt = 0;
   function setDay() {
     var h = hourNow(); dayAmt = sstep(5.4, 7.4, h) * (1 - sstep(17.6, 19.6, h));
@@ -905,6 +907,7 @@ import { progressMeter, soundMaster } from './lib/core.js';
     // hotspots follow their objects
     var stop = 0, best = 9; STOPS.forEach(function (s, n) { var d2 = Math.abs(pShown - s); if (d2 < best) { best = d2; stop = n; } });
     var moving = !free && moved > dt * 1.8, dim = document.body.classList.contains('dim') || !!playing, vw = VW, vh = VH;   // cover: read in readDom()
+    todPause(dim || document.hidden);
     for (i = 0; i < spots.length; i++) {
       var s = spots[i], P = s.p, ox = P[0] - eye.x, oy = P[1] - eye.y, oz = P[2] - eye.z, od = Math.hypot(ox, oy, oz);
       tmp.set(P[0], P[1], P[2]).project(camera);
@@ -979,7 +982,8 @@ import { progressMeter, soundMaster } from './lib/core.js';
   });
   window.addEventListener('keyup', function (ev) { var k = KEYMAP[(ev.key || '').toLowerCase()]; if (k) { keys[k] = 0; kick(); } });
   window.addEventListener('blur', function () { keys = {}; joy[0] = joy[1] = 0; });
-  document.addEventListener('visibilitychange', function () { visible = !document.hidden; if (visible) { last = performance.now(); kick(); } });
+  new MutationObserver(function () { todPause(document.hidden || document.body.classList.contains('dim') || !!playing); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });   // the moment a game or dialog dims the room
+  document.addEventListener('visibilitychange', function () { visible = !document.hidden; todPause(!visible || document.body.classList.contains('dim')); if (visible) { last = performance.now(); kick(); } });
   canvas.addEventListener('webglcontextlost', function (e) { e.preventDefault(); noWebGL('WebGL context lost'); });
 
   /* ------------------------------------------------------------ boot */
@@ -987,7 +991,7 @@ import { progressMeter, soundMaster } from './lib/core.js';
   if (window.pageYOffset > 4) { intro = 1; }          // arriving mid-page: skip the intro
   last = performance.now(); kick();
 
-  if (/[?&]debug/.test(q)) window.__room = { SPOT: SPOT, OCC: OCC, blocked: blocked, uW: uW, uL: uL, setClock: function (h) { todStart = h; todT0 = performance.now(); todFixed = null; }, stats: function () { var l = 0; for (var g in groups) l += groups[g].live.value; return { remixes: remixN, live: l }; }, groups: groups,
+  if (/[?&]debug/.test(q)) window.__room = { SPOT: SPOT, OCC: OCC, blocked: blocked, uW: uW, uL: uL, setClock: function (h) { todStart = h; todT0 = performance.now(); if (todPaused !== null) todPaused = todT0; todFixed = null; }, hour: function () { return hourNow(); }, stats: function () { var l = 0; for (var g in groups) l += groups[g].live.value; return { remixes: remixN, live: l }; }, groups: groups,
     remixAll: function () { for (var g in groups) groups[g].stale = true; updateMix(0, true); }, renderer: renderer, scene: scene, camera: camera, sky: sky, kick: function () { dirty = true; kick(); },
     uses: uses, pickAt: function (x, y) { var U = pickAt(x, y); return U ? U.key : null; }, use: function (k) { return use(uses[k]); }, hover: function () { return hoverU ? hoverU.key : null; },
     walker: function () { return { pos: fpos.slice(), yaw: yaw, pitch: pitch, free: free, keys: Object.keys(keys).filter(function (k) { return keys[k]; }), joy: joy.slice() }; },
