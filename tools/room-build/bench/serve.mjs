@@ -1,6 +1,6 @@
 // A local server that behaves like GitHub Pages for this site, so local measurements match the live one:
 //   node bench/serve.mjs [port=8800] [--lan]
-// - serves the repo at /PersonalWebsite/ (anything else redirects there), folders serve their index.html
+// - serves the repo at /PersonalWebsite/ (/ redirects there, any other path outside it is 404 like the live host), folders serve their index.html
 // - gzips what GitHub Pages gzips (html, css, js, json, glb, wasm, svg, txt, xml) and leaves the rest (ktx2, woff2, images, audio)
 // - Cache-Control: max-age=600, like GitHub Pages; missing files get 404.html with status 404
 // - --lan listens on every network interface (to open the preview on a phone on the same Wi-Fi) and prints the addresses
@@ -37,7 +37,8 @@ http.createServer((req, res) => {
   try {
     const u = decodeURIComponent(req.url.split("?")[0]);
     if (u === "/PersonalWebsite") { res.writeHead(301, { Location: BASE }); return res.end(); }
-    if (!u.startsWith(BASE)) { res.writeHead(302, { Location: BASE }); return res.end(); }
+    if (u === "/") { res.writeHead(302, { Location: BASE }); return res.end(); }
+    if (!u.startsWith(BASE)) { res.writeHead(404, { "Content-Type": "text/plain" }); return res.end("Not found"); }   // like the live host: /robots.txt etc. are 404 there
     let f = path.join(ROOT, u.slice(BASE.length));
     if (!f.startsWith(ROOT)) { res.writeHead(403); return res.end(); }
     if (fs.existsSync(f) && fs.statSync(f).isDirectory()) {

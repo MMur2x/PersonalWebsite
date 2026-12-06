@@ -171,18 +171,18 @@
 </div>
 
 <!-- The drawer: what you find when you click something. -->
-<aside class="drawer" id="drawer" role="dialog" aria-modal="false" aria-labelledby="drawerTitle" hidden>
+<div class="drawer" id="drawer" role="dialog" aria-modal="false" aria-labelledby="drawerTitle" hidden>
   <button class="iconbtn drawer__x" type="button" id="drawerClose" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   <p class="eyebrow" id="drawerKicker"></p>
   <h2 id="drawerTitle"></h2>
   <p class="drawer__org" id="drawerOrg"></p>
   <div class="drawer__body" id="drawerBody"></div>
   <div class="drawer__keys" id="drawerKeys"></div>
-</aside>
+</div>
 
 <!-- Fixed controls -->
 <div class="dock" id="dock">
-  <button class="found" type="button" id="foundBtn" aria-label="Things found in the room"><span class="found__ring" aria-hidden="true"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15"/><circle id="foundArc" cx="18" cy="18" r="15" pathLength="100"/></svg></span><span><b id="foundN">0</b> of <span id="foundT">19</span> found</span></button>
+  <button class="found" type="button" id="foundBtn"><span class="sr-only">Things in the room: </span><span class="found__ring" aria-hidden="true"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15"/><circle id="foundArc" cx="18" cy="18" r="15" pathLength="100"/></svg></span><span><b id="foundN">0</b> of <span id="foundT">19</span> found</span></button>
   <button class="key key--sm key--walk dock__walk" type="button" data-explore aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="5" r="2"/><path d="M12 8v6l-3 6M12 14l3 6M8 11l4-2 4 2"/></svg><span>Walk around</span><span class="sheen" aria-hidden="true"></span></button>
   <button class="dock__sound" type="button" id="soundBtn" aria-pressed="false" aria-label="Sound" title="Sound is off"><svg class="off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></svg><svg class="on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18.3 6.4a8 8 0 0 1 0 11.2"/></svg></button>
 </div>
@@ -383,7 +383,7 @@
       </div>
 
       <div class="show__nav">
-        <button class="key key--sm" type="button" id="showPrev" aria-label="Previous project"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Prev</button>
+        <button class="key key--sm" type="button" id="showPrev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Prev<span class="sr-only"> project</span></button>
         <span class="mono" id="showCount">1 / 4</span>
         <button class="key key--sm key--ink" type="button" id="showNext" aria-label="Next project">Next<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
       </div>
@@ -470,7 +470,7 @@
           <article class="deck__card panel"><span class="mono">UMass Lowell</span><h3>Campus communities</h3><p class="card__org">Member and mentor</p><ul class="points points--tight"><li>Black Student Union</li><li>Society of Caribbean Ancestry</li><li>Association of Students of African Origin</li><li>Competitive Programming Club</li></ul></article>
         </div>
         <div class="deck__nav">
-          <button class="key key--sm" type="button" id="deckPrev" aria-label="Previous card"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Back</button>
+          <button class="key key--sm" type="button" id="deckPrev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Back<span class="sr-only">, previous card</span></button>
           <span class="mono" id="deckCount">1 / 6</span>
           <button class="key key--sm key--ink" type="button" id="deckNext" aria-label="Next card">Next card<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
         </div>

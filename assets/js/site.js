@@ -34,6 +34,7 @@
     else if (/linkedin\.com/.test(h)) track('click-linkedin', 'LinkedIn link');
     else if (/github\.com/.test(h)) track('click-github', 'GitHub link');
     else if (/\.pdf/.test(h) && a.hasAttribute('download')) track('resume-download', 'Résumé PDF downloaded');
+    else if (/\.pdf/.test(h)) track('resume-tab', 'Résumé PDF opened in a tab');
   }, true);
   document.addEventListener('room:song', function (e) { track('guitar-song', 'Guitar song started: ' + ((e.detail && e.detail.title) || '')); });
 

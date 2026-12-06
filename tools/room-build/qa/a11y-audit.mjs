@@ -41,11 +41,11 @@ async function audit(dev) {
   };
   const toStop = n => ev(n => { const max = document.getElementById("film").offsetHeight - innerHeight; scrollTo(0, Room.stops[n] * max); }, n);
 
-  // composited contrast of the text over the room, at each stop, night and day
+  // composited contrast of the text over the room, at each stop, night and day (not the stop dots: their labels show only on hover/focus, on their own dark pill)
   async function overRoom(label) {
     const items = await ev(() => {
       const out = [], vis = el => { const s = getComputedStyle(el); return s.visibility !== "hidden" && +s.opacity > .85 && s.display !== "none"; };
-      for (const el of document.querySelectorAll(".fx.is-live h1, .fx.is-live h2, .fx.is-live p, .fx.is-live li, .fx.is-live .eyebrow, .fx.is-live a, .fx.is-live button, .layer--hero h1, .layer--hero p, #chev, .steps button, .hud, .found")) {
+      for (const el of document.querySelectorAll(".fx.is-live h1, .fx.is-live h2, .fx.is-live p, .fx.is-live li, .fx.is-live .eyebrow, .fx.is-live a, .fx.is-live button, .layer--hero h1, .layer--hero p, #chev, .hud, .found")) {
         if (!vis(el)) continue; let a = el, o = 1; while (a && a !== document.body) { o *= +getComputedStyle(a).opacity; a = a.parentElement; } if (o < .85) continue;
         const b = el.getBoundingClientRect(); if (b.width < 4 || b.height < 4 || b.bottom < 0 || b.top > innerHeight) continue;
         const s = getComputedStyle(el), m = /rgba?\(([^)]+)\)/.exec(s.color); const c = m[1].split(/[ ,]+/).map(Number);
@@ -90,7 +90,7 @@ async function audit(dev) {
   await ev(() => { const r = document.getElementById("reward"); r.classList.remove("is-on"); r.hidden = true; });
   // the details below the tour
   await ev(() => document.getElementById("work").scrollIntoView()); await wait(1200); await axe("details");
-  await ev(() => document.getElementById("contact").scrollIntoView()); await wait(1000); await axe("contact");
+  await ev(() => document.getElementById("contact").scrollIntoView()); await wait(2500);   // smooth scroll, then the deck card fades in await axe("contact");
   // walk HUD, cube, guitar
   await ev(() => scrollTo(0, 0)); await wait(900); await ev(() => document.querySelector("[data-explore]").click()); await wait(1500); await axe("walk-hud");
   const walkTo = k => ev(k => { const c = __room.uses[k].center; let best = null;
@@ -124,9 +124,11 @@ async function audit(dev) {
   for (let i = 0; i < 70; i++) {
     await p.keyboard.press("Tab"); await wait(120);
     const f = await ev(() => { const e = document.activeElement; if (!e || e === document.body) return null; const r = e.getBoundingClientRect(), s = getComputedStyle(e), nav = document.getElementById("nav").getBoundingClientRect();
-      const ring = (s.outlineStyle !== "none" && parseFloat(s.outlineWidth) > 0) || (s.boxShadow && s.boxShadow !== "none");
+      const drawn = x => { const c = getComputedStyle(x); return (c.outlineStyle !== "none" && parseFloat(c.outlineWidth) > 0) || (c.boxShadow && c.boxShadow !== "none"); };
+      const ring = drawn(e) || [...e.children].some(drawn);   // the hotspot dots draw their ring on the inner <i>
       const hidden = r.bottom <= 0 || r.top >= innerHeight || r.width === 0;
-      const underNav = !e.closest("#nav") && r.top < nav.bottom && r.bottom <= nav.bottom + 2 && r.left < nav.right && r.right > nav.left;
+      const top = document.elementFromPoint(Math.min(innerWidth - 1, Math.max(0, r.left + r.width / 2)), Math.min(innerHeight - 1, Math.max(0, r.top + r.height / 2)));
+      const underNav = !e.closest("#nav") && !!top && !!top.closest("#nav") && !e.contains(top);   // the focused control is actually covered by the bar
       return { el: e.tagName.toLowerCase() + (e.id ? "#" + e.id : "") + (e.className && typeof e.className === "string" ? "." + e.className.split(" ")[0] : ""), name: (e.getAttribute("aria-label") || e.textContent || "").trim().slice(0, 28), ring, hidden, underNav }; });
     if (!f) continue; seq.push(f);
   }
