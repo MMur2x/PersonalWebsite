@@ -24,7 +24,7 @@ const FIRST_FRAME = () => {   // init script: the time of the first frame drawn 
   new PerformanceObserver(l => { for (const e of l.getEntries()) if (e.name === "room-first-frame" && !window.__ff) requestAnimationFrame(() => requestAnimationFrame(() => { window.__ff = performance.now(); })); }).observe({ type: "mark", buffered: true });
   window.__errs = []; addEventListener("error", e => window.__errs.push(String(e.message)));
 };
-async function open(prof, query = "?debug") {
+async function open(prof, query = "?debug" + (opt("q") || "")) {
   const P = PROFILES[prof], ctx = await browser.newContext({ ...P.ctx }), page = await ctx.newPage();
   const errs = []; page.on("console", m => { if (m.type() === "error" || m.type() === "warning") errs.push(m.text().slice(0, 200)); }); page.on("pageerror", e => errs.push(String(e).slice(0, 200)));
   await page.addInitScript(FIRST_FRAME);

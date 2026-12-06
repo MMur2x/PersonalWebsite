@@ -54,7 +54,7 @@
   var FADE = .024, film = $('#film'), after = $('#after'), chev = $('#chev');
   var fx = $$('.fx').map(function (el) { return { el: el, a: parseFloat(el.getAttribute('data-in')), b: parseFloat(el.getAttribute('data-out')), o: -1 }; });
   var STOPS = (window.Room && window.Room.stops) || [0, .25, .47, .69, .93];
-  var stepBtns = $$('#steps button'), stopLinks = $$('.nav__links a[data-stop]'), curStop = -1, ticking = false, inAfter = false;
+  var stepBtns = $$('#steps button'), stopLinks = $$('.nav__links a[data-stop]'), curStop = -1, navStop = null, ticking = false, inAfter = false;
   function clamp01(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
   function filmMax() { return Math.max(1, film.offsetHeight - window.innerHeight); }
   // glide: a short, even scroll to a point (the browser's own smooth scroll is slow over long distances). Any wheel, touch or key stops it.
@@ -97,7 +97,8 @@
       curStop = stop;
       stepBtns.forEach(function (b, n) { b.setAttribute('aria-current', n === stop ? 'true' : 'false'); });
     }
-    stopLinks.forEach(function (a) { a.setAttribute('aria-current', !dim && +a.getAttribute('data-stop') === stop ? 'true' : 'false'); });
+    var nav = dim ? -1 : stop;   // the menu's current link: written only when it changes (it was rewritten on every scroll frame, repainting the bar)
+    if (nav !== navStop) { navStop = nav; stopLinks.forEach(function (a) { a.setAttribute('aria-current', +a.getAttribute('data-stop') === nav ? 'true' : 'false'); }); }
   }
   function queue() { readScroll(); if (!ticking) { ticking = true; requestAnimationFrame(onScroll); } }
   window.addEventListener('scroll', queue, { passive: true }); window.addEventListener('resize', queue);

@@ -682,7 +682,7 @@ import { progressMeter, soundMaster } from './lib/core.js';
         var on = tmp.z < 1 && tmp.z > -1 && Math.abs(tmp.x) < .92 && Math.abs(tmp.y) < .9, dx = P.x - eye.x, dy = P.y - eye.y, dz = P.z - eye.z, od = Math.hypot(dx, dy, dz);
         show = on && od < (free ? USE_RANGE + .15 : TOUR_RANGE) && (od < .5 || inSight(eye, P) || (U.top && inSight(eye, U.top)));   // its middle or its top in view (the guitar's middle hides behind the bed from some places)
         if (U.kind !== 'door' && !free) show = false;
-        if (show) c.el.style.transform = 'translate3d(' + ((tmp.x * .5 + .5) * vw).toFixed(1) + 'px,' + ((1 - (tmp.y * .5 + .5)) * vh - (U.kind === 'door' ? 0 : 40)).toFixed(1) + 'px,0)';
+        if (show) { var ctf = 'translate3d(' + ((tmp.x * .5 + .5) * vw).toFixed(1) + 'px,' + ((1 - (tmp.y * .5 + .5)) * vh - (U.kind === 'door' ? 0 : 40)).toFixed(1) + 'px,0)'; if (c.tf !== ctf) { c.tf = ctf; c.el.style.transform = ctf; } }   // written only when it moves
       }
       if (U.kind === 'door' && c.open !== U.open) { c.open = U.open; c.el.setAttribute('aria-label', (U.open ? 'Close' : 'Open') + ' the closet, ' + (U.key === 'doorL' ? 'left' : 'right') + ' door'); c.el.firstChild.textContent = c.el.verb + ' to ' + (U.open ? 'close' : 'open'); }   // only when it changes, not every frame
       if (show !== c.shown) { c.shown = show; c.el.classList.toggle('is-on', show); c.el.tabIndex = show ? 0 : -1; if (!show && document.activeElement === c.el) c.el.blur(); }
