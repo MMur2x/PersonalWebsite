@@ -68,3 +68,15 @@ export function soundMaster(makeContext) {
     listen(f) { listeners.add(f); return () => listeners.delete(f); }
   };
 }
+
+/* ---------------------------------------------------------------- one music source at a time (the guitar game, the record player)
+   claim(src): src starts making music; returns the source it interrupts (to be paused), or null. That one is remembered.
+   release(src): src stopped; returns the interrupted source to resume (it becomes the current one again), or null. */
+export class MusicLock {
+  constructor() { this.cur = null; this.held = null; }
+  claim(src) { if (this.cur === src) return null; const p = this.cur; if (p) this.held = p; this.cur = src; return p; }
+  release(src) {
+    if (this.cur !== src) { if (this.held === src) this.held = null; return null; }
+    this.cur = null; const r = this.held; this.held = null; if (r) this.cur = r; return r;
+  }
+}

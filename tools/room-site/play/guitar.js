@@ -319,6 +319,7 @@ function keyMsg(s) { const m = ui.root.querySelector('[data-keymsg]'); m.textCon
 function startSong(i) {
   const chart = CHARTS[i], lv = settings.level, notes = notesOf(chart, lv), tm = tempoMap(chart.tempo), spb = 60 / chart.tempo[0][1];
   if (ctx.sound) ctx.sound(true);   // starting a song switches the site's sound on (the speaker button shows it)
+  if (ctx.music) ctx.music.claim({ pause: () => pause() });   // one music source at a time: a record that is playing waits until you put the guitar back
   sound();
   A.prepare([...new Set(notes.map(n => n.pitch))]);
   const back = [];
@@ -553,6 +554,7 @@ async function open(c) {
 function close() {
   if (!active) return; active = false;
   endSong(); calStop(); cancelAnimationFrame(raf);
+  if (ctx.music) ctx.music.release();   // the record that was playing (if any) carries on
   window.removeEventListener('keydown', keyDown, true); window.removeEventListener('keyup', keyUp, true); window.removeEventListener('blur', blurAll);
   document.removeEventListener('visibilitychange', onHidden); window.removeEventListener('resize', resize); document.removeEventListener('room:sound', sound);
   if (ui) { ui.root.remove(); ui = null; }

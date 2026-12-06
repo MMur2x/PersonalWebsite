@@ -15,7 +15,7 @@ import {
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
-import { progressMeter, soundMaster } from './lib/core.js';
+import { progressMeter, soundMaster, MusicLock } from './lib/core.js';
 
 (function () {
   'use strict';
@@ -484,8 +484,9 @@ import { progressMeter, soundMaster } from './lib/core.js';
      (within about 1.8 m when walking) and click, tap or press Enter. Hit tests run on pointer moves and clicks, and while
      the camera moves at most every 150 ms, never every frame. The doors also work from the tour; the cube and the guitar
      start only while you walk around. While a game is open every walking control is off; leaving it puts them back. */
-  var USE_NODES = { closet_door_L: 'doorL', closet_door_L_in: 'doorL', closet_door_R: 'doorR', closet_door_R_in: 'doorR', rubik: 'cube', guitar: 'guitar' };
-  var USE_RANGE = 3.0, TOUR_RANGE = 6.5, HIT_PX = { touch: 34, mouse: 22 }, useMats = {}, uses = {}, useList = [], hoverU = null, playing = null, playHook = null, playView = null, playDim = 0, playDimTo = 0;
+  var USE_NODES = { closet_door_L: 'doorL', closet_door_L_in: 'doorL', closet_door_R: 'doorR', closet_door_R_in: 'doorR', rubik: 'cube', guitar: 'guitar',
+    record_player: 'records', record_player_platter: 'records', record_player_disc: 'records', record_player_label: 'records', record_player_arm: 'records', records: 'records' };   // records: the turntable and the crate of records beside it
+  var USE_RANGE = 3.0, TOUR_RANGE = 6.5, HIT_PX = { touch: 34, mouse: 22 }, useMats = {}, uses = {}, useList = [], hoverU = null, playing = null, hooks = {}, playView = null, playDim = 0, playDimTo = 0;
   var ray = new Raycaster(), ndc = new Vector2(), ptr = null, ptrDown = null, lastPick = 0;
   var dimMat = new ShaderMaterial({   // the room dims behind a game: a full-screen quad drawn after the room and before the game's own objects
     depthTest: false, depthWrite: false, transparent: false, blending: CustomBlending, blendSrc: SrcAlphaFactor, blendDst: OneMinusSrcAlphaFactor,
@@ -508,10 +509,16 @@ import { progressMeter, soundMaster } from './lib/core.js';
     var cube = node('rubik'), gtr = node('guitar');
     if (cube) uses.cube = { key: 'cube', kind: 'cube', node: cube, meshes: [] };
     if (gtr) uses.guitar = { key: 'guitar', kind: 'guitar', node: gtr, meshes: [] };
+    var rp = node('record_player');
+    if (rp) {   // the record player: a still plinth and four parts that move (each turns about its own pivot), and the crate of records beside it
+      var parts = {}; ['platter', 'disc', 'label', 'arm'].forEach(function (n) { parts[n] = node('record_player_' + n); });
+      uses.records = { key: 'records', kind: 'records', node: rp, parts: parts, also: [parts.platter, parts.disc, parts.label, parts.arm, model.getObjectByName('records')], meshes: [] };
+    }
     for (var k in uses) {
       var U = uses[k];
-      [U.node, U.inn].forEach(function (n) { if (n) n.traverse(function (m) { if (m.isMesh) U.meshes.push(m); }); });
-      U.mats = useMats[k] || []; var bx = new Box3().setFromObject(U.node); U.center = bx.getCenter(new Vector3()); U.top = U.center.clone(); U.top.y = bx.max.y - Math.min(.08, (bx.max.y - bx.min.y) * .15);
+      [U.node, U.inn].concat(U.also || []).forEach(function (n) { if (n) n.traverse(function (m) { if (m.isMesh) U.meshes.push(m); }); });
+      U.mats = useMats[k] || []; var bx = new Box3().setFromObject(U.node); if (U.parts) for (var pn in U.parts) if (U.parts[pn]) bx.expandByObject(U.parts[pn]);   // the record player's middle: the turntable, not the crate
+      U.center = bx.getCenter(new Vector3()); U.top = U.center.clone(); U.top.y = bx.max.y - Math.min(.08, (bx.max.y - bx.min.y) * .15);
       U.rest = { p: U.node.position.clone(), q: U.node.quaternion.clone() };
       useList.push(U);
     }
@@ -673,7 +680,7 @@ import { progressMeter, soundMaster } from './lib/core.js';
     useList.forEach(function (U) {
       var b = document.createElement('button'); b.type = 'button'; b.tabIndex = -1;
       if (U.kind === 'door') { b.className = 'playchip playchip--door'; b.innerHTML = '<span aria-hidden="true">' + verb + ' to open</span>'; b.setAttribute('aria-label', 'Open the closet, ' + (U.key === 'doorL' ? 'left' : 'right') + ' door'); b.verb = verb; }
-      else { b.className = 'playchip'; b.innerHTML = '<span aria-hidden="true">' + verb + ' to play</span>'; b.setAttribute('aria-label', 'Play with the ' + (U.kind === 'cube' ? 'Rubik’s cube' : 'guitar')); }
+      else { b.className = 'playchip'; b.innerHTML = '<span aria-hidden="true">' + verb + ' to play</span>'; b.setAttribute('aria-label', U.kind === 'cube' ? 'Play with the Rubik’s cube' : U.kind === 'records' ? 'Play the record player' : 'Play the guitar'); }
       b.addEventListener('click', function (e) { e.stopPropagation(); use(U); });
       b.addEventListener('focus', function () { setHover(U); }); b.addEventListener('blur', function () { if (hoverU === U) setHover(null); });
       chipBox.appendChild(b); chips.push({ U: U, el: b, shown: false });
@@ -689,17 +696,28 @@ import { progressMeter, soundMaster } from './lib/core.js';
         var on = tmp.z < 1 && tmp.z > -1 && Math.abs(tmp.x) < .92 && Math.abs(tmp.y) < .9, dx = P.x - eye.x, dy = P.y - eye.y, dz = P.z - eye.z, od = Math.hypot(dx, dy, dz);
         show = on && od < (free ? USE_RANGE + .15 : TOUR_RANGE) && (od < .5 || inSight(eye, P) || (U.top && inSight(eye, U.top)));   // its middle or its top in view (the guitar's middle hides behind the bed from some places)
         if (U.kind !== 'door' && !free) show = false;
-        if (show) { var ctf = 'translate3d(' + ((tmp.x * .5 + .5) * vw).toFixed(1) + 'px,' + ((1 - (tmp.y * .5 + .5)) * vh - (U.kind === 'door' ? 0 : 40)).toFixed(1) + 'px,0)'; if (c.tf !== ctf) { c.tf = ctf; c.el.style.transform = ctf; } }   // written only when it moves
+        if (show) { c.x = (tmp.x * .5 + .5) * vw; c.y = (1 - (tmp.y * .5 + .5)) * vh - (U.kind === 'door' ? 0 : 40); c.od = od; }
       }
+      c.want = show;
       if (U.kind === 'door' && c.open !== U.open) { c.open = U.open; c.el.setAttribute('aria-label', (U.open ? 'Close' : 'Open') + ' the closet, ' + (U.key === 'doorL' ? 'left' : 'right') + ' door'); c.el.firstChild.textContent = c.el.verb + ' to ' + (U.open ? 'close' : 'open'); }   // only when it changes, not every frame
-      if (show !== c.shown) { c.shown = show; c.el.classList.toggle('is-on', show); c.el.tabIndex = show ? 0 : -1; if (!show && document.activeElement === c.el) c.el.blur(); }
+    }
+    // two chips that would overlap (the guitar and the record player stand close together): the farther one moves up above the nearer one
+    var on2 = chips.filter(function (c) { return c.want && c.U.kind !== 'door'; }).sort(function (a, b) { return a.od - b.od; });
+    for (i = 1; i < on2.length; i++) for (var j = 0; j < i; j++) {
+      var A2 = on2[j], B2 = on2[i], wA = A2.el.offsetWidth || 120, wB = B2.el.offsetWidth || 120;
+      if (Math.abs(A2.x - B2.x) < (wA + wB) / 2 + 6 && Math.abs(A2.y - B2.y) < 44) B2.y = A2.y - 46;
+    }
+    for (i = 0; i < chips.length; i++) {
+      c = chips[i]; var show2 = c.want;
+      if (show2) { var ctf = 'translate3d(' + c.x.toFixed(1) + 'px,' + c.y.toFixed(1) + 'px,0)'; if (c.tf !== ctf) { c.tf = ctf; c.el.style.transform = ctf; } }   // written only when it moves
+      if (show2 !== c.shown) { c.shown = show2; c.el.classList.toggle('is-on', show2); c.el.tabIndex = show2 ? 0 : -1; if (!show2 && document.activeElement === c.el) c.el.blur(); }
     }
   }
   function doorMid(d) { var t = doorTip(d, d.a); return tmp2.set((d.hinge[0] + t[0]) / 2, 1.05, (d.hinge[1] + t[1]) / 2); }
   var tmp2 = new Vector3();
 
   /* the games: loaded the first time you start one (assets/js/play-cube.js, play-guitar.js) */
-  var PLAY_V = '3';
+  var PLAY_V = '4';
   function loadPlay(k) {
     var P = window.__mrPlay = window.__mrPlay || {};
     if (P[k]) return Promise.resolve(P[k]);
@@ -710,20 +728,33 @@ import { progressMeter, soundMaster } from './lib/core.js';
     });
   }
   var playFrom = null, bonus = false, playSong;
+  var music = new MusicLock(), musicH = {};   // one music source at a time: a guitar song pauses a record (it carries on afterwards); a record stops the guitar
+  function claimMusic(src, h) { if (h) musicH[src] = h; var p = music.claim(src); if (p && musicH[p] && musicH[p].pause) musicH[p].pause(); }
+  function releaseMusic(src) { var r = music.release(src); if (r && musicH[r] && musicH[r].resume) musicH[r].resume(); }
+  function litLike(m0, opt) {   // a new material lit exactly like m0 (the same baked light, lamps and daylight), for a game's own parts: no seam at any hour
+    var m = patch(new MeshBasicMaterial(opt || {}), m0.userData.kind || 'amb'), s = m0.userData, u = m.userData;
+    if (s.kind === 'lm') {
+      u.uS = s.uS; u.lmN = s.lmN; u.lmP = s.lmP; u.lmL = s.lmL; u.lmD = s.lmD; u.lmDay = s.lmDay; m.defines = Object.assign({}, m0.defines); m.lightMap = m0.lightMap; m.lightMapIntensity = 1;
+      for (var g in groups) if (groups[g].mats.indexOf(m0) >= 0) { groups[g].mats.push(m); break; }
+    }
+    m.side = FrontSide; return m;
+  }
   function startPlay(U) {
     if (playing) return;
     playing = U.kind; playFrom = document.activeElement; keys = {}; joy[0] = joy[1] = 0; vel[0] = vel[1] = 0; setHover(null);
-    root.classList.add('playing', 'playing-' + U.kind); document.dispatchEvent(new CustomEvent('room:play', { detail: { on: true, kind: U.kind } }));
+    var kind = U.kind; root.classList.add('playing', 'playing-' + U.kind); document.dispatchEvent(new CustomEvent('room:play', { detail: { on: true, kind: U.kind } }));
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
     var ctx = {
       T: { Group: Group, Mesh: Mesh, BufferGeometry: BufferGeometry, BufferAttribute: BufferAttribute, MeshMatcapMaterial: MeshMatcapMaterial, CanvasTexture: CanvasTexture, SRGBColorSpace: SRGBColorSpace,
-           Vector3: Vector3, Vector2: Vector2, Quaternion: Quaternion, Matrix4: Matrix4, Raycaster: Raycaster, Color: Color, Box3: Box3 },
-      scene: scene, camera: camera, calm: calm, node: U.node, rest: U.rest, kick: function () { kick(); }, audio: audio,
+           MeshBasicMaterial: MeshBasicMaterial, Vector3: Vector3, Vector2: Vector2, Quaternion: Quaternion, Matrix4: Matrix4, Raycaster: Raycaster, Color: Color, Box3: Box3 },
+      scene: scene, camera: camera, calm: calm, node: U.node, rest: U.rest, parts: U.parts, kick: function () { kick(); }, audio: audio,
       out: function () { return SND.output(); }, sound: function (v) { if (v !== undefined) SND.set(!!v); return SND.on; },   // the site's master switch: sound() reads it, sound(true/false) sets it (a song switches it on). Calling it with nothing used to switch it off.
       unlocked: function () { return bonus; }, song: playSong,                          // the bonus song (everything found), and one to start straight away
       dim: function (a) { playDimTo = a; kick(); },
       view: function (v) { playView = v; kick(); },   // { e: [x, y, z], t: [x, y, z] } or null: where the camera should stand while playing
-      hook: function (f) { playHook = f; kick(); },   // f(dt) is called every frame; return true while anything is still moving
+      hook: function (f) { if (f) hooks[kind] = f; else delete hooks[kind]; kick(); },   // f(dt) is called every frame (one per game, kept after the game closes until it passes null); return true while anything is still moving
+      music: { claim: function (h) { claimMusic(kind, h); }, release: function () { releaseMusic(kind); } },   // h: { pause(), resume() }, called when another source starts / stops
+      lit: function (m0, opt) { var m = litLike(m0, opt); U.mats.push(m); return m; },   // a material for the game's own parts, lit like m0 (glows with the rest on hover)
       light: function () { return clamp(.18 + .6 * on[2] + .35 * on[3] + .9 * dayAmt, .15, 1.15); },   // how bright the desk is right now, for objects with no baked light
       exit: function () { stopPlay(); }
     };
@@ -733,7 +764,7 @@ import { progressMeter, soundMaster } from './lib/core.js';
   }
   function stopPlay() {
     if (!playing) return;
-    var k = playing; playing = null; playHook = null; playView = null; playDimTo = 0; keys = {}; joy[0] = joy[1] = 0; vel[0] = vel[1] = 0;
+    var k = playing; playing = null; playView = null; playDimTo = 0; keys = {}; joy[0] = joy[1] = 0; vel[0] = vel[1] = 0;
     root.classList.remove('playing', 'playing-' + k); document.dispatchEvent(new CustomEvent('room:play', { detail: { on: false, kind: k } }));
     var back = chips.filter(function (c) { return c.U.kind === k; })[0];
     if (back && back.shown) back.el.focus({ preventScroll: true }); else if (playFrom && playFrom.focus && document.contains(playFrom)) playFrom.focus({ preventScroll: true });
@@ -861,7 +892,7 @@ import { progressMeter, soundMaster } from './lib/core.js';
     flick = (intro > .3 && intro < .42) ? (Math.sin(time * 70) > 0 ? 1 : .25) : 1;
     sx += (px - sx) * .07; sy += (py - sy) * .07;
     setDay(); refreshLights(); if (updateMix(dt, false, travelling)) dirty = true;
-    var doorsMoving = doorStep(dt), playBusy = playHook ? !!playHook(dt) : false;
+    var doorsMoving = doorStep(dt), playBusy = false; for (var hk in hooks) if (hooks[hk] && hooks[hk](dt)) playBusy = true;
     playDim += (playDimTo - playDim) * (calm ? 1 : 1 - Math.exp(-dt * 6)); if (Math.abs(playDim - playDimTo) < .002) playDim = playDimTo;
     dimMat.uniforms.uA.value = playDim; dimQuad.visible = playDim > .002;
     playCam += ((playView ? 1 : 0) - playCam) * (calm ? 1 : 1 - Math.exp(-dt * 4.5)); if (Math.abs(playCam - (playView ? 1 : 0)) < .002) playCam = playView ? 1 : 0;
@@ -1013,7 +1044,13 @@ import { progressMeter, soundMaster } from './lib/core.js';
     stops: STOPS, progress: function () { return p; },
     ready: function () { return ready && later; }, profile: PROFILE, held: function () { return HOLD && !loadStarted; },
     sound: function (v) { if (v !== undefined) { SND.set(v); if (v) SND.output(); } return SND.on; },   // the speaker button (site.js): on/off for this visit only; switching on (a click) also unlocks audio (iOS)
-    unlock: function () { bonus = true; },                                       // everything found: the guitar's bonus song
+    unlock: function () { bonus = true; },                                       // everything found: the guitar's bonus song and the bonus record
+    // the "Now playing" pill in the dock (site.js): 'toggle' / 'stop' the record that is still playing, or 'open' the record player again
+    record: function (cmd) {
+      var R = window.__mrPlay && window.__mrPlay.records, U = uses.records;
+      if (cmd === 'open') { if (!ready || !U || playing) return false; if (!free) setFree(true); focus = null; startPlay(U); return true; }
+      return R && R.remote ? R.remote(cmd) : false;
+    },
     playBonus: function () {   // the reward card's button: walk mode, then the guitar with the bonus song
       var U = uses.guitar; if (!ready || !U || playing) return false;
       bonus = true; if (!free) setFree(true); playSong = 6; startPlay(U); return true;
