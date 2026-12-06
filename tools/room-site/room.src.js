@@ -432,7 +432,9 @@ import { progressMeter, soundMaster } from './lib/core.js';
       ['clock_hand_hour', 'clock_hand_minute', 'clock_hand_second'].forEach(function (n, i) {
         var h = model.getObjectByName(n); if (!h) return;
         var c = new Box3().setFromObject(h).getCenter(new Vector3()), a0 = Math.atan2(c.y - hc.y, c.x - hc.x), piv = new Object3D();
-        piv.position.copy(hc); h.parent.add(piv); piv.updateMatrixWorld(true); piv.attach(h); h.matrixAutoUpdate = true;
+        // the pivot lives in the model's own (unrotated) frame, so it sits on the hub and turns about the wall's normal. (The hands' parent is the
+        // rotated 'clock' empty: a pivot there put the hub's world position in the wrong space and swung the hands around the room near the closet.)
+        model.updateMatrixWorld(true); piv.position.copy(model.worldToLocal(hc.clone())); model.add(piv); piv.updateMatrixWorld(true); piv.attach(h); h.matrixAutoUpdate = true;
         clockHands.push({ piv: piv, a0: a0, i: i });
       });
     }
