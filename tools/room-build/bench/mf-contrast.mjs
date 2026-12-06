@@ -49,6 +49,21 @@ await p.keyboard.press("Escape"); await wait(600);
 // the reward card
 await p.evaluate(() => { const r = document.getElementById("reward") || document.querySelector(".reward"); if (r) { r.hidden = false; r.classList.add("is-on"); } }); await wait(700); all.push(...await collect("reward"));
 await p.evaluate(() => { const r = document.querySelector(".reward"); if (r) { r.classList.remove("is-on"); r.hidden = true; } });
+// walk mode: the walk bar, the first-walk note, the "?" card; the record player (How to use, the crate, the player), the Now
+// playing pill; the cube's and the guitar's How to play cards
+await p.evaluate(() => Room.explore(true)); await wait(1500); all.push(...await collect("walk"));
+await p.evaluate(() => document.getElementById("controlsBtn").click()); await wait(600); all.push(...await collect("controls"));
+await p.keyboard.press("Escape"); await wait(500);
+const toy = async (k, ready) => { await p.evaluate(() => __room.place(5.6, 1.25, .67, -.72)); await wait(600); await p.evaluate(k => __room.use(k), k); await p.waitForFunction(ready, { timeout: 30000 }); await wait(1500); };
+await toy("records", () => window.__mrPlay && __mrPlay.records && document.querySelector(".recui")); all.push(...await collect("records-how"));
+await p.evaluate(() => document.querySelector('.recui [data-a="go"]').click()); await wait(700); all.push(...await collect("records-crate"));
+await p.evaluate(() => document.querySelector('.recui [data-rec="1"]').click()); await wait(3000); all.push(...await collect("records-player"));
+await p.keyboard.press("Escape"); await wait(300); await p.keyboard.press("Escape"); await wait(2000); all.push(...await collect("pill"));
+await p.evaluate(() => document.getElementById("nowStop").click()); await wait(800);
+await toy("cube", () => window.__mrPlay && __mrPlay.cube && document.querySelector(".cubeui")); all.push(...await collect("cube-how"));
+await p.keyboard.press("Escape"); await wait(800); if (await p.evaluate(() => !!Room.playing())) { await p.keyboard.press("Escape"); await wait(800); }
+await toy("guitar", () => window.__mrPlay && __mrPlay.guitar && __mrPlay.guitar.debug.active()); all.push(...await collect("guitar-how"));
+await p.keyboard.press("Escape"); await wait(800);
 const seen = new Set();
 for (const r of all.sort((a, b) => a.ratio - b.ratio)) { const k = r.el + r.color + r.bg; if (seen.has(k)) continue; seen.add(k); console.log(JSON.stringify(r)); }
 console.log(JSON.stringify({ errs }));
