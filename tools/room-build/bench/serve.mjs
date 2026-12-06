@@ -24,6 +24,14 @@ function send(req, res, file, status) {
   const head = { "Content-Type": TYPES[ext] || "application/octet-stream", "Cache-Control": "max-age=600", "Last-Modified": st.mtime.toUTCString(), "Access-Control-Allow-Origin": "*" };
   if (req.headers["if-modified-since"] && new Date(req.headers["if-modified-since"]) >= new Date(st.mtime.toUTCString()) && status === 200) { res.writeHead(304, head); return res.end(); }
   let body = fs.readFileSync(file);
+  const rg = !GZIP.has(ext) && status === 200 && /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || "");   // audio streams and seeks with range requests, as GitHub Pages serves them
+  head["Accept-Ranges"] = "bytes";
+  if (rg && (rg[1] || rg[2])) {
+    const n = body.length, s0 = rg[1] === "" ? Math.max(0, n - +rg[2]) : +rg[1], e0 = rg[1] === "" || rg[2] === "" ? n - 1 : Math.min(n - 1, +rg[2]);
+    if (s0 >= n || s0 > e0) { res.writeHead(416, { "Content-Range": "bytes */" + n }); return res.end(); }
+    head["Content-Range"] = "bytes " + s0 + "-" + e0 + "/" + n; body = body.subarray(s0, e0 + 1); head["Content-Length"] = body.length;
+    res.writeHead(206, head); return res.end(req.method === "HEAD" ? undefined : body);
+  }
   if (GZIP.has(ext) && /\bgzip\b/.test(req.headers["accept-encoding"] || "")) {
     let c = gzCache.get(file);
     if (!c || c.mtime !== st.mtimeMs) gzCache.set(file, c = { mtime: st.mtimeMs, buf: zlib.gzipSync(body, { level: 6 }) });

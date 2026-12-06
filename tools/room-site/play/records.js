@@ -10,7 +10,7 @@ import { RECORDS, visibleRecords, yearText, fmtTime, spinPeriod, ARM, needleAt, 
 import { makeRecordAudio } from './records-audio.js';
 
 const settings = { vol: .8, crackle: true, playAll: true, keep: true };   // memory only: kept for the visit, never stored
-let introSeen = false, ctx = null, T = null, ui = null, A = null, ac = null, deck = null, active = false, G3 = null, seq = [], heldByLock = false, kept = {}, lastT = -1;
+let introSeen = false, pending = false, ctx = null, T = null, ui = null, A = null, ac = null, deck = null, active = false, G3 = null, seq = [], heldByLock = false, kept = {}, lastT = -1;
 const calm = () => !!(ctx && ctx.calm);
 const REST = angleForRadius(ARM.rRest), A_OUT = angleForRadius(ARM.rOut + .004), A_IN = angleForRadius(ARM.rIn), ARM_SPEED = 1.7;   // radians; rad/s when it swings by itself
 // what the 3D parts are doing: arm angle and lift (0 down, 1 up), record height above the platter, platter speed (0..1) and angle
@@ -64,7 +64,7 @@ function setup3D() {
   // the label's art: planar coordinates across the label (its own mesh, so nothing else changes), lit like the label was
   const bb = new T.Box3().setFromBufferAttribute(pos), uv = new Float32Array(pos.count * 2);
   for (let i = 0; i < pos.count; i++) { uv[i * 2] = (pos.getX(i) - bb.min.x) / (bb.max.x - bb.min.x || 1); uv[i * 2 + 1] = 1 - (pos.getZ(i) - bb.min.z) / (bb.max.z - bb.min.z || 1); }
-  geo.setAttribute('uv', new T.BufferAttribute(uv, 2));
+  const artUV = new T.BufferAttribute(uv, 2);   // set with the art material (the first time a record goes on): until then the label keeps its own look
   const lcv = document.createElement('canvas'); lcv.width = lcv.height = 256;
   const tex = new T.CanvasTexture(lcv); tex.colorSpace = T.SRGBColorSpace; tex.center.set(.5, .5); tex.anisotropy = 4;
   const baseMat = ln.material, artMat = ctx.lit(baseMat, { map: tex });
@@ -94,11 +94,11 @@ function setup3D() {
   const led = new T.Mesh(new T.BufferGeometry(), new T.MeshBasicMaterial({ color: 0xffb347, side: 2 })), lv = [];
   for (let i = 0; i < 12; i++) { const a0 = i / 12 * Math.PI * 2, a1 = (i + 1) / 12 * Math.PI * 2; lv.push(0, 0, 0, Math.cos(a1) * .0022, 0, -Math.sin(a1) * .0022, Math.cos(a0) * .0022, 0, -Math.sin(a0) * .0022); }
   led.geometry.setAttribute('position', new T.BufferAttribute(new Float32Array(lv), 3)); led.visible = false; ctx.scene.add(led);
-  G3 = { P, rest, lcv, tex, artMat, baseMat, ln, strobe, stylus, led, art: null, spW, order: [ctx.node, P.platter, P.disc, P.label, P.arm, strobe, led] };
+  G3 = { P, rest, lcv, tex, artMat, artUV, baseMat, ln, strobe, stylus, led, art: null, spW, order: [ctx.node, P.platter, P.disc, P.label, P.arm, strobe, led] };
   return G3;
 }
 function setOrder(o) { if (G3) G3.order.forEach(n => n && n.traverse(m => { if (m.isMesh) m.renderOrder = o; })); }   // drawn after the dimming, so the turntable stays bright while you use it
-function setArt(rec) { if (!G3 || G3.art === rec) return; G3.art = rec; drawLabel(G3.lcv, rec); G3.tex.needsUpdate = true; G3.ln.material = G3.artMat; ctx.kick(); }
+function setArt(rec) { if (!G3 || G3.art === rec) return; G3.art = rec; drawLabel(G3.lcv, rec); G3.tex.needsUpdate = true; if (G3.ln.material !== G3.artMat) { G3.ln.geometry.setAttribute('uv', G3.artUV); G3.ln.material = G3.artMat; } ctx.kick(); }
 
 const ease = x => x * x * (3 - 2 * x);
 function hook(dt) {
@@ -146,7 +146,7 @@ function view() {
 
 /* ---------------------------------------------------------------- what the deck asks of the player (sound and motion) */
 function after(s, f) { const id = setTimeout(() => { seq = seq.filter(x => x !== id); f(); }, calm() ? 0 : s * 1000); seq.push(id); }
-function clearSeq() { seq.forEach(clearTimeout); seq = []; }
+function clearSeq() { seq.forEach(clearTimeout); seq = []; pending = false; }
 function claim() { if (ctx.music) ctx.music.claim({ pause: lockPause, resume: lockResume }); }
 function release() { if (ctx.music) ctx.music.release(); }
 function lockPause() { if (deck && deck.playing) { heldByLock = true; deck.pause(); paint(); } }   // a guitar song started: the record waits
@@ -157,7 +157,7 @@ const env = {
   audio: {
     load(rec) {   // a new record goes on: the old one off (if any), this one on, its music starts streaming
       clearSeq(); A.load(rec); kept[rec.id] = kept[rec.id] || false; lastT = -1;
-      if (calm() || !G3) { V.swap = null; V.disc = 0; setArt(rec); } else V.swap = { t: V.arm > REST + .05 ? -(.12 + (V.arm - REST) / ARM_SPEED) : 0, dur: .55, rec, done: false };   // waits for the arm to swing clear
+      if (calm() || !G3) { V.swap = null; V.disc = 0; setArt(rec); } else V.swap = { t: V.lift < .5 ? -.1 : 0, dur: .45, rec, done: false };   // starts once the arm is up (it swings clear meanwhile)
     },
     play(t) { cue(t); },
     pause() { lift(); },
@@ -185,6 +185,7 @@ function cue(t) {
   ctx.kick(); paint();
 }
 function lift() {   // pause: the needle comes up and the platter slows (the arm stays over the groove)
+  if (A.needle && deck.record) deck.t = A.time();   // it carries on from exactly here
   clearSeq(); V.liftTo = 1; V.spinTo = 0; A.lift(); if (!heldByLock) release(); ctx.kick(); paint(); emit();
 }
 function armHome(stopSpin) { clearSeq(); V.liftTo = 1; after(.12, () => { V.armTo = REST; after(Math.abs(V.arm - REST) / ARM_SPEED + .1, () => { V.liftTo = 0; ctx.kick(); }); ctx.kick(); }); if (stopSpin) V.spinTo = 0; ctx.kick(); }
@@ -194,7 +195,7 @@ function stopMusic() {   // stop: the arm goes back to its rest and the platter 
 function onEnded() {   // the record ran out: the arm goes back; with Play all on, the next one starts
   if (!deck || !deck.record || deck.state === 'end') return;
   const next = deck.ended(); A.stop(); armHome(true); paint();
-  if (next !== null) { after(1.4, () => { if (deck.state === 'end') choose(next, true); }); }
+  if (next !== null) { pending = true; after(1.4, () => { pending = false; if (deck.state === 'end') choose(next, true); }); }
   else { release(); say('That was the last record in the crate.'); }
   emit();
 }
@@ -203,7 +204,7 @@ function onEnded() {   // the record ran out: the arm goes back; with Play all o
 const CSS = `
 .recui { position: fixed; inset: 0; z-index: 60; font-family: var(--sans, Inter, system-ui, sans-serif); color: #f4efe6; -webkit-tap-highlight-color: transparent; touch-action: none; }
 .recui.is-grab { cursor: grab; } .recui.is-dragging { cursor: grabbing; }
-.recui__panel { position: absolute; left: max(16px, env(safe-area-inset-left, 0px)); top: 50%; transform: translateY(-50%); width: min(400px, calc(46vw - 16px)); max-height: calc(100dvh - 32px); overflow: auto; overscroll-behavior: contain; touch-action: pan-y; padding: 20px; border-radius: 20px; background: rgba(24, 20, 17, .95); border: 1px solid rgba(255, 238, 214, .22); box-shadow: 0 30px 80px -30px rgba(0, 0, 0, .9); display: none; }
+.recui__panel { position: absolute; left: max(16px, env(safe-area-inset-left, 0px)); top: 50%; transform: translateY(-50%); width: min(440px, calc(46vw - 16px)); max-height: calc(100dvh - 32px); overflow: auto; overscroll-behavior: contain; touch-action: pan-y; padding: 20px; border-radius: 20px; background: rgba(24, 20, 17, .95); border: 1px solid rgba(255, 238, 214, .22); box-shadow: 0 30px 80px -30px rgba(0, 0, 0, .9); display: none; }
 .recui[data-s="how"] [data-p="how"], .recui[data-s="crate"] [data-p="crate"], .recui[data-s="player"] [data-p="player"] { display: block; }
 .recui h2 { margin: 0 0 4px; font-size: 1.3rem; font-weight: 800; letter-spacing: -.01em; }
 .recui p { margin: 0; }
@@ -216,7 +217,7 @@ const CSS = `
 .recui__foot { margin-top: 16px; }
 .recui__crate { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .recui__sleeve { width: 100%; display: grid !important; gap: 3px; text-align: left; padding: 8px !important; align-content: start; }
-.recui__sleeve canvas { width: 100%; aspect-ratio: 1; border-radius: 6px; display: block; margin-bottom: 5px; box-shadow: 0 6px 14px -8px rgba(0, 0, 0, .8); transition: transform .32s cubic-bezier(.3, .7, .3, 1); }
+.recui__sleeve canvas { width: 100%; aspect-ratio: 1; border-radius: 6px; display: block; margin-bottom: 5px; box-shadow: 0 6px 14px -8px rgba(0, 0, 0, .8); transition: transform .24s cubic-bezier(.3, .7, .3, 1); }
 .recui__sleeve.is-out canvas { transform: translateY(-22%) rotate(-3deg); }
 .recui__sleeve b { font-size: .95rem; line-height: 1.25; } .recui__sleeve small { color: #ddd5c8; font-weight: 500; font-size: .8rem; line-height: 1.3; }
 .recui__sleeve[aria-current="true"] { border-color: #eeb26a; box-shadow: inset 0 0 0 1px #eeb26a; }
@@ -369,7 +370,7 @@ function paintCrate() {
     drawCover(b.querySelector('canvas'), RECORDS[+b.getAttribute('data-rec')], 170);
     b.addEventListener('click', e => { e.stopPropagation(); const i = +b.getAttribute('data-rec');
       if (deck.idx === i && deck.record && deck.state !== 'end') return screen('player');   // it is already on: just show it
-      if (calm()) return choose(i); b.classList.add('is-out'); setTimeout(() => choose(i), 300); });   // the sleeve slides out of the crate
+      if (calm()) return choose(i); b.classList.add('is-out'); setTimeout(() => choose(i), 220); });   // the sleeve slides out of the crate
   });
 }
 function paintTime(t) {
@@ -397,7 +398,7 @@ function announce() { const r = deck.record; if (r) say('Now playing: ' + r.titl
 function status(s) { if (ui) ui.root.querySelector('[data-status]').textContent = s || ''; }
 function emit(start) {   // tells the page (the Now playing button, the visit counter) what the record player is doing
   const r = deck && deck.record;
-  document.dispatchEvent(new CustomEvent('room:record', { detail: { id: r ? r.id : null, title: r ? r.title : '', composer: r ? r.composer : '', state: deck ? deck.state : 'empty', playing: !!(deck && deck.playing), open: active, started: !!start } }));
+  document.dispatchEvent(new CustomEvent('room:record', { detail: { id: r ? r.id : null, title: r ? r.title : '', composer: r ? r.composer : '', state: deck ? deck.state : 'empty', live: !!(deck && deck.record && (deck.state !== 'end' || pending)), playing: !!(deck && deck.playing), open: active, started: !!start } }));
 }
 
 /* ---------------------------------------------------------------- the tonearm by hand: drag it over the record to move through the music */

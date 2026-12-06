@@ -909,3 +909,71 @@ html:not(.js) .skills { grid-template-columns: minmax(0, 1fr); }
   .note h2 { font-size: 1.35rem; }
   .note p { line-height: 1.45; }
 }
+
+/* ============================================================ records round
+   The "Now playing" pill: a record still playing after the record player is put back. Next to the speaker; the name opens the
+   record player again, the buttons pause / play and stop. Hidden while a game is open (the dock is) and when the music stops. */
+.nowpill { display: flex; align-items: center; gap: 2px; height: 44px; padding: 0 3px 0 0; border-radius: 999px; color: #fff; background: rgba(22, 19, 16, .82); border: 1px solid rgba(255, 238, 214, .24); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+.nowpill[hidden] { display: none; }
+.nowpill button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; border-radius: 999px; }
+.nowpill button:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
+.nowpill__name { display: flex; align-items: center; gap: 10px; height: 42px; padding: 0 8px 0 14px; max-width: 230px; text-align: left; }
+.nowpill__name:hover, .nowpill__btn:hover { background: rgba(255, 238, 214, .12); }
+.nowpill__txt { display: grid; min-width: 0; line-height: 1.15; }
+.nowpill__txt small { font-size: .66rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #e9c79a; }
+.nowpill__txt b { font-size: .84rem; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nowpill__eq { display: inline-flex; align-items: flex-end; gap: 2px; width: 14px; height: 14px; flex: none; }
+.nowpill__eq i { width: 3px; height: 100%; border-radius: 1px; background: var(--glow); transform-origin: bottom; animation: eqBar .9s ease-in-out infinite alternate; }
+.nowpill__eq i:nth-child(2) { animation-delay: -.3s; } .nowpill__eq i:nth-child(3) { animation-delay: -.6s; }
+.nowpill.is-paused .nowpill__eq i { animation: none; transform: scaleY(.35); }
+@keyframes eqBar { from { transform: scaleY(.3); } to { transform: scaleY(1); } }
+.nowpill__btn { width: 40px; height: 40px; display: grid; place-items: center; flex: none; }
+.nowpill__btn svg { width: 17px; height: 17px; fill: currentColor; }
+.nowpill__btn .play, .nowpill.is-paused .nowpill__btn .pause { display: none; } .nowpill.is-paused .nowpill__btn .play { display: inline; }
+@media (max-width: 640px) {   /* a phone: its own row above the dock, so the found counter and the speaker keep their room */
+  .nowpill { position: fixed; right: 16px; bottom: calc(76px + env(safe-area-inset-bottom, 0px)); height: 48px; }
+  .nowpill__name { height: 46px; max-width: 170px; } .nowpill__btn { width: 44px; height: 44px; }
+  .nowpill__txt b { font-size: .9rem; }
+}
+@media (prefers-reduced-motion: reduce) { .nowpill__eq i { animation: none; transform: scaleY(.7); } }
+.low-gpu .nowpill { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(22, 19, 16, .93); }
+
+/* the walk bar's "?": all the controls on one card */
+.hud__help { width: 36px; height: 36px; flex: none; display: grid; place-items: center; border-radius: 999px; font: 800 .95rem/1 var(--sans); color: #fff; background: rgba(238, 178, 106, .16); border: 1px solid rgba(255, 238, 214, .32); cursor: pointer; }
+.hud__help:hover { background: rgba(238, 178, 106, .3); } .hud__help:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.hud__touch b { font-weight: 800; color: #fff; }
+@media (hover: none) and (pointer: coarse) { .hud__help { width: 44px; height: 44px; } }
+.controls { width: min(860px, 100% - 24px); max-width: none; max-height: min(88vh, 760px); max-height: min(88dvh, 760px); padding: 0; border: 1px solid rgba(255, 238, 214, .22); border-radius: 20px; background: rgba(24, 20, 17, .97); color: #f4efe6; box-shadow: 0 30px 80px -30px rgba(0, 0, 0, .9); overflow: auto; overscroll-behavior: contain; }
+.controls::backdrop { background: rgba(10, 8, 6, .5); }
+.controls[open] { animation: hudin .3s var(--ease) both; }
+.controls__card { position: relative; padding: 22px 22px 18px; }
+.controls h2 { margin: 0 52px 12px 0; font-size: 1.3rem; font-weight: 800; letter-spacing: -.01em; color: #f4efe6; }
+.controls__close { position: absolute; top: 12px; right: 12px; width: 44px; height: 44px; color: #f4efe6; background: rgba(48, 42, 36, .95); border-color: rgba(255, 238, 214, .26); box-shadow: none; }
+.controls__table { width: 100%; border-collapse: collapse; font-size: .92rem; line-height: 1.55; color: #ece5d8; }
+.controls__table th, .controls__table td { text-align: left; vertical-align: top; padding: 10px 12px 10px 0; border-top: 1px solid rgba(255, 238, 214, .12); }
+.controls__table thead th { border-top: 0; padding-top: 0; font-size: .72rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #e9c79a; }
+.controls__table tbody th { width: 9.5em; font-weight: 750; color: #fff; }
+.controls__table td { width: 45%; }
+.controls kbd { min-width: 22px; height: 22px; display: inline-grid; place-items: center; padding: 0 5px; margin: 1px; border-radius: 6px; font: 700 .74rem/1 var(--sans); color: #fff; background: rgba(238, 178, 106, .16); border: 1px solid rgba(255, 238, 214, .3); box-shadow: 0 2px 0 rgba(255, 238, 214, .22); }
+@media (hover: none) and (pointer: coarse) { .controls__keys { display: none; } .controls__table td { width: auto; } }   /* a touch-only phone has no keys */
+@media (max-width: 640px) { .controls__table, .controls__table tbody, .controls__table tr, .controls__table th, .controls__table td { display: block; width: auto !important; } .controls__table thead { display: none; } .controls__table tbody th { padding-bottom: 2px; } .controls__table td { border-top: 0; padding-top: 2px; font-size: 1rem; } }
+@media (prefers-reduced-motion: reduce) { .controls[open] { animation: none; } }
+
+/* the first time you walk in: a sticky note with what you can play with (once per visit, gone once you open one) */
+.walktip { position: fixed; z-index: 7; right: clamp(16px, 4vw, 48px); top: calc(var(--nav-h) + 86px); max-width: 290px; padding-right: 48px; pointer-events: auto; animation: tipIn .5s var(--ease) .4s both; }
+.walktip[hidden] { display: none; }
+.walktip__close { position: absolute; top: 4px; right: 4px; width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 10px; background: none; color: #4a3f33; cursor: pointer; }
+.walktip__close svg { width: 18px; height: 18px; } .walktip__close:hover { background: rgba(60, 45, 25, .1); } .walktip__close:focus-visible { outline: 3px solid #5546ea; outline-offset: -2px; }
+@keyframes tipIn { from { opacity: 0; translate: 0 -8px; } to { opacity: 1; translate: 0 0; } }
+.playing .walktip, .drawer-open .walktip, html:not(.exploring) .walktip { display: none; }
+@media (max-width: 640px) { .walktip { left: 12px; right: 12px; max-width: none; top: calc(var(--nav-h) + 74px); } .walknote.walktip .walknote__sub { font-size: .92rem; } }
+@media (prefers-reduced-motion: reduce) { .walktip { animation: none; } }
+
+/* I3: one How to card for the cube, the guitar and the record player (layout, spacing, the Play button) */
+.playui .howcard { padding: 22px 22px 20px; border-radius: 20px; background: rgba(24, 20, 17, .95); border: 1px solid rgba(255, 238, 214, .22); box-shadow: 0 30px 80px -30px rgba(0, 0, 0, .9); color: #f4efe6; }
+.playui .howcard h2 { margin: 0 0 6px; font-size: 1.3rem; font-weight: 800; letter-spacing: -.01em; line-height: 1.25; color: #f4efe6; }
+.playui .howcard__list { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 10px; font-size: .95rem; line-height: 1.5; color: #ece5d8; }
+.playui .howcard__list b { color: #fff; }
+.playui .howcard__foot { margin-top: 18px; display: flex; flex-wrap: wrap; gap: 8px; }
+.playui .howcard__go { min-height: 44px; padding: 12px 20px; font-size: .95rem; font-weight: 700; border-radius: 12px; }
+@media (max-width: 640px) { .playui .howcard__list { font-size: 1rem; } }

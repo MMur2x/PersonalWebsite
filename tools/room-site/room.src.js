@@ -711,6 +711,7 @@ import { progressMeter, soundMaster, MusicLock } from './lib/core.js';
       c = chips[i]; var show2 = c.want;
       if (show2) { var ctf = 'translate3d(' + c.x.toFixed(1) + 'px,' + c.y.toFixed(1) + 'px,0)'; if (c.tf !== ctf) { c.tf = ctf; c.el.style.transform = ctf; } }   // written only when it moves
       if (show2 !== c.shown) { c.shown = show2; c.el.classList.toggle('is-on', show2); c.el.tabIndex = show2 ? 0 : -1; if (!show2 && document.activeElement === c.el) c.el.blur(); }
+      if (refocus && refocus.c === c && show2) { if (performance.now() < refocus.until && (!document.activeElement || document.activeElement === document.body)) c.el.focus({ preventScroll: true }); refocus = null; }
     }
   }
   function doorMid(d) { var t = doorTip(d, d.a); return tmp2.set((d.hinge[0] + t[0]) / 2, 1.05, (d.hinge[1] + t[1]) / 2); }
@@ -727,7 +728,7 @@ import { progressMeter, soundMaster, MusicLock } from './lib/core.js';
       document.head.appendChild(s);
     });
   }
-  var playFrom = null, bonus = false, playSong;
+  var playFrom = null, bonus = false, playSong, refocus = null;
   var music = new MusicLock(), musicH = {};   // one music source at a time: a guitar song pauses a record (it carries on afterwards); a record stops the guitar
   function claimMusic(src, h) { if (h) musicH[src] = h; var p = music.claim(src); if (p && musicH[p] && musicH[p].pause) musicH[p].pause(); }
   function releaseMusic(src) { var r = music.release(src); if (r && musicH[r] && musicH[r].resume) musicH[r].resume(); }
@@ -767,7 +768,9 @@ import { progressMeter, soundMaster, MusicLock } from './lib/core.js';
     var k = playing; playing = null; playView = null; playDimTo = 0; keys = {}; joy[0] = joy[1] = 0; vel[0] = vel[1] = 0;
     root.classList.remove('playing', 'playing-' + k); document.dispatchEvent(new CustomEvent('room:play', { detail: { on: false, kind: k } }));
     var back = chips.filter(function (c) { return c.U.kind === k; })[0];
-    if (back && back.shown) back.el.focus({ preventScroll: true }); else if (playFrom && playFrom.focus && document.contains(playFrom)) playFrom.focus({ preventScroll: true });
+    if (back && back.shown) back.el.focus({ preventScroll: true });
+    else if (back) { refocus = { c: back, until: performance.now() + 3000 }; if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); }   // its chip shows once the camera is back: focus goes there then
+    else if (playFrom && playFrom.focus && document.contains(playFrom)) playFrom.focus({ preventScroll: true });
     kick();
   }
   var playCam = 0;   // camera easing towards / away from a game's view

@@ -37,6 +37,7 @@
     else if (/\.pdf/.test(h)) track('resume-tab', 'Résumé PDF opened in a tab');
   }, true);
   document.addEventListener('room:song', function (e) { track('guitar-song', 'Guitar song started: ' + ((e.detail && e.detail.title) || '')); });
+  document.addEventListener('room:record', function (e) { if (e.detail && e.detail.started && e.detail.title) track('record-played', 'Record played: ' + e.detail.title); });
 
   /* ------------------------------------------------------------ toast */
   var toast = $('#toast'), toastT = null;
@@ -218,9 +219,9 @@
     var count = $('#rewardCount'); if (count) count.textContent = total + ' of ' + total + ' found';
     var canPlay = !!(window.Room && window.Room.playBonus && !root.classList.contains('no-webgl') && window.Room.ready && window.Room.ready());
     $('#rewardPlay').hidden = !canPlay;
-    $('#rewardBonus').textContent = canPlay ? 'You’ve unlocked a bonus song on the guitar: Jingle Bells.' : 'In the 3D room, this unlocks a bonus song on the guitar.';
+    $('#rewardBonus').textContent = canPlay ? 'You’ve unlocked a bonus song on the guitar (Jingle Bells) and a bonus record for the record player (The Entertainer).' : 'In the 3D room, this unlocks a bonus song on the guitar and a bonus record for the record player.';
     reward.hidden = false; void reward.offsetWidth; reward.classList.add('is-on');
-    if (rewardLive) { rewardLive.textContent = ''; setTimeout(function () { rewardLive.textContent = 'You found everything in the room. Thanks for looking around.' + (canPlay ? ' A bonus song is unlocked on the guitar.' : ''); }, 60); }
+    if (rewardLive) { rewardLive.textContent = ''; setTimeout(function () { rewardLive.textContent = 'You found everything in the room. Thanks for looking around.' + (canPlay ? ' A bonus song is unlocked on the guitar, and a bonus record on the record player.' : ''); }, 60); }
   }
   function hideReward(now) {
     if (!reward || reward.hidden) return; reward.classList.remove('is-on');
@@ -229,7 +230,7 @@
   if (reward) {
     $('#rewardClose').addEventListener('click', function () { hideReward(); if (foundBtn) foundBtn.focus({ preventScroll: true }); });
     $('#rewardPlay').addEventListener('click', function () { hideReward(); closeDrawer(true); if (window.Room && window.Room.playBonus) window.Room.playBonus(); });
-    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !reward.hidden && (!drawer || drawer.hidden) && !inGame()) hideReward(); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !reward.hidden && (!drawer || drawer.hidden) && !inGame() && !document.querySelector('dialog[open]') && Date.now() - dialogShut > 300) hideReward(); });
   }
   function foundAll() {
     if (window.Room && window.Room.unlock) window.Room.unlock();
@@ -314,7 +315,57 @@
   $$('[data-explore]').forEach(function (b) { b.addEventListener('click', function () { setExplore(!exploring); }); });
   if ($('#exploreExit')) $('#exploreExit').addEventListener('click', function () { setExplore(false); });
   function inGame() { return !!(window.Room && window.Room.playing && window.Room.playing()); }   // the cube or the guitar is open: Esc and scrolling belong to it
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && exploring && !inGame() && (!drawer || drawer.hidden)) setExplore(false); });
+  var dialogShut = 0;   // the browser closes a dialog on Esc before the page hears the key: that Esc was the dialog's, not a step back out of walking
+  ['cancel', 'close'].forEach(function (t) { document.addEventListener(t, function (e) { if (e.target && e.target.tagName === 'DIALOG') dialogShut = Date.now(); }, true); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && exploring && !inGame() && (!drawer || drawer.hidden) && !document.querySelector('dialog[open]') && Date.now() - dialogShut > 300) setExplore(false); });
+
+  /* ------------------------------------------------------------ the record that keeps playing after the record player is put back:
+     a "Now playing" pill beside the speaker (pause / play, stop; the name opens the record player again). It hides when the music stops. */
+  var pill = $('#nowPill');
+  if (pill) {
+    var nowTitle = $('#nowTitle'), nowOpen = $('#nowOpen'), nowToggle = $('#nowToggle');
+    document.addEventListener('room:record', function (e) {
+      var d = e.detail || {}, show = !!d.id && !d.open && !!d.live;
+      if (show) {
+        nowTitle.textContent = d.title; pill.classList.toggle('is-paused', !d.playing);
+        nowOpen.setAttribute('aria-label', 'Now playing: ' + d.title + (d.composer ? ', ' + d.composer : '') + (d.playing ? '' : ' (paused)') + '. Open the record player');
+        nowToggle.setAttribute('aria-label', d.playing ? 'Pause the record' : 'Play the record');
+      }
+      if (pill.hidden === show) { var had = pill.contains(document.activeElement); pill.hidden = !show; if (had && !show && soundBtn) soundBtn.focus({ preventScroll: true }); }
+    });
+    nowOpen.addEventListener('click', function () { if (window.Room && window.Room.record) { closeDrawer(true); window.Room.record('open'); } });
+    nowToggle.addEventListener('click', function () { if (window.Room && window.Room.record) window.Room.record('toggle'); });
+    $('#nowStop').addEventListener('click', function () { if (window.Room && window.Room.record) { window.Room.record('stop'); say('Record stopped'); } });
+  }
+
+  /* ------------------------------------------------------------ "?" (or the ? in the walk bar): every control on one card. Esc, the
+     close button or a click outside closes it. Not while a game is open (each game has its own How to card) or you are typing. */
+  var controls = $('#controls'), controlsFrom = null;
+  function openControls() {
+    if (!controls || controls.open || typeof controls.showModal !== 'function' || inGame()) return;
+    controlsFrom = document.activeElement; controls.showModal();
+  }
+  if (controls) {
+    $('#controlsBtn').addEventListener('click', openControls);
+    $('#controlsClose').addEventListener('click', function () { controls.close(); });
+    controls.addEventListener('click', function (e) { if (e.target === controls) controls.close(); });   // the backdrop
+    controls.addEventListener('close', function () { if (controlsFrom && controlsFrom.focus && document.contains(controlsFrom)) controlsFrom.focus({ preventScroll: true }); controlsFrom = null; });
+    document.addEventListener('keydown', function (e) {
+      if (e.key !== '?' || e.ctrlKey || e.metaKey || e.altKey || inGame() || root.classList.contains('no-webgl')) return;
+      var t = e.target; if (t && (/^(input|textarea|select)$/i.test(t.tagName) || t.isContentEditable)) return;
+      e.preventDefault(); if (controls.open) controls.close(); else openControls();
+    });
+  }
+
+  /* ------------------------------------------------------------ the first time you walk in: a sticky note with the things to play with.
+     Once per visit; it goes when you dismiss it or open one of them. */
+  var tip = $('#walkTip'), tipDone = false;
+  function hideTip() { if (tip && !tip.hidden) { var had = tip.contains(document.activeElement); tip.hidden = true; if (had) { var h = $('#controlsBtn'); if (h) h.focus({ preventScroll: true }); } } tipDone = true; }
+  if (tip) {
+    document.addEventListener('room:explore', function (e) { if (e.detail.on && !tipDone) { tip.hidden = false; tipDone = true; } else if (!e.detail.on) hideTip(); });
+    document.addEventListener('room:play', function (e) { if (e.detail.on) hideTip(); });
+    $('#walkTipClose').addEventListener('click', hideTip);
+  }
   // the back/forward cache brings a page back exactly as it was left: never come back mid-walk with the stick showing
   window.addEventListener('pagehide', function () { if (exploring && window.Room && window.Room.explore) window.Room.explore(false); });
   window.addEventListener('pageshow', function (e) { if (e.persisted && (exploring || root.classList.contains('exploring'))) { if (window.Room && window.Room.explore) window.Room.explore(false); paintExplore(false); } });

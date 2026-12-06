@@ -34,7 +34,7 @@
     var q = location.search, c = navigator.connection || {};
     if (!window.WebGLRenderingContext || /[?&]hold/.test(q) || (!/[?&]room=load/.test(q) && (c.saveData === true || /^(slow-2g|2g)$/.test(c.effectiveType || '') || (c.effectiveType === '3g' && c.downlink > 0 && c.downlink < .7)))) return;
     var m = /[?&]room=mobile/.test(q) || (!/[?&]room=desktop/.test(q) && ((matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 820) || (navigator.deviceMemory || 8) <= 4));
-    ['assets/models/' + (m ? 'room-mobile.glb' : 'room.glb') + '?v=7', 'assets/models/lightmaps/' + (m ? 'mobile' : 'desktop') + '/manifest.json?v=7', 'assets/vendor/basis/basis_transcoder.js', 'assets/vendor/basis/basis_transcoder.wasm'].forEach(function (u) {
+    ['assets/models/' + (m ? 'room-mobile.glb' : 'room.glb') + '?v=8', 'assets/models/lightmaps/' + (m ? 'mobile' : 'desktop') + '/manifest.json?v=8', 'assets/vendor/basis/basis_transcoder.js', 'assets/vendor/basis/basis_transcoder.wasm'].forEach(function (u) {
       var l = document.createElement('link'); l.rel = 'preload'; l.as = 'fetch'; l.crossOrigin = 'anonymous'; l.href = u; l.setAttribute('fetchpriority', 'low'); document.head.appendChild(l);
     });
   } catch (e) {}
@@ -42,7 +42,7 @@
 <link rel="preload" href="assets/images/room-still.webp" as="image" type="image/webp" media="(min-aspect-ratio: 801/1000)" fetchpriority="high">
 <link rel="preload" href="assets/images/room-still-portrait.webp" as="image" type="image/webp" media="(max-aspect-ratio: 4/5)" fetchpriority="high">
 <link rel="preload" href="assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/css/site.css?v=213">
+<link rel="stylesheet" href="assets/css/site.css?v=214">
 </head>
 <body>
 <!-- The room. It is fixed behind the whole page and never leaves the screen. -->
@@ -185,6 +185,11 @@
   <button class="found" type="button" id="foundBtn"><span class="sr-only">Things in the room: </span><span class="found__ring" aria-hidden="true"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15"/><circle id="foundArc" cx="18" cy="18" r="15" pathLength="100"/></svg></span><span><b id="foundN">0</b> of <span id="foundT">19</span> found</span></button>
   <button class="key key--sm key--walk dock__walk" type="button" data-explore aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="5" r="2"/><path d="M12 8v6l-3 6M12 14l3 6M8 11l4-2 4 2"/></svg><span>Walk around</span><span class="sheen" aria-hidden="true"></span></button>
   <button class="dock__sound" type="button" id="soundBtn" aria-pressed="false" aria-label="Sound" title="Sound is off"><svg class="off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></svg><svg class="on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18.3 6.4a8 8 0 0 1 0 11.2"/></svg></button>
+  <div class="nowpill" id="nowPill" role="group" aria-label="Record player" hidden>
+    <button class="nowpill__name" type="button" id="nowOpen"><span class="nowpill__eq" aria-hidden="true"><i></i><i></i><i></i></span><span class="nowpill__txt"><small>Now playing</small><b id="nowTitle"></b></span></button>
+    <button class="nowpill__btn" type="button" id="nowToggle" aria-label="Pause the record"><svg class="pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 5h4v14h-4zM13.5 5h4v14h-4z"/></svg><svg class="play" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 4.8v14.4L19.5 12z"/></svg></button>
+    <button class="nowpill__btn" type="button" id="nowStop" aria-label="Stop the record"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1.5"/></svg></button>
+  </div>
 </div>
 <ol class="steps" id="steps" aria-label="Where you are in the room">
   <li><button type="button" data-go="0" aria-label="The doorway"><span>Doorway</span></button></li>
@@ -198,9 +203,30 @@
 <!-- Free walking: a drag-to-look surface, an on-screen stick for touch, and a small heads-up bar. Shown only while exploring. -->
 <div class="lookpad" id="lookpad" aria-hidden="true"></div>
 <div class="hud" id="hud" hidden>
-  <p class="hud__tip mono" role="status"><span class="hud__keys" aria-hidden="true"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span><span class="hud__desk"><span class="sr-only">W A S D </span>to walk · <span class="hud__keys" aria-hidden="true"><kbd>←</kbd><kbd>→</kbd></span><span class="sr-only">Left and right arrows </span> to turn · <span class="hud__keys" aria-hidden="true"><kbd>↑</kbd><kbd>↓</kbd></span><span class="sr-only">Up and down arrows </span> to look · drag to look · click the dots</span><span class="hud__touch">Left stick walks · drag to look · tap the dots</span></p>
+  <p class="hud__tip mono" role="status"><span class="hud__keys" aria-hidden="true"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span><span class="hud__desk"><span class="sr-only">W A S D </span>to walk · <span class="hud__keys" aria-hidden="true"><kbd>←</kbd><kbd>→</kbd></span><span class="sr-only">Left and right arrows </span> to turn · drag to look · <span class="hud__keys" aria-hidden="true"><kbd>?</kbd></span><span class="sr-only">Question mark </span> for all controls</span><span class="hud__touch">Stick walks · drag to look · <b>?</b> for all controls</span></p>
+  <button class="hud__help" type="button" id="controlsBtn" aria-label="All the controls" aria-haspopup="dialog">?</button>
   <button class="key key--sm key--ink" type="button" id="exploreExit">Back to the tour</button>
 </div>
+<aside class="walknote walktip" id="walkTip" aria-label="Tip" hidden>
+  <span class="walknote__text"><b>Things to play with</b><span class="walknote__sub">The Rubik’s cube on the desk, the guitar and the record player by the bed, and the closet doors.</span></span>
+  <button class="walktip__close" type="button" id="walkTipClose" aria-label="Dismiss the tip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+</aside>
+<dialog class="controls" id="controls" aria-labelledby="controls-h">
+  <div class="controls__card">
+    <button class="iconbtn controls__close" type="button" id="controlsClose" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <h2 id="controls-h">All the controls</h2>
+    <table class="controls__table">
+      <thead><tr><th scope="col"><span class="sr-only">What</span></th><th scope="col"><span class="for-pointer">Mouse / touch</span><span class="for-touch">Touch</span></th><th scope="col" class="controls__keys">Keys</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Walking</th><td>Drag to look around. On a touch screen, the stick at the bottom left walks. Click or tap the dots.</td><td class="controls__keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk · <kbd>←</kbd><kbd>→</kbd> or <kbd>Q</kbd><kbd>E</kbd> turn · <kbd>↑</kbd><kbd>↓</kbd> look up and down · <kbd>Enter</kbd> uses what is in front of you · <kbd>Esc</kbd> back to the tour</td></tr>
+        <tr><th scope="row">Rubik’s cube</th><td>Drag a face to turn it; drag beside the cube to turn the whole cube. On a phone, the move buttons too.</td><td class="controls__keys"><kbd>U</kbd><kbd>D</kbd><kbd>L</kbd><kbd>R</kbd><kbd>F</kbd><kbd>B</kbd> turn a face (<kbd>Shift</kbd> the other way) · <kbd>M</kbd><kbd>E</kbd><kbd>S</kbd> middle slices · arrows or <kbd>X</kbd><kbd>Y</kbd><kbd>Z</kbd> turn the cube · <kbd>Esc</kbd> put it back</td></tr>
+        <tr><th scope="row">Guitar</th><td>Tap a lane as its note reaches the line; hold for long notes. Pause is at the top right.</td><td class="controls__keys"><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><kbd>F</kbd><kbd>G</kbd> (or <kbd>1</kbd>–<kbd>5</kbd>) hit the notes · <kbd>P</kbd> pause · <kbd>Esc</kbd> put it back</td></tr>
+        <tr><th scope="row">Record player</th><td>Choose a record from the crate. Drag the tonearm or the progress bar to move through the music.</td><td class="controls__keys"><kbd>Space</kbd> play / pause · <kbd>N</kbd> / <kbd>P</kbd> next, previous · <kbd>←</kbd><kbd>→</kbd> 10 seconds · <kbd>3</kbd> / <kbd>4</kbd> speed · <kbd>Esc</kbd> back, then put it back</td></tr>
+        <tr><th scope="row">Closet doors</th><td>Click or tap a door to open or close it.</td><td class="controls__keys"><kbd>Enter</kbd> while you look at it, or <kbd>Tab</kbd> to its label</td></tr>
+      </tbody>
+    </table>
+  </div>
+</dialog>
 <div class="stick" id="stick" role="application" aria-label="Walk: drag in the direction you want to go" hidden><span class="stick__knob" id="stickKnob"></span></div>
 
 <!-- ============================================================ After the film: the details slide up over the dimmed room -->
@@ -364,7 +390,7 @@
           <p>The site you’re on: a bedroom I modelled in Blender, with its lighting baked into four layers (night, lamps, desk lamp and day) that are blended live as a day and night cycle passes outside. It runs on three.js, with KTX2 textures and meshopt-compressed geometry.</p>
           <ul class="points points--tight">
             <li>Scroll for a guided tour, or switch to walk mode and move around the room yourself.</li>
-            <li>A guitar rhythm game, a Rubik’s cube you can turn, and closet doors that open.</li>
+            <li>A guitar rhythm game, a record player with a crate of public-domain records, a Rubik’s cube you can turn, and closet doors that open.</li>
             <li>The resolution adapts to how fast the device draws, so it stays smooth on laptops and phones.</li>
           </ul>
           <ul class="stack"><li>three.js</li><li>Blender</li><li>JavaScript</li><li>KTX2</li><li>GitHub Pages</li></ul>
@@ -526,14 +552,14 @@
   <h2 id="reward-h">You found everything</h2>
   <p>Thanks for looking around my room. If you’d like to keep in touch:</p>
   <ul class="reward__links"><li><a href="https://www.linkedin.com/in/mayne-murray/" target="_blank" rel="noopener">LinkedIn ↗</a></li><li><a href="https://github.com/MMur2x" target="_blank" rel="noopener">GitHub ↗</a></li><li><a href="mailto:maynemurray@gmail.com">Email</a></li></ul>
-  <p id="rewardBonus">You’ve unlocked a bonus song on the guitar: Jingle Bells.</p>
+  <p id="rewardBonus">You’ve unlocked a bonus song on the guitar (Jingle Bells) and a bonus record for the record player (The Entertainer).</p>
   <button class="key key--sm key--ink" type="button" id="rewardPlay">Play the bonus song</button>
 </aside>
 <p class="sr-only" id="rewardLive" aria-live="polite"></p>
 
 
-<script src="assets/js/room.js?v=219" defer></script>
+<script src="assets/js/room.js?v=220" defer></script>
 <script src="assets/js/found.js?v=1" defer></script>
-<script src="assets/js/site.js?v=212" defer></script>
+<script src="assets/js/site.js?v=213" defer></script>
 </body>
 </html>

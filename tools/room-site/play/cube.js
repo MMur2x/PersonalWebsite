@@ -122,10 +122,17 @@ function elapsed() { return S.tAcc + (S.running && !document.hidden ? performanc
 function fmt(ms) { const s = ms / 1000, m = Math.floor(s / 60); return m + ':' + (s - m * 60).toFixed(1).padStart(4, '0'); }
 function onVis() { if (!S) return; if (document.hidden) { if (S.running) { S.tAcc += performance.now() - S.t0; S.paused = true; } } else if (S.paused) { S.paused = false; S.t0 = performance.now(); } }   // the timer stops while the tab is hidden
 
+const best = { time: 0, moves: 0 };   // personal bests for this visit (memory only)
+function bestText() { return best.time ? 'Best this visit: ' + fmt(best.time) + ' &middot; fewest moves ' + best.moves : ''; }
+function paintBest() { if (!ui) return; ui.root.querySelectorAll('[data-best]').forEach(e => { e.innerHTML = bestText(); e.hidden = !best.time; }); }
 function celebrate() {
   const t = elapsed(); S.running = false; S.tAcc = t; S.scrambled = false; S.solvedAt = performance.now();
+  const nb = !best.time || t < best.time || S.moves < best.moves;   // a faster time or fewer moves
+  if (!best.time || t < best.time) best.time = t; if (!best.moves || S.moves < best.moves) best.moves = S.moves;
   if (ui) {
-    ui.banner.innerHTML = '<b>Solved!</b> ' + fmt(t) + ' &middot; ' + S.moves + ' move' + (S.moves === 1 ? '' : 's');
+    ui.banner.innerHTML = '<b>Solved!</b> ' + fmt(t) + ' &middot; ' + S.moves + ' move' + (S.moves === 1 ? '' : 's') + (nb ? ' &middot; <b>New best!</b>' : '');
+    ui.live.textContent = 'Solved in ' + fmt(t) + ', ' + S.moves + ' moves.' + (nb ? ' New best!' : '');
+    paintBest();
     ui.banner.hidden = false; ui.root.classList.add('is-solved');
     if (!ctx.calm) { confetti(); S.spin = 1; }
   }
@@ -198,6 +205,8 @@ const CSS = `
 .cubeui kbd { min-width: 28px; height: 28px; display: inline-grid; place-items: center; padding: 0 7px; border-radius: 7px; font: 700 .8rem/1 var(--sans, Inter, system-ui, sans-serif); color: #fff; background: rgba(238, 178, 106, .16); border: 1px solid rgba(255, 238, 214, .32); box-shadow: 0 2px 0 rgba(255, 238, 214, .22); }
 .cubeui__card { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(560px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow: auto; padding: 22px 22px 20px; border-radius: 20px; background: rgba(22, 19, 16, .95); border: 1px solid rgba(255, 238, 214, .22); box-shadow: 0 30px 80px -30px rgba(0, 0, 0, .9); display: grid; gap: 16px; }
 .cubeui__card h2 { margin: 0; font-size: 1.3rem; font-weight: 800; letter-spacing: -.01em; color: #f4efe6; }
+.cubeui__best { margin: 0; font-size: .85rem; color: #e9c79a; font-variant-numeric: tabular-nums; } .cubeui__best[hidden] { display: none; }
+.cubeui__best--top { align-self: center; padding: 0 6px; }
 .cubeui__cols { display: grid; grid-template-columns: 1fr 1fr; gap: 18px 24px; }
 .cubeui__card .cubeui__go { justify-self: start; padding: 12px 20px; font-size: .95rem; }
 .cubeui__tips { position: absolute; left: 50%; transform: translateX(-50%); top: 62px; width: min(380px, calc(100vw - 20px)); padding: 12px 14px 12px 16px; border-radius: 14px; background: rgba(22, 19, 16, .9); border: 1px solid rgba(255, 238, 214, .2); display: none; gap: 8px; }
@@ -225,7 +234,7 @@ const CSS = `
   .cubeui__bar { flex-wrap: nowrap; gap: 6px; } .cubeui__bar button { padding: 10px 12px; font-size: .78rem; }
   .cubeui__pad button { padding: 11px 0; font-size: .85rem; }
   .cubeui__pad .is-on { background: #eeb26a; color: #1d1610; }
-  .cubeui__top { top: 12px; }
+  .cubeui__top { top: 12px; } .cubeui__best--top { display: none !important; }
 }
 @media (prefers-reduced-motion: reduce) { .cubeui__banner { animation: none; } }
 `;
@@ -249,11 +258,11 @@ function makeUI() {
   if (!document.getElementById('cubeui-css')) { const st = document.createElement('style'); st.id = 'cubeui-css'; st.textContent = CSS; document.head.appendChild(st); }
   const r = document.createElement('div'); r.className = 'cubeui playui'; r.setAttribute('role', 'dialog'); r.setAttribute('aria-label', 'Rubik’s cube');
   r.innerHTML = `
-    <div class="cubeui__top"><span class="cubeui__stat">Moves<b data-moves>0</b></span><span class="cubeui__stat">Time<b data-time>0:00.0</b></span><button type="button" class="cubeui__help-btn" data-act="tips" aria-expanded="false">How to play</button></div>
+    <div class="cubeui__top"><span class="cubeui__stat">Moves<b data-moves>0</b></span><span class="cubeui__stat">Time<b data-time>0:00.0</b></span><span class="cubeui__best cubeui__best--top" data-best hidden></span><button type="button" class="cubeui__help-btn" data-act="tips" aria-expanded="false">How to play</button></div>
     <p class="cubeui__banner" data-banner hidden></p>
     ${HOW_POINTER('cubeui__col cubeui__col--l')}${HOW_KEYS('cubeui__col cubeui__col--r')}
     <div class="cubeui__tips" data-tips><div class="cubeui__tips-head"><h3>How to play</h3><button type="button" data-act="hidetips" aria-label="Hide how to play">Hide</button></div><ul class="cubeui__list">${POINTER_ITEMS}</ul></div>
-    <div class="cubeui__card" data-intro role="group" aria-labelledby="cubeHowH"><h2 id="cubeHowH">How to play</h2><div class="cubeui__cols">${HOW_POINTER('')}${HOW_KEYS('')}</div><button type="button" class="cubeui__done cubeui__go" data-act="play">Play &rarr;</button></div>
+    <div class="cubeui__card howcard" data-intro role="group" aria-labelledby="cubeHowH"><h2 id="cubeHowH">How to play</h2><p class="cubeui__best" data-best hidden></p><div class="cubeui__cols">${HOW_POINTER('')}${HOW_KEYS('')}</div><button type="button" class="cubeui__done cubeui__go howcard__go" data-act="play">Play &rarr;</button></div>
     <div class="cubeui__pad" data-pad>${['U', 'D', 'L', 'R', 'F', 'B', 'M', 'y', 'x'].map(k => `<button type="button" data-mv="${k}">${k === 'y' ? '&#8635; Y' : k === 'x' ? '&#8635; X' : k}</button>`).join('')}<button type="button" data-prime aria-pressed="false">&prime;</button></div>
     <div class="cubeui__bar"><button type="button" data-act="scramble">Scramble</button><button type="button" data-act="undo">Undo</button><button type="button" data-act="reset">Reset</button><button type="button" class="cubeui__done" data-act="done">Done</button></div>
     <p class="cubeui__sr" aria-live="polite" data-live></p>`;
@@ -266,7 +275,7 @@ function makeUI() {
   r.querySelectorAll('[data-mv]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); const k = b.getAttribute('data-mv'); userMove(k + (ui.prime ? "'" : '')); }));
   r.addEventListener('pointerdown', down); r.addEventListener('pointermove', moveP); r.addEventListener('pointerup', up); r.addEventListener('pointercancel', up);
   window.addEventListener('keydown', key, true); document.addEventListener('visibilitychange', onVis);
-  paint(); setTips(!S.tipsOff); setIntro(!S.introSeen);
+  paint(); paintBest(); setTips(!S.tipsOff); setIntro(!S.introSeen);
 }
 function paintTime() { if (ui) ui.time.textContent = fmt(elapsed()); }
 function paint() { if (!ui) return; ui.moves.textContent = S.moves; paintTime(); }
