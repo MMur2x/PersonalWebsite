@@ -15,7 +15,7 @@ import {
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
-import { progressMeter, soundMaster } from './lib/core.js';
+import { progressMeter, soundMaster, MusicLock } from './lib/core.js';
 
 (function () {
   'use strict';
@@ -56,8 +56,10 @@ import { progressMeter, soundMaster } from './lib/core.js';
   var MOBILE = /[?&]room=mobile/.test(q) || (!/[?&]room=desktop/.test(q) && ((coarse && small) || (navigator.deviceMemory || 8) <= 4 || renderer.capabilities.maxTextureSize < 4096));
   var PROFILE = MOBILE ? 'mobile' : 'desktop', BASE = 'assets/models/';
   var PREMIX = +((/[?&]pm=(\d+)/.exec(q) || [])[1]) || (MOBILE ? 512 : 1024);   // lightmap pre-mix size (?pm= to compare)
-  var MV = '?v=6';   // model version: bump whenever room*.glb or the lightmaps are rebuilt, so caches never mix old and new
+  var MV = '?v=8';   // model version: bump whenever room*.glb or the lightmaps are rebuilt, so caches never mix old and new
   var GLB = BASE + (MOBILE ? 'room-mobile.glb' : 'room.glb') + MV, LMDIR = BASE + 'lightmaps/' + PROFILE + '/';
+  if (/[?&]debug/.test(q)) { var pre = Array.prototype.map.call(document.querySelectorAll('link[rel="preload"][as="fetch"]'), function (l) { return l.getAttribute('href'); });   // index.html starts these downloads early
+    if (pre.length && pre.indexOf(GLB) < 0) console.warn('room: index.html preloads ' + pre[0] + ' but the room loads ' + GLB + ': keep the two in step'); }
   var scene = new Scene(), camera = new PerspectiveCamera(52, 1, .05, 1500);
 
   /* ------------------------------------------------------------ the room. 6.7 m wide (x), 5.8 m deep (z), 2.9 m tall. Back wall z=0, left wall x=0. */
@@ -315,7 +317,9 @@ import { progressMeter, soundMaster } from './lib/core.js';
 
   /* the time outside: it starts at your own clock and a whole day passes every DAY_LEN seconds. Room.time(15.5) pins it, Room.time(null) lets it run again. */
   var DAY_LEN = 360, todStart = (function () { var d = new Date(); return d.getHours() + d.getMinutes() / 60; })(), todT0 = performance.now(), todFixed = null;
-  function hourNow() { if (todFixed !== null) return todFixed; var h = todStart + (calm ? 0 : (performance.now() - todT0) / 1000 * 24 / DAY_LEN); return ((h % 24) + 24) % 24; }
+  // the day stands still while the tab is hidden or a game / dialog dims the room, and carries on from there (no jump)
+  var todPaused = null; function todPause(on) { var n = performance.now(); if (on && todPaused === null) todPaused = n; else if (!on && todPaused !== null) { todT0 += n - todPaused; todPaused = null; } }
+  function hourNow() { if (todFixed !== null) return todFixed; var h = todStart + (calm ? 0 : ((todPaused === null ? performance.now() : todPaused) - todT0) / 1000 * 24 / DAY_LEN); return ((h % 24) + 24) % 24; }
   var dayAmt = 0, duskAmt = 0;
   function setDay() {
     var h = hourNow(); dayAmt = sstep(5.4, 7.4, h) * (1 - sstep(17.6, 19.6, h));
@@ -359,6 +363,9 @@ import { progressMeter, soundMaster } from './lib/core.js';
     var parts = { glb: (m.glb && m.glb[PROFILE]) || 1 };
     for (var g in m.groups) if (!LAZY_GROUPS[g]) { var e0 = m.groups[g][LAYERS[0]]; if (e0) parts[e0.file] = e0.bytes || 1; }
     meter = progressMeter(parts); if (glbSeen) meter.update('glb', glbSeen[0], glbSeen[1]); showProgress(meter.value());
+    // the night lightmaps (and with them the basis decoder) start now, alongside the model, instead of after it has been parsed:
+    // on a phone over 4G they used to wait ~6 s for it. loadLM keeps each promise, so the room's own jobs pick these up.
+    if (!/[?&]early=0/.test(q)) for (var g1 in parts) if (g1 !== 'glb') loadLM(g1, true);
     return m;
   });
   var glbP = new Promise(function (res, rej) {
@@ -432,7 +439,9 @@ import { progressMeter, soundMaster } from './lib/core.js';
       ['clock_hand_hour', 'clock_hand_minute', 'clock_hand_second'].forEach(function (n, i) {
         var h = model.getObjectByName(n); if (!h) return;
         var c = new Box3().setFromObject(h).getCenter(new Vector3()), a0 = Math.atan2(c.y - hc.y, c.x - hc.x), piv = new Object3D();
-        piv.position.copy(hc); h.parent.add(piv); piv.updateMatrixWorld(true); piv.attach(h); h.matrixAutoUpdate = true;
+        // the pivot lives in the model's own (unrotated) frame, so it sits on the hub and turns about the wall's normal. (The hands' parent is the
+        // rotated 'clock' empty: a pivot there put the hub's world position in the wrong space and swung the hands around the room near the closet.)
+        model.updateMatrixWorld(true); piv.position.copy(model.worldToLocal(hc.clone())); model.add(piv); piv.updateMatrixWorld(true); piv.attach(h); h.matrixAutoUpdate = true;
         clockHands.push({ piv: piv, a0: a0, i: i });
       });
     }
@@ -475,8 +484,9 @@ import { progressMeter, soundMaster } from './lib/core.js';
      (within about 1.8 m when walking) and click, tap or press Enter. Hit tests run on pointer moves and clicks, and while
      the camera moves at most every 150 ms, never every frame. The doors also work from the tour; the cube and the guitar
      start only while you walk around. While a game is open every walking control is off; leaving it puts them back. */
-  var USE_NODES = { closet_door_L: 'doorL', closet_door_L_in: 'doorL', closet_door_R: 'doorR', closet_door_R_in: 'doorR', rubik: 'cube', guitar: 'guitar' };
-  var USE_RANGE = 3.0, TOUR_RANGE = 6.5, HIT_PX = { touch: 34, mouse: 22 }, useMats = {}, uses = {}, useList = [], hoverU = null, playing = null, playHook = null, playView = null, playDim = 0, playDimTo = 0;
+  var USE_NODES = { closet_door_L: 'doorL', closet_door_L_in: 'doorL', closet_door_R: 'doorR', closet_door_R_in: 'doorR', rubik: 'cube', guitar: 'guitar',
+    record_player: 'records', record_player_platter: 'records', record_player_disc: 'records', record_player_label: 'records', record_player_arm: 'records', records: 'records' };   // records: the turntable and the crate of records beside it
+  var USE_RANGE = 3.0, TOUR_RANGE = 6.5, HIT_PX = { touch: 34, mouse: 22 }, useMats = {}, uses = {}, useList = [], hoverU = null, playing = null, hooks = {}, playView = null, playDim = 0, playDimTo = 0;
   var ray = new Raycaster(), ndc = new Vector2(), ptr = null, ptrDown = null, lastPick = 0;
   var dimMat = new ShaderMaterial({   // the room dims behind a game: a full-screen quad drawn after the room and before the game's own objects
     depthTest: false, depthWrite: false, transparent: false, blending: CustomBlending, blendSrc: SrcAlphaFactor, blendDst: OneMinusSrcAlphaFactor,
@@ -499,10 +509,16 @@ import { progressMeter, soundMaster } from './lib/core.js';
     var cube = node('rubik'), gtr = node('guitar');
     if (cube) uses.cube = { key: 'cube', kind: 'cube', node: cube, meshes: [] };
     if (gtr) uses.guitar = { key: 'guitar', kind: 'guitar', node: gtr, meshes: [] };
+    var rp = node('record_player');
+    if (rp) {   // the record player: a still plinth and four parts that move (each turns about its own pivot), and the crate of records beside it
+      var parts = {}; ['platter', 'disc', 'label', 'arm'].forEach(function (n) { parts[n] = node('record_player_' + n); });
+      uses.records = { key: 'records', kind: 'records', node: rp, parts: parts, also: [parts.platter, parts.disc, parts.label, parts.arm, model.getObjectByName('records')], meshes: [] };
+    }
     for (var k in uses) {
       var U = uses[k];
-      [U.node, U.inn].forEach(function (n) { if (n) n.traverse(function (m) { if (m.isMesh) U.meshes.push(m); }); });
-      U.mats = useMats[k] || []; var bx = new Box3().setFromObject(U.node); U.center = bx.getCenter(new Vector3()); U.top = U.center.clone(); U.top.y = bx.max.y - Math.min(.08, (bx.max.y - bx.min.y) * .15);
+      [U.node, U.inn].concat(U.also || []).forEach(function (n) { if (n) n.traverse(function (m) { if (m.isMesh) U.meshes.push(m); }); });
+      U.mats = useMats[k] || []; var bx = new Box3().setFromObject(U.node); if (U.parts) for (var pn in U.parts) if (U.parts[pn]) bx.expandByObject(U.parts[pn]);   // the record player's middle: the turntable, not the crate
+      U.center = bx.getCenter(new Vector3()); U.top = U.center.clone(); U.top.y = bx.max.y - Math.min(.08, (bx.max.y - bx.min.y) * .15);
       U.rest = { p: U.node.position.clone(), q: U.node.quaternion.clone() };
       useList.push(U);
     }
@@ -595,7 +611,7 @@ import { progressMeter, soundMaster } from './lib/core.js';
   }
   function pickAt(x, y) {
     if (!useList.length || !cur) return null;
-    ndc.set(x / window.innerWidth * 2 - 1, -(y / window.innerHeight) * 2 + 1); ray.setFromCamera(ndc, camera);
+    ndc.set(x / VW * 2 - 1, -(y / VH) * 2 + 1); ray.setFromCamera(ndc, camera);
     var best = null;
     for (var i = 0; i < useList.length; i++) {
       var U = useList[i]; if (!canUse(U)) continue;
@@ -612,7 +628,7 @@ import { progressMeter, soundMaster } from './lib/core.js';
     for (var i = 0; i < useList.length; i++) {
       var U = useList[i]; if (U.kind === 'door' || !U.center || !canUse(U)) continue;
       tmp.copy(U.center).project(camera); if (tmp.z > 1 || tmp.z < -1) continue;
-      var d = Math.hypot((tmp.x * .5 + .5) * window.innerWidth - x, (1 - (tmp.y * .5 + .5)) * window.innerHeight - y); if (d >= bd) continue;
+      var d = Math.hypot((tmp.x * .5 + .5) * VW - x, (1 - (tmp.y * .5 + .5)) * VH - y); if (d >= bd) continue;
       var dv = [U.center.x - o.x, U.center.y - o.y, U.center.z - o.z], l = Math.hypot(dv[0], dv[1], dv[2]) || 1;
       if (l > (free ? USE_RANGE : TOUR_RANGE) || (l > .5 && !inSight(o, U.center) && !inSight(o, U.top))) continue;
       best = U; bd = d;
@@ -659,12 +675,14 @@ import { progressMeter, soundMaster } from './lib/core.js';
      (walking), "Click to open" / "Click to close" on the closet doors ("Tap" on a touch screen). Clicking the object itself does the same. */
   var chipBox = null, chips = [];
   function buildChips() {
-    chipBox = document.createElement('div'); chipBox.className = 'plays'; document.body.appendChild(chipBox);
+    chipBox = document.createElement('div'); chipBox.className = 'plays';
+    var hud = document.getElementById('hud');   // in the tab order straight after the walk bar ("Back to the tour"), not after the whole page
+    if (hud && hud.parentNode) hud.parentNode.insertBefore(chipBox, hud.nextSibling); else document.body.appendChild(chipBox);
     var verb = window.matchMedia('(hover: none) and (pointer: coarse)').matches ? 'Tap' : 'Click';
     useList.forEach(function (U) {
       var b = document.createElement('button'); b.type = 'button'; b.tabIndex = -1;
       if (U.kind === 'door') { b.className = 'playchip playchip--door'; b.innerHTML = '<span aria-hidden="true">' + verb + ' to open</span>'; b.setAttribute('aria-label', 'Open the closet, ' + (U.key === 'doorL' ? 'left' : 'right') + ' door'); b.verb = verb; }
-      else { b.className = 'playchip'; b.innerHTML = '<span aria-hidden="true">' + verb + ' to play</span>'; b.setAttribute('aria-label', 'Play with the ' + (U.kind === 'cube' ? 'Rubik’s cube' : 'guitar')); }
+      else { b.className = 'playchip'; b.innerHTML = '<span aria-hidden="true">' + verb + ' to play</span>'; b.setAttribute('aria-label', U.kind === 'cube' ? 'Play with the Rubik’s cube' : U.kind === 'records' ? 'Play the record player' : 'Play the guitar'); }
       b.addEventListener('click', function (e) { e.stopPropagation(); use(U); });
       b.addEventListener('focus', function () { setHover(U); }); b.addEventListener('blur', function () { if (hoverU === U) setHover(null); });
       chipBox.appendChild(b); chips.push({ U: U, el: b, shown: false });
@@ -672,7 +690,7 @@ import { progressMeter, soundMaster } from './lib/core.js';
   }
   function placeChips() {
     if (!chips.length) return;
-    var vw = window.innerWidth, vh = window.innerHeight;
+    var vw = VW, vh = VH;
     for (var i = 0; i < chips.length; i++) {
       var c = chips[i], U = c.U, show = false, P = U.kind === 'door' ? doorMid(U) : U.center;
       if (canUse(U) && settled) {
@@ -680,17 +698,29 @@ import { progressMeter, soundMaster } from './lib/core.js';
         var on = tmp.z < 1 && tmp.z > -1 && Math.abs(tmp.x) < .92 && Math.abs(tmp.y) < .9, dx = P.x - eye.x, dy = P.y - eye.y, dz = P.z - eye.z, od = Math.hypot(dx, dy, dz);
         show = on && od < (free ? USE_RANGE + .15 : TOUR_RANGE) && (od < .5 || inSight(eye, P) || (U.top && inSight(eye, U.top)));   // its middle or its top in view (the guitar's middle hides behind the bed from some places)
         if (U.kind !== 'door' && !free) show = false;
-        if (show) c.el.style.transform = 'translate3d(' + ((tmp.x * .5 + .5) * vw).toFixed(1) + 'px,' + ((1 - (tmp.y * .5 + .5)) * vh - (U.kind === 'door' ? 0 : 40)).toFixed(1) + 'px,0)';
+        if (show) { c.x = (tmp.x * .5 + .5) * vw; c.y = (1 - (tmp.y * .5 + .5)) * vh - (U.kind === 'door' ? 0 : 40); c.od = od; }
       }
+      c.want = show;
       if (U.kind === 'door' && c.open !== U.open) { c.open = U.open; c.el.setAttribute('aria-label', (U.open ? 'Close' : 'Open') + ' the closet, ' + (U.key === 'doorL' ? 'left' : 'right') + ' door'); c.el.firstChild.textContent = c.el.verb + ' to ' + (U.open ? 'close' : 'open'); }   // only when it changes, not every frame
-      if (show !== c.shown) { c.shown = show; c.el.classList.toggle('is-on', show); c.el.tabIndex = show ? 0 : -1; if (!show && document.activeElement === c.el) c.el.blur(); }
+    }
+    // two chips that would overlap (the guitar and the record player stand close together): the farther one moves up above the nearer one
+    var on2 = chips.filter(function (c) { return c.want && c.U.kind !== 'door'; }).sort(function (a, b) { return a.od - b.od; });
+    for (i = 1; i < on2.length; i++) for (var j = 0; j < i; j++) {
+      var A2 = on2[j], B2 = on2[i], wA = A2.el.offsetWidth || 120, wB = B2.el.offsetWidth || 120;
+      if (Math.abs(A2.x - B2.x) < (wA + wB) / 2 + 6 && Math.abs(A2.y - B2.y) < 44) B2.y = A2.y - 46;
+    }
+    for (i = 0; i < chips.length; i++) {
+      c = chips[i]; var show2 = c.want;
+      if (show2) { var ctf = 'translate3d(' + c.x.toFixed(1) + 'px,' + c.y.toFixed(1) + 'px,0)'; if (c.tf !== ctf) { c.tf = ctf; c.el.style.transform = ctf; } }   // written only when it moves
+      if (show2 !== c.shown) { c.shown = show2; c.el.classList.toggle('is-on', show2); c.el.tabIndex = show2 ? 0 : -1; if (!show2 && document.activeElement === c.el) c.el.blur(); }
+      if (refocus && refocus.c === c && show2) { if (performance.now() < refocus.until && (!document.activeElement || document.activeElement === document.body)) c.el.focus({ preventScroll: true }); refocus = null; }
     }
   }
   function doorMid(d) { var t = doorTip(d, d.a); return tmp2.set((d.hinge[0] + t[0]) / 2, 1.05, (d.hinge[1] + t[1]) / 2); }
   var tmp2 = new Vector3();
 
   /* the games: loaded the first time you start one (assets/js/play-cube.js, play-guitar.js) */
-  var PLAY_V = '3';
+  var PLAY_V = '4';
   function loadPlay(k) {
     var P = window.__mrPlay = window.__mrPlay || {};
     if (P[k]) return Promise.resolve(P[k]);
@@ -700,21 +730,34 @@ import { progressMeter, soundMaster } from './lib/core.js';
       document.head.appendChild(s);
     });
   }
-  var playFrom = null, bonus = false, playSong;
+  var playFrom = null, bonus = false, playSong, refocus = null;
+  var music = new MusicLock(), musicH = {};   // one music source at a time: a guitar song pauses a record (it carries on afterwards); a record stops the guitar
+  function claimMusic(src, h) { if (h) musicH[src] = h; var p = music.claim(src); if (p && musicH[p] && musicH[p].pause) musicH[p].pause(); }
+  function releaseMusic(src) { var r = music.release(src); if (r && musicH[r] && musicH[r].resume) musicH[r].resume(); }
+  function litLike(m0, opt) {   // a new material lit exactly like m0 (the same baked light, lamps and daylight), for a game's own parts: no seam at any hour
+    var m = patch(new MeshBasicMaterial(opt || {}), m0.userData.kind || 'amb'), s = m0.userData, u = m.userData;
+    if (s.kind === 'lm') {
+      u.uS = s.uS; u.lmN = s.lmN; u.lmP = s.lmP; u.lmL = s.lmL; u.lmD = s.lmD; u.lmDay = s.lmDay; m.defines = Object.assign({}, m0.defines); m.lightMap = m0.lightMap; m.lightMapIntensity = 1;
+      for (var g in groups) if (groups[g].mats.indexOf(m0) >= 0) { groups[g].mats.push(m); break; }
+    }
+    m.side = FrontSide; return m;
+  }
   function startPlay(U) {
     if (playing) return;
     playing = U.kind; playFrom = document.activeElement; keys = {}; joy[0] = joy[1] = 0; vel[0] = vel[1] = 0; setHover(null);
-    root.classList.add('playing', 'playing-' + U.kind); document.dispatchEvent(new CustomEvent('room:play', { detail: { on: true, kind: U.kind } }));
+    var kind = U.kind; root.classList.add('playing', 'playing-' + U.kind); document.dispatchEvent(new CustomEvent('room:play', { detail: { on: true, kind: U.kind } }));
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
     var ctx = {
       T: { Group: Group, Mesh: Mesh, BufferGeometry: BufferGeometry, BufferAttribute: BufferAttribute, MeshMatcapMaterial: MeshMatcapMaterial, CanvasTexture: CanvasTexture, SRGBColorSpace: SRGBColorSpace,
-           Vector3: Vector3, Vector2: Vector2, Quaternion: Quaternion, Matrix4: Matrix4, Raycaster: Raycaster, Color: Color, Box3: Box3 },
-      scene: scene, camera: camera, calm: calm, node: U.node, rest: U.rest, kick: function () { kick(); }, audio: audio,
-      out: function () { return SND.output(); }, sound: function (v) { SND.set(v); },   // the site's master volume; a song switches it on
+           MeshBasicMaterial: MeshBasicMaterial, Vector3: Vector3, Vector2: Vector2, Quaternion: Quaternion, Matrix4: Matrix4, Raycaster: Raycaster, Color: Color, Box3: Box3 },
+      scene: scene, camera: camera, calm: calm, node: U.node, rest: U.rest, parts: U.parts, kick: function () { kick(); }, audio: audio,
+      out: function () { return SND.output(); }, sound: function (v) { if (v !== undefined) SND.set(!!v); return SND.on; },   // the site's master switch: sound() reads it, sound(true/false) sets it (a song switches it on). Calling it with nothing used to switch it off.
       unlocked: function () { return bonus; }, song: playSong,                          // the bonus song (everything found), and one to start straight away
       dim: function (a) { playDimTo = a; kick(); },
       view: function (v) { playView = v; kick(); },   // { e: [x, y, z], t: [x, y, z] } or null: where the camera should stand while playing
-      hook: function (f) { playHook = f; kick(); },   // f(dt) is called every frame; return true while anything is still moving
+      hook: function (f) { if (f) hooks[kind] = f; else delete hooks[kind]; kick(); },   // f(dt) is called every frame (one per game, kept after the game closes until it passes null); return true while anything is still moving
+      music: { claim: function (h) { claimMusic(kind, h); }, release: function () { releaseMusic(kind); } },   // h: { pause(), resume() }, called when another source starts / stops
+      lit: function (m0, opt) { var m = litLike(m0, opt); U.mats.push(m); return m; },   // a material for the game's own parts, lit like m0 (glows with the rest on hover)
       light: function () { return clamp(.18 + .6 * on[2] + .35 * on[3] + .9 * dayAmt, .15, 1.15); },   // how bright the desk is right now, for objects with no baked light
       exit: function () { stopPlay(); }
     };
@@ -724,10 +767,12 @@ import { progressMeter, soundMaster } from './lib/core.js';
   }
   function stopPlay() {
     if (!playing) return;
-    var k = playing; playing = null; playHook = null; playView = null; playDimTo = 0; keys = {}; joy[0] = joy[1] = 0; vel[0] = vel[1] = 0;
+    var k = playing; playing = null; playView = null; playDimTo = 0; keys = {}; joy[0] = joy[1] = 0; vel[0] = vel[1] = 0;
     root.classList.remove('playing', 'playing-' + k); document.dispatchEvent(new CustomEvent('room:play', { detail: { on: false, kind: k } }));
     var back = chips.filter(function (c) { return c.U.kind === k; })[0];
-    if (back && back.shown) back.el.focus({ preventScroll: true }); else if (playFrom && playFrom.focus && document.contains(playFrom)) playFrom.focus({ preventScroll: true });
+    if (back && back.shown) back.el.focus({ preventScroll: true });
+    else if (back) { refocus = { c: back, until: performance.now() + 3000 }; if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); }   // its chip shows once the camera is back: focus goes there then
+    else if (playFrom && playFrom.focus && document.contains(playFrom)) playFrom.focus({ preventScroll: true });
     kick();
   }
   var playCam = 0;   // camera easing towards / away from a game's view
@@ -785,7 +830,18 @@ import { progressMeter, soundMaster } from './lib/core.js';
     if (Math.abs(renderer.getPixelRatio() - dpr) > .001 || dirtySize) { renderer.setPixelRatio(dpr); renderer.setSize(window.innerWidth, window.innerHeight, false); dirtySize = false; }
   }
   var dirtySize = true;
-  function progress() { var max = film ? film.offsetHeight - window.innerHeight : 1; return clamp(window.pageYOffset / Math.max(1, max), 0, 1); }
+  /* reading the page's layout (sizes, positions, what is under the pointer) makes the browser lay the page out again if anything
+     changed since. A frame used to read, write, read again and so on: 3-4 full layouts a frame, measured at 12-15 ms of a phone
+     frame. Now every frame reads everything it needs here, once, at its start, and after that only writes. */
+  var VW = window.innerWidth, VH = window.innerHeight, filmH = 0, scrollTop = 0, cover = [], needPick = false;
+  var COVER = '.fx.is-live .note__card, .fx.is-live.note, .fx.is-live.layer__copy, #steps, #chev, #dock > *, .rail a, .hud:not([hidden]), .stick:not([hidden])';
+  function readDom() {
+    VW = window.innerWidth; VH = window.innerHeight; filmH = film ? film.offsetHeight : 0; scrollTop = window.pageYOffset;
+    cover.length = 0;   // the paper notes, hero cards and on-screen controls: dots never sit on top of them (a dot under the page dots could not be clicked)
+    if (ready) $$(COVER).forEach(function (el) { var b = el.getBoundingClientRect(); if (b.width && b.height) cover.push(b); });
+    if (needPick) { needPick = false; repick(); }   // what is under the pointer, now that the camera has moved (elementFromPoint is a read too)
+  }
+  function progress() { return film ? clamp(scrollTop / Math.max(1, filmH - VH), 0, 1) : 0; }
   // the lights: moon (room light), monitor, desk lamp, floor lamp, LED strip -> layer weights, glows and exposure
   var flick = 1;
   // by day the lamps and the string lights fade back (they are still on, but daylight swamps them): the 'practical' layer at
@@ -817,7 +873,11 @@ import { progressMeter, soundMaster } from './lib/core.js';
   var frames = [], bench = null, hiShown = null;
 
   function frame(now) {
-    raf = null; var dt = idle ? .016 : Math.min(.12, (now - last) / 1000 || .016), i; last = now; idle = false;   // real elapsed time, so a slow machine keeps up with the scroll instead of playing in slow motion
+    raf = null; readDom();
+    // a scroll that does not move the camera (down in the detail sections, where the tour has ended): nothing to draw
+    if (scrollOnly && idle && !dirty && ready && intro >= 1 && progress() === pShown && document.body.classList.contains('dim')) { scrollOnly = false; return; }
+    scrollOnly = false;
+    var dt = idle ? .016 : Math.min(.12, (now - last) / 1000 || .016), i; last = now; idle = false;   // real elapsed time, so a slow machine keeps up with the scroll instead of playing in slow motion
     // dynamic resolution: a slow GPU draws fewer pixels only while the view moves; the frame you stop on is drawn sharp
     var tt = wantSharp ? (SHARP ? -1 : 0) : skyStill ? 4 : tier; if (retier || tt !== applied) { retier = false; applied = tt; resize(); }   // dawn/dusk while you stand still: the screen's own resolution, never a dynamic drop (supersampling every frame was measured: 120-190 late frames on Iris Xe)
     if (!ready) { renderer.render(scene, camera); return; }
@@ -837,13 +897,13 @@ import { progressMeter, soundMaster } from './lib/core.js';
     flick = (intro > .3 && intro < .42) ? (Math.sin(time * 70) > 0 ? 1 : .25) : 1;
     sx += (px - sx) * .07; sy += (py - sy) * .07;
     setDay(); refreshLights(); if (updateMix(dt, false, travelling)) dirty = true;
-    var doorsMoving = doorStep(dt), playBusy = playHook ? !!playHook(dt) : false;
+    var doorsMoving = doorStep(dt), playBusy = false; for (var hk in hooks) if (hooks[hk] && hooks[hk](dt)) playBusy = true;
     playDim += (playDimTo - playDim) * (calm ? 1 : 1 - Math.exp(-dt * 6)); if (Math.abs(playDim - playDimTo) < .002) playDim = playDimTo;
     dimMat.uniforms.uA.value = playDim; dimQuad.visible = playDim > .002;
     playCam += ((playView ? 1 : 0) - playCam) * (calm ? 1 : 1 - Math.exp(-dt * 4.5)); if (Math.abs(playCam - (playView ? 1 : 0)) < .002) playCam = playView ? 1 : 0;
 
     // where the camera wants to be: the scroll position, or right in front of the thing you clicked
-    var aspect = window.innerWidth / Math.max(1, window.innerHeight), c = camAt(pShown), want2 = focus ? focusPose(focus) : c, e = want2[0], t = want2[1], walking = free && !focus && cur, mx = 0, mz = 0;
+    var aspect = VW / Math.max(1, VH), c = camAt(pShown), want2 = focus ? focusPose(focus) : c, e = want2[0], t = want2[1], walking = free && !focus && cur, mx = 0, mz = 0;
     if (walking) { // you are steering: keys, the on-screen stick, and drag to look
       if (!playing) {   // a game has every walking control: you stand still until you leave it
         mx = (keys.d ? 1 : 0) - (keys.a ? 1 : 0) + joy[0]; mz = (keys.w ? 1 : 0) - (keys.s ? 1 : 0) + joy[1]; var ml = Math.hypot(mx, mz); if (ml > 1) { mx /= ml; mz /= ml; }
@@ -875,16 +935,15 @@ import { progressMeter, soundMaster } from './lib/core.js';
     var kx = aspect > 1.15 ? -.24 * fAmt : 0, ky = aspect < .9 ? .3 * (pShown > .12 || focus ? 1 : .5) * Math.max(par, fAmt) : 0;   // slide the picture on screen to leave room for the copy
     if (kx || ky) { camera.projectionMatrix.elements[8] -= kx; camera.projectionMatrix.elements[9] -= ky; camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert(); }
     camera.updateMatrixWorld();
-    shadeMat.uniforms.uMob.value = window.innerWidth <= 980 ? 1 : 0; shadeMat.uniforms.uScrim.value = par;
+    shadeMat.uniforms.uMob.value = VW <= 980 ? 1 : 0; shadeMat.uniforms.uScrim.value = par;
     if (hi !== hiShown) { if (hiShown && hiMats[hiShown]) hiMats[hiShown].forEach(function (m) { m.userData.uHi.value = 0; }); if (hi && hiMats[hi]) hiMats[hi].forEach(function (m) { m.userData.uHi.value = 1; }); hiShown = hi; }
 
     renderer.render(scene, camera);
 
     // hotspots follow their objects
     var stop = 0, best = 9; STOPS.forEach(function (s, n) { var d2 = Math.abs(pShown - s); if (d2 < best) { best = d2; stop = n; } });
-    var moving = !free && moved > dt * 1.8, dim = document.body.classList.contains('dim') || !!playing, vw = window.innerWidth, vh = window.innerHeight;
-    var cover = [];   // the paper notes, hero cards and on-screen controls: dots never sit on top of them (a dot under the page dots could not be clicked)
-    $$('.fx.is-live .note__card, .fx.is-live.note, .fx.is-live.layer__copy, #steps, #chev, #dock > *, .hud:not([hidden]), .stick:not([hidden])').forEach(function (el) { var b = el.getBoundingClientRect(); if (b.width && b.height) cover.push(b); });
+    var moving = !free && moved > dt * 1.8, dim = document.body.classList.contains('dim') || !!playing, vw = VW, vh = VH;   // cover: read in readDom()
+    todPause(dim || document.hidden);
     for (i = 0; i < spots.length; i++) {
       var s = spots[i], P = s.p, ox = P[0] - eye.x, oy = P[1] - eye.y, oz = P[2] - eye.z, od = Math.hypot(ox, oy, oz);
       tmp.set(P[0], P[1], P[2]).project(camera);
@@ -893,9 +952,14 @@ import { progressMeter, soundMaster } from './lib/core.js';
       var seen = qv && od < 7 && (od < .5 || !blocked([eye.x, eye.y, eye.z], [ox / od, oy / od, oz / od], od - .4, P));
       var show = settled && !dim && !moving && seen && qv[0] > 24 && qv[0] < vw - 24 && qv[1] > 76 && qv[1] < vh * (aspect < .9 && stop > 0 && !focus && !free ? .6 : 1) - 44;
       for (var cc = 0; show && cc < cover.length; cc++) { var cb = cover[cc]; if (qv[0] > cb.left - 16 && qv[0] < cb.right + 16 && qv[1] > cb.top - 16 && qv[1] < cb.bottom + 16) show = false; }
-      if (qv) s.el.style.transform = 'translate3d(' + qv[0].toFixed(1) + 'px,' + qv[1].toFixed(1) + 'px,0)';
-      var kk = Math.round(clamp(1.95 - od * .2, .72, 1.6) * 20) / 20;   // dot size: about 10 px across the room, about 22 px up close
-      if (s.k !== kk) { s.k = kk; s.el.style.setProperty('--k', kk); }
+      // a dot is moved and sized only while it shows or fades out (~0.4 s), and only when that changes: writing all twenty every
+      // frame made the browser restyle them (and restart their size transition) on every frame
+      s.fade = show ? 26 : Math.max(0, (s.fade || 0) - 1);
+      if (qv && s.fade) {
+        var tf = 'translate3d(' + qv[0].toFixed(1) + 'px,' + qv[1].toFixed(1) + 'px,0)'; if (s.tf !== tf) { s.tf = tf; s.el.style.transform = tf; }
+        var kk = Math.round(clamp(1.95 - od * .2, .72, 1.6) * 20) / 20;   // dot size: about 10 px across the room, about 22 px up close
+        if (s.k !== kk) { s.k = kk; s.el.style.setProperty('--k', kk); }
+      }
       s.want = show; s.qv = qv; s.od = od;
     }
     // the wall: one dot from afar, one per frame once you are close (2.8 m) or the five frames sit clearly apart on screen (a phone's view stands further back)
@@ -915,7 +979,7 @@ import { progressMeter, soundMaster } from './lib/core.js';
     frames.push(dt * 1000); if (frames.length > (bench ? 4000 : 240)) frames.shift();
     // only while the camera moves: a changing sky alone (dawn, dusk) never lowers the resolution
     var camMoved = moved > .0006 || turned > .0015 || Math.abs(p - pShown) > .0004 || (walking && (Math.abs(vel[0]) + Math.abs(vel[1]) > .002 || keys.q || keys.e || keys.lu || keys.ld)) || playMoving();
-    if (camMoved && ptr && now - lastPick > 150) { lastPick = now; repick(); }   // what is under the pointer changes as you move (at most every 150 ms)
+    if (camMoved && ptr && now - lastPick > 150) { lastPick = now; needPick = true; }   // what is under the pointer changes as you move (at most every 150 ms; read at the start of the next frame)
     if (!lazyP && free && camMoved && uses.doorL && Math.hypot(fpos[0] - uses.doorL.hinge[0], fpos[2] - uses.doorL.hinge[1]) < 3) loadLazy();   // walking up to the closet
     if (!calm && intro >= 1 && !bench && applied >= 0 && camMoved) {
       // averaged, because with vsync a device managing 50 fps alternates 16.7 and 33 ms frames: counting only long frames never trips
@@ -930,13 +994,15 @@ import { progressMeter, soundMaster } from './lib/core.js';
     // once the sky settles the room goes back to drawing only on demand, with one sharp frame.
     var sky = skyLive(); skyStill = !busy && sky;
     if (busy || sky) wantSharp = false;
-    if (busy || sky) { dirty = false; kick(); } else if (applied >= 0 && (SHARP || applied > 0)) { wantSharp = true; dirty = false; kick(); } else if (dirty) { dirty = false; kick(); } else idle = true;
+    // the sky alone changes so slowly (a whole dawn takes ~30 s) that 10 frames a second look the same as 60 and cost a sixth
+    if (busy) { dirty = false; kick(); } else if (sky) { dirty = false; if (!skyT) skyT = setTimeout(function () { skyT = 0; dirty = true; kick(); }, 100); } else if (applied >= 0 && (SHARP || applied > 0)) { wantSharp = true; dirty = false; kick(); } else if (dirty) { dirty = false; kick(); } else idle = true;
   }
-  function kick() { if (!raf && visible) raf = requestAnimationFrame(frame); }
-  window.addEventListener('scroll', function () { dirty = true; kick(); }, { passive: true });
+  var scrollOnly = false, skyT = 0;   // the next frame was asked for by a scroll alone (any other kick clears it); the next dawn/dusk frame
+  function kick() { scrollOnly = false; if (!raf && visible) raf = requestAnimationFrame(frame); }
+  window.addEventListener('scroll', function () { var had = !!raf; kick(); if (!had && raf) scrollOnly = true; }, { passive: true });
   window.addEventListener('resize', function () { dirtySize = true; dirty = true; resize(); if (raf) cancelAnimationFrame(raf); raf = null; frame(performance.now()); });
   window.addEventListener('pageshow', function () { dirty = true; kick(); });
-  window.addEventListener('pointermove', function (e) { if (calm || e.pointerType === 'touch') return; px = e.clientX / window.innerWidth - .5; py = e.clientY / window.innerHeight - .5; kick(); }, { passive: true });
+  window.addEventListener('pointermove', function (e) { if (calm || e.pointerType === 'touch') return; px = e.clientX / VW - .5; py = e.clientY / VH - .5; kick(); }, { passive: true });
   // keyboard: W A S D (or the arrow keys once you are walking) to move, Q and E to turn
   var KEYMAP = { w: 'w', a: 'a', s: 's', d: 'd', q: 'q', e: 'e', arrowup: 'lu', arrowdown: 'ld', arrowleft: 'q', arrowright: 'e' };   // W/S walk; the up/down arrows look up and down
   function typing(el) { return el && (/^(input|textarea|select)$/i.test(el.tagName) || el.isContentEditable); }
@@ -952,7 +1018,8 @@ import { progressMeter, soundMaster } from './lib/core.js';
   });
   window.addEventListener('keyup', function (ev) { var k = KEYMAP[(ev.key || '').toLowerCase()]; if (k) { keys[k] = 0; kick(); } });
   window.addEventListener('blur', function () { keys = {}; joy[0] = joy[1] = 0; });
-  document.addEventListener('visibilitychange', function () { visible = !document.hidden; if (visible) { last = performance.now(); kick(); } });
+  new MutationObserver(function () { todPause(document.hidden || document.body.classList.contains('dim') || !!playing); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });   // the moment a game or dialog dims the room
+  document.addEventListener('visibilitychange', function () { visible = !document.hidden; todPause(!visible || document.body.classList.contains('dim')); if (visible) { last = performance.now(); kick(); } });
   canvas.addEventListener('webglcontextlost', function (e) { e.preventDefault(); noWebGL('WebGL context lost'); });
 
   /* ------------------------------------------------------------ boot */
@@ -960,7 +1027,7 @@ import { progressMeter, soundMaster } from './lib/core.js';
   if (window.pageYOffset > 4) { intro = 1; }          // arriving mid-page: skip the intro
   last = performance.now(); kick();
 
-  if (/[?&]debug/.test(q)) window.__room = { SPOT: SPOT, OCC: OCC, blocked: blocked, uW: uW, uL: uL, setClock: function (h) { todStart = h; todT0 = performance.now(); todFixed = null; }, stats: function () { var l = 0; for (var g in groups) l += groups[g].live.value; return { remixes: remixN, live: l }; }, groups: groups,
+  if (/[?&]debug/.test(q)) window.__room = { SPOT: SPOT, OCC: OCC, blocked: blocked, uW: uW, uL: uL, setClock: function (h) { todStart = h; todT0 = performance.now(); if (todPaused !== null) todPaused = todT0; todFixed = null; }, hour: function () { return hourNow(); }, stats: function () { var l = 0; for (var g in groups) l += groups[g].live.value; return { remixes: remixN, live: l }; }, groups: groups,
     remixAll: function () { for (var g in groups) groups[g].stale = true; updateMix(0, true); }, renderer: renderer, scene: scene, camera: camera, sky: sky, kick: function () { dirty = true; kick(); },
     uses: uses, pickAt: function (x, y) { var U = pickAt(x, y); return U ? U.key : null; }, use: function (k) { return use(uses[k]); }, hover: function () { return hoverU ? hoverU.key : null; },
     walker: function () { return { pos: fpos.slice(), yaw: yaw, pitch: pitch, free: free, keys: Object.keys(keys).filter(function (k) { return keys[k]; }), joy: joy.slice() }; },
@@ -982,7 +1049,13 @@ import { progressMeter, soundMaster } from './lib/core.js';
     stops: STOPS, progress: function () { return p; },
     ready: function () { return ready && later; }, profile: PROFILE, held: function () { return HOLD && !loadStarted; },
     sound: function (v) { if (v !== undefined) { SND.set(v); if (v) SND.output(); } return SND.on; },   // the speaker button (site.js): on/off for this visit only; switching on (a click) also unlocks audio (iOS)
-    unlock: function () { bonus = true; },                                       // everything found: the guitar's bonus song
+    unlock: function () { bonus = true; },                                       // everything found: the guitar's bonus song and the bonus record
+    // the "Now playing" pill in the dock (site.js): 'toggle' / 'stop' the record that is still playing, or 'open' the record player again
+    record: function (cmd) {
+      var R = window.__mrPlay && window.__mrPlay.records, U = uses.records;
+      if (cmd === 'open') { if (!ready || !U || playing) return false; if (!free) setFree(true); focus = null; startPlay(U); return true; }
+      return R && R.remote ? R.remote(cmd) : false;
+    },
     playBonus: function () {   // the reward card's button: walk mode, then the guitar with the bonus song
       var U = uses.guitar; if (!ready || !U || playing) return false;
       bonus = true; if (!free) setFree(true); playSong = 6; startPlay(U); return true;

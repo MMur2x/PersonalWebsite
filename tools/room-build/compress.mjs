@@ -10,6 +10,7 @@ import { dedup, prune, weld, reorder, quantize, simplify } from "@gltf-transform
 import { MeshoptEncoder, MeshoptDecoder, MeshoptSimplifier } from "meshoptimizer";
 import { encodeToKTX2 } from "ktx2-encoder";
 import { fixMaterials } from "./matfix.mjs";
+import { trimDoc, simplifyFar } from "./trim.mjs";
 import sharp from "sharp"; import fs from "fs"; import path from "path";
 
 const [PROFILE, IN, OUT, LM_IN, LM_OUT] = process.argv.slice(2);
@@ -66,10 +67,12 @@ for (const mesh of root.listMeshes()) for (const p of mesh.listPrimitives()) if 
   p.setAttribute("NORMAL", null); p.setAttribute("TANGENT", null); normalsDropped++;
 }
 console.log("unlit: ORM textures dropped from", ormDropped, "materials; normals dropped from", normalsDropped, "primitives");
+console.log("trim", JSON.stringify(await trimDoc(doc)));   // glowing materials' unread ORM textures, helper empties, the camera (trim.mjs)
 await doc.transform(dedup(), prune({ keepLeaves: true, keepAttributes: true }), weld());
 // simplify: SIMPLIFY="ratio,error" overrides (for A/B tests). Desktop 0.5: measured on Intel Iris Xe, ~4 ms a frame cheaper at the opening view
 const [SR, SE] = (process.env.SIMPLIFY || (MOBILE ? "0.5,0.0005" : "0.5,0.0005")).split(",").map(Number);
 await doc.transform(simplify({ simplifier: MeshoptSimplifier, ratio: SR, error: SE, lockBorder: true }));
+console.log("far simplify [before, after tris]", JSON.stringify(await simplifyFar(doc)));   // the potted plants (trim.mjs FAR)
 
 // 4. textures
 const rep = [];
@@ -108,7 +111,7 @@ console.log("vertex lightmap scales", JSON.stringify(vlm));
 // 5. geometry
 // Quantizing moves each mesh's origin to the middle of its own bounds. The things you can use need their Blender origin
 // (the closet doors turn on their hinge line), so each gets a parent node, with the original name, at that origin.
-const PIVOTS = /^(closet_door_[LR](_in)?|rubik|guitar)$/;
+const PIVOTS = /^(closet_door_[LR](_in)?|rubik|guitar|record_player_(platter|disc|label|arm))$/;   // records: the record player's moving parts turn on the spindle and the arm's bearing
 const pivots = root.listNodes().filter(n => PIVOTS.test(n.getName())).map(n => ({ n, m: n.getMatrix().slice() }));
 await doc.transform(reorder({ encoder: MeshoptEncoder }), quantize({ pattern: /^(POSITION|NORMAL|TANGENT|TEXCOORD_\d+)$/ }));
 const mul = (a, b) => { const o = new Array(16); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) { let v = 0; for (let k = 0; k < 4; k++) v += a[k * 4 + r] * b[c * 4 + k]; o[c * 4 + r] = v; } return o; };

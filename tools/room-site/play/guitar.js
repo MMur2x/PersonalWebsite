@@ -150,16 +150,16 @@ function makeUI() {
     <button type="button" class="gtrui__pausebtn" data-a="pause" aria-label="Pause">&#10074;&#10074; Pause</button>
     <div class="gtrui__pads" data-pads></div>
     <div class="gtrui__panel" data-p="load"><p>Tuning up&hellip;</p></div>
-    <div class="gtrui__panel" data-p="how" role="group" aria-labelledby="gHowH">
+    <div class="gtrui__panel howcard" data-p="how" role="group" aria-labelledby="gHowH">
       <h2 id="gHowH">How to play</h2>
       <div class="gtrui__demo" data-demo aria-hidden="true"></div>
-      <ul class="gtrui__list">
+      <ul class="gtrui__list howcard__list">
         <li>Notes slide down the lanes. <b>Hit each note as it reaches the line</b>: ${touchOnly ? '<b>tap its lane</b>' : keysLine + ', or tap the lanes on a touch screen'}.</li>
         <li><b>Hold long notes</b>: keep ${touchOnly ? 'your finger' : 'the key'} down until the tail ends.</li>
         <li><b>Easy</b> has three or four lanes and one note at a time. <b>Normal</b> uses all five, adds chords (two notes at once) and can be failed if you miss too many.</li>
         <li>${touchOnly ? 'The <b>Pause</b> button pauses. <b>Put the guitar back</b> is in the menu.' : '<kbd>P</kbd> pauses. <kbd>Esc</kbd> puts the guitar back.'}</li>
       </ul>
-      <div class="gtrui__row gtrui__foot"><button type="button" class="is-main" data-a="play">Play &rarr;</button><button type="button" data-a="howback" hidden>Back to the menu</button></div>
+      <div class="gtrui__row gtrui__foot howcard__foot"><button type="button" class="is-main howcard__go" data-a="play">Play &rarr;</button><button type="button" data-a="howback" hidden>Back to the menu</button></div>
     </div>
     <div class="gtrui__panel" data-p="menu" role="group" aria-labelledby="gMenuH">
       <h2 id="gMenuH">Play the guitar</h2><p class="gtrui__sub" data-count></p>
@@ -319,6 +319,7 @@ function keyMsg(s) { const m = ui.root.querySelector('[data-keymsg]'); m.textCon
 function startSong(i) {
   const chart = CHARTS[i], lv = settings.level, notes = notesOf(chart, lv), tm = tempoMap(chart.tempo), spb = 60 / chart.tempo[0][1];
   if (ctx.sound) ctx.sound(true);   // starting a song switches the site's sound on (the speaker button shows it)
+  if (ctx.music) ctx.music.claim({ pause: () => pause() });   // one music source at a time: a record that is playing waits until you put the guitar back
   sound();
   A.prepare([...new Set(notes.map(n => n.pitch))]);
   const back = [];
@@ -553,6 +554,7 @@ async function open(c) {
 function close() {
   if (!active) return; active = false;
   endSong(); calStop(); cancelAnimationFrame(raf);
+  if (ctx.music) ctx.music.release();   // the record that was playing (if any) carries on
   window.removeEventListener('keydown', keyDown, true); window.removeEventListener('keyup', keyUp, true); window.removeEventListener('blur', blurAll);
   document.removeEventListener('visibilitychange', onHidden); window.removeEventListener('resize', resize); document.removeEventListener('room:sound', sound);
   if (ui) { ui.root.remove(); ui = null; }

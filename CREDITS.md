@@ -40,6 +40,22 @@ The guitar game in the room plays seven tunes, all in the public domain (the sev
 | William Tell Overture (finale galop) | Gioachino Rossini, 1829 | Public domain |
 | Jingle Bells (bonus song) | James Lord Pierpont, 1857 | Public domain |
 
+### The record player's records
+
+The record player by the bed plays seven real recordings (the seventh, The Entertainer, unlocks once everything in the room is found). For every one, **both the composition and the recording** are free to use: each file page on Wikimedia Commons was read for the licence of the recording itself, not just the music. Recordings under CC BY, CC BY-SA, non-commercial terms, historical recordings still protected in the US (anything before 1923 that isn't clearly released, or later commercial pressings) and Internet Archive 78s were left out. The files were trimmed, levelled to the same loudness and encoded to MP3 for this site by `tools/room-build/records_audio.py` (in `assets/audio/records/`). Musopen asks for a link to musopen.org where its recordings are used: https://musopen.org/
+
+| File | Piece | Composer | Performer | Recording licence | Source |
+|---|---|---|---|---|---|
+| `clairdelune.mp3` | Clair de lune (Suite bergamasque), arranged for brass | Claude Debussy (c. 1890, public domain) | Wright Brass, United States Air Force Band of Flight (from *Blue Skies*, 1993) | Public domain: a work of the US Air Force (PD-USGov-Military-Air Force) | https://commons.wikimedia.org/wiki/File:Clair_de_Lune_-_Wright_Brass_-_United_States_Air_Force_Band_of_Flight.mp3 (originally https://www.music.af.mil/Multimedia/Music/Public-Domain-Music/) |
+| `gymnopedie.mp3` | Gymnopédie No. 1 | Erik Satie (1888, public domain) | Robin Alciatore, piano, for Musopen | Public domain (released by the performer through Musopen, PD-author) | https://commons.wikimedia.org/wiki/File:Erik_Satie_-_gymnopedies_-_la_1_ere._lent_et_douloureux.ogg |
+| `nocturne.mp3` | Nocturne in E-flat major, Op. 9 No. 2 | Frédéric Chopin (1832, public domain) | Frank Lévy, piano, for Musopen's "Set Chopin Free" | Public domain (Musopen, PD-author) | https://commons.wikimedia.org/wiki/File:Chopin_-_Nocturne_No._2_in_E-flat_major,_Op._9_No._2_(Frank_Levy).flac |
+| `cello.mp3` | Cello Suite No. 1 in G major, BWV 1007: Prélude | Johann Sebastian Bach (c. 1720, public domain) | "Chris" (Wikimedia Commons user Fopseh), cello, 2024 | CC0 1.0 (released into the public domain by the performer) | https://commons.wikimedia.org/wiki/File:Bach_Cello_Suite_1_Prelude_(BWV_1007)_Played_by_Chris.ogg |
+| `moonlight.mp3` | Piano Sonata No. 14 "Moonlight", Op. 27 No. 2: I. Adagio sostenuto | Ludwig van Beethoven (1801, public domain) | Paul Pitman, piano, for Musopen | Public domain (Musopen, PD-author; OTRS ticket 2008012110017088) | https://commons.wikimedia.org/wiki/File:Ludwig_van_Beethoven_-_sonata_no._14_in_c_sharp_minor_%27moonlight%27,_op._27_no._2_-_i._adagio_sostenuto.ogg |
+| `aria.mp3` | Goldberg Variations, BWV 988: Aria | Johann Sebastian Bach (1741, public domain) | Kimiko Ishizaka, piano (the Open Goldberg Variations, 2012) | CC0 1.0 | https://commons.wikimedia.org/wiki/File:Kimiko_Ishizaka_-_01_-_Aria.ogg |
+| `entertainer.mp3` (bonus) | The Entertainer | Scott Joplin (1902, public domain) | Piano roll, from *Frog Legs: Ragtime Era Favorites* (Free Music Archive) | CC0 1.0 (the performance); composition PD | https://commons.wikimedia.org/wiki/File:Scott_Joplin_-_04_-_The_Entertainer_1902_piano_roll.mp3 |
+
+No piece here is one of the guitar game's tunes. Clair de lune is a brass arrangement because no solo-piano recording of it on Commons is public domain or CC0 as a recording (the ones checked are CC BY or CC BY-SA).
+
 ## Privacy
 
 The site sets no cookies and stores nothing in your browser. Optional visit counting uses GoatCounter (no cookies, no personal data, respects Do Not Track); it is switched off. See README.md, "Privacy".
