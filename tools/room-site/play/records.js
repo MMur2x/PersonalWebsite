@@ -101,6 +101,7 @@ function setOrder(o) { if (G3) G3.order.forEach(n => n && n.traverse(m => { if (
 function setArt(rec) { if (!G3 || G3.art === rec) return; G3.art = rec; drawLabel(G3.lcv, rec); G3.tex.needsUpdate = true; if (G3.ln.material !== G3.artMat) { G3.ln.geometry.setAttribute('uv', G3.artUV); G3.ln.material = G3.artMat; } ctx.kick(); }
 
 const ease = x => x * x * (3 - 2 * x);
+let qTmp = null, yAxis = null, vTmp = null;   // made once: nothing is allocated per frame
 function hook(dt) {
   const G = G3; if (!G) return false;
   let busy = false;
@@ -121,14 +122,15 @@ function hook(dt) {
     if (u >= 1) { V.disc = 0; V.swap = null; }
   }
   const P = G.P, R = G.rest;
-  P.arm.quaternion.copy(R.arm.q).multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), V.arm)); P.arm.position.y = R.arm.p.y + V.lift * .007;
+  if (!qTmp) { qTmp = new T.Quaternion(); yAxis = new T.Vector3(0, 1, 0); vTmp = new T.Vector3(); }
+  P.arm.quaternion.copy(R.arm.q).multiply(qTmp.setFromAxisAngle(yAxis, V.arm)); P.arm.position.y = R.arm.p.y + V.lift * .007;
   P.disc.position.y = R.disc.p.y + V.disc; P.label.position.y = R.label.p.y + V.disc;
   G.tex.rotation = V.ang; G.strobe.rotation.y = -V.ang;
   const on = !!(deck && deck.record && (V.spinTo || V.w > .05));
   G.led.visible = on; if (on) G.led.position.set(deck.speed === 45 ? 6.125 : 6.09, .5572, .585);
   if (!active) {   // put back but still playing: drawn only while you can see it from close by (every frame costs)
     if (!busy) { if (!(deck && deck.playing)) ctx.hook(null); return false; }
-    const cam = ctx.camera, d = cam.position.distanceTo(G.spW), p = G.spW.clone().project(cam);
+    const cam = ctx.camera, d = cam.position.distanceTo(G.spW), p = vTmp.copy(G.spW).project(cam);
     return d < 3.4 && p.z < 1 && Math.abs(p.x) < 1.1 && Math.abs(p.y) < 1.1;
   }
   return busy;
@@ -518,6 +520,7 @@ if (typeof window !== 'undefined') window.__mrPlay.records = {
   debug: {   // for the automated checks
     state: () => deck && { idx: deck.idx, id: deck.record && deck.record.id, state: deck.state, t: deck.t, audio: A ? A.time() : 0, paused: A ? A.el.paused : true, speed: deck.speed, rate: A ? A.el.playbackRate : 1, dur: deck.dur, playAll: deck.playAll, screen: ui && ui.root.getAttribute('data-s'), arm: V.arm, armTo: V.armTo, lift: V.lift, w: V.w, spin: V.spinTo, active, needle: A && A.needle, art: G3 && G3.art && G3.art.id },
     choose: i => choose(i), act, setSpeed, close, remote, settings,
+    tap: () => ({ ac: A && A.ac, out: ctx && ctx.out && ctx.out() }),   // the master output, for measuring levels and clicks
     armScreen: () => { const nd = needleAt(V.arm), a = screenOf(ARM.pivot[0], .567, ARM.pivot[1]), b = screenOf(nd[0], .566, nd[1]); return { pivot: a.slice(0, 2), needle: b.slice(0, 2) }; },
     screenAtAngle: ang => { const nd = needleAt(ang); return screenOf(nd[0], .566, nd[1]).slice(0, 2); },
     angles: { rest: REST, out: A_OUT, in: A_IN },

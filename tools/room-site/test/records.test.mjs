@@ -139,4 +139,36 @@ test('keys: only while the record player is open, and never the walking keys els
   assert.equal(backOf('player'), 'crate'); assert.equal(backOf('crate'), null);
 });
 
+test('volume: the default plays the files as they are; full volume never clips a -1 dBFS peak', async () => {
+  const { volGain } = await import('../play/records-audio.js');
+  near(volGain(.8), 1, 1e-9); assert.equal(volGain(0), 0);
+  assert.ok(volGain(1) * Math.pow(10, -1 / 20) < 1, 'peak under 0 dBFS at full volume');
+  for (let v = 0; v < 1; v += .05) assert.ok(volGain(v + .05) > volGain(v), 'always louder as it goes up');
+});
+
+test('fades: quick changes (pause then play within the fade) never leave the music stuck silent', async () => {
+  const { makeRecordAudio } = await import('../play/records-audio.js');
+  // a fake Web Audio with the one rule that matters: a value curve may not overlap another automation event
+  let now = 0; const mkParam = v => { const p = { value: v, ev: [], cancelAndHoldAtTime(t) { p.value = p.at(t); p.ev = []; }, cancelScheduledValues(t) { p.ev = p.ev.filter(e => e.t0 < t); },
+      at(t) { for (const e of p.ev) if (t >= e.t0 && t <= e.t1) return e.c[Math.min(e.c.length - 1, Math.floor((t - e.t0) / (e.t1 - e.t0) * (e.c.length - 1)))]; const done = p.ev.filter(e => e.t1 < t).pop(); return done ? done.c[done.c.length - 1] : p.value; },
+      setValueCurveAtTime(c, t, d) { if (p.ev.some(e => t < e.t1 && t + d > e.t0)) throw new Error('NotSupportedError: overlap'); p.ev.push({ t0: t, t1: t + d, c: Array.from(c) }); },
+      setValueAtTime(x, t) { p.ev.push({ t0: t, t1: t, c: [x] }); }, linearRampToValueAtTime(x, t) { p.ev.push({ t0: now, t1: t, c: [p.value, x] }); }, setTargetAtTime(x) { p.value = x; } }; return p; };
+  let hold = true; const mkP = v => { const p = mkParam(v); if (!hold) delete p.cancelAndHoldAtTime; return p; };   // Firefox has no cancelAndHoldAtTime
+  const node = () => ({ connect() {}, disconnect() {}, gain: mkP(1), frequency: mkParam(1), Q: mkParam(1), type: '' });
+  const ac = { get currentTime() { return now; }, sampleRate: 8000, createGain: node, createBiquadFilter: node, createMediaElementSource: node, destination: {},
+    createBuffer: (c, n) => ({ getChannelData: () => new Float32Array(n) }), createBufferSource: () => Object.assign(node(), { start() {}, stop() {} }) };
+  const g0 = globalThis.Audio; globalThis.Audio = class { constructor() { this.paused = true; this.currentTime = 0; } play() { this.paused = false; return Promise.resolve(); } pause() { this.paused = true; } load() {} };
+  try {
+   for (const h of [true, false]) {
+    hold = h; now = 0; const A = makeRecordAudio(ac, {});
+    const lv = () => A.__fade.at(now);
+    A.load({ id: 'aria' }); A.drop(0, 0); now = .05; A.lift(); now = .4;   // Pause while it is still fading in
+    assert.ok(lv() < .01, 'paused mid fade-in: silent, ' + lv());
+    A.drop(1, 0); now = .45; A.fadeOut(); now = .48; A.fadeIn(); now = .9;   // Play, then the arm lifted and dropped at once
+    assert.ok(lv() > .99, 'back at full level: ' + lv());
+    A.fadeOut(); now = .93; A.lift(); now = 1.3; assert.ok(lv() < .01, 'lifted: silent, ' + lv());
+   }
+  } finally { globalThis.Audio = g0; }
+});
+
 test('time labels', () => { assert.equal(fmtTime(0), '0:00'); assert.equal(fmtTime(65.9), '1:05'); assert.equal(fmtTime(331.5), '5:31'); });
