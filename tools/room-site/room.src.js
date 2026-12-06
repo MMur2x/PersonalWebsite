@@ -791,7 +791,7 @@ import { progressMeter, soundMaster } from './lib/core.js';
      changed since. A frame used to read, write, read again and so on: 3-4 full layouts a frame, measured at 12-15 ms of a phone
      frame. Now every frame reads everything it needs here, once, at its start, and after that only writes. */
   var VW = window.innerWidth, VH = window.innerHeight, filmH = 0, scrollTop = 0, cover = [], needPick = false;
-  var COVER = '.fx.is-live .note__card, .fx.is-live.note, .fx.is-live.layer__copy, #steps, #chev, #dock > *, .hud:not([hidden]), .stick:not([hidden])';
+  var COVER = '.fx.is-live .note__card, .fx.is-live.note, .fx.is-live.layer__copy, #steps, #chev, #dock > *, .rail a, .hud:not([hidden]), .stick:not([hidden])';
   function readDom() {
     VW = window.innerWidth; VH = window.innerHeight; filmH = film ? film.offsetHeight : 0; scrollTop = window.pageYOffset;
     cover.length = 0;   // the paper notes, hero cards and on-screen controls: dots never sit on top of them (a dot under the page dots could not be clicked)
