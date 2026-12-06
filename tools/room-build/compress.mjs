@@ -111,7 +111,7 @@ console.log("vertex lightmap scales", JSON.stringify(vlm));
 // 5. geometry
 // Quantizing moves each mesh's origin to the middle of its own bounds. The things you can use need their Blender origin
 // (the closet doors turn on their hinge line), so each gets a parent node, with the original name, at that origin.
-const PIVOTS = /^(closet_door_[LR](_in)?|rubik|guitar)$/;
+const PIVOTS = /^(closet_door_[LR](_in)?|rubik|guitar|record_player_(platter|disc|label|arm))$/;   // records: the record player's moving parts turn on the spindle and the arm's bearing
 const pivots = root.listNodes().filter(n => PIVOTS.test(n.getName())).map(n => ({ n, m: n.getMatrix().slice() }));
 await doc.transform(reorder({ encoder: MeshoptEncoder }), quantize({ pattern: /^(POSITION|NORMAL|TANGENT|TEXCOORD_\d+)$/ }));
 const mul = (a, b) => { const o = new Array(16); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) { let v = 0; for (let k = 0; k < 4; k++) v += a[k * 4 + r] * b[c * 4 + k]; o[c * 4 + r] = v; } return o; };

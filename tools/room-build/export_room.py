@@ -7,6 +7,8 @@ argv = sys.argv[sys.argv.index('--') + 1:]
 BAKE, OUT_GLB = argv[0], argv[1]
 exec(bpy.data.texts['mr_step5.py'].as_string())
 
+# records: the record player's moving parts (room_records_edits.py), each its own node the site can turn
+RECORD_PARTS = {'record_player_platter', 'record_player_disc', 'record_player_label', 'record_player_arm'}
 HOTSPOTS = {'monitor', 'laptop', 'paper', 'lamp', 'calendar', 'qr', 'books', 'diploma', 'cap', 'frames', 'f0', 'f1', 'f2',
             'f3', 'f4', 'portrait', 'phone', 'window', 'bag', 'projects'}
 KEEP_SEPARATE = HOTSPOTS | {'clock', 'clock_hand_hour', 'clock_hand_minute', 'clock_hand_second', 'clock_hub', 'ceiling_fan',
@@ -14,7 +16,7 @@ KEEP_SEPARATE = HOTSPOTS | {'clock', 'clock_hand_hour', 'clock_hand_minute', 'cl
                             'lava_wax', 'lava_wax.001', 'lava_wax.002', 'lava_wax.003', 'record_player', 'records', 'moon',
                             'ceiling_light', 'library_books_ph',
                             # play-v1 interactables: their own nodes, so the site can move them
-                            'rubik', 'guitar', 'closet_door_L', 'closet_door_R', 'closet_door_L_in', 'closet_door_R_in', 'closet_front'} | VLIT
+                            'rubik', 'guitar', 'closet_door_L', 'closet_door_R', 'closet_door_L_in', 'closet_door_R_in', 'closet_front'} | VLIT | RECORD_PARTS
 GLOW = {'lampshade_linen': 1.6, 'lamp_inner': 4.0}
 
 def load(name, color):
@@ -176,7 +178,7 @@ def borrow_light(objs, min_px=8.0, min_w=2.5):
     return len(small)
 # 1c. play-v1: the objects the site moves stay separate nodes; give each one a single slot per material (all their atlas slots
 #     point at the same group material, and the glTF exporter would otherwise make one primitive, one draw call, per slot)
-PLAY_NODES = {'rubik', 'guitar', 'closet_door_L', 'closet_door_R', 'closet_door_L_in', 'closet_door_R_in', 'closet_front', 'closet_interior'}
+PLAY_NODES = {'rubik', 'guitar', 'closet_door_L', 'closet_door_R', 'closet_door_L_in', 'closet_door_R_in', 'closet_front', 'closet_interior', 'record_player'} | RECORD_PARTS
 def merge_slots(o):
     me = o.data; first = {}; remap = []
     for i, s in enumerate(o.material_slots):
