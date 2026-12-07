@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { tempoMap, judge, Scorer, Matcher, Clock, notesOf, checkChart, visibleSongs, PERFECT, GOOD } from '../play/guitar-core.js';
 import { makeAudio, ksBuffer, freqOf } from '../play/guitar-audio.js';
+import { fakeAC } from './fake-audio.mjs';
 import { SONGS } from '../play/songs.src.js';
 import { build } from '../play/make-charts.mjs';
 
@@ -121,23 +122,10 @@ test('the bonus song: public domain, charted like the others, and hidden until e
   assert.deepEqual(visibleSongs(CH, true), [0, 1, 2, 3, 4, 5, 6]);
 });
 
-/* a stand-in AudioContext: enough to check what gets started, stopped and connected */
-function fakeAC() {
-  const P = v => ({ value: v, setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {}, setTargetAtTime() {}, cancelScheduledValues() {} });
-  const nodes = [], sources = [];
-  const node = (x = {}) => { const n = Object.assign({ out: new Set(), connect(d) { this.out.add(d); return d; }, disconnect() { this.out.clear(); } }, x); nodes.push(n); return n; };
-  const src = x => { const s = node(Object.assign({ started: null, stopAt: undefined, start(t) { this.started = t; }, stop(t) { this.stopAt = t; } }, x)); sources.push(s); return s; };
-  const ac = {
-    currentTime: 5, sampleRate: 44100, destination: node(), nodes, sources,
-    createGain: () => node({ gain: P(1) }), createDynamicsCompressor: () => node({ threshold: P(0), ratio: P(1), attack: P(0), release: P(0) }),
-    createWaveShaper: () => node({ curve: null, oversample: 'none' }), createBiquadFilter: () => node({ type: '', frequency: P(0), Q: P(0), gain: P(0) }),
-    createBufferSource: () => src({ buffer: null }), createOscillator: () => src({ type: '', frequency: P(0), detune: P(0) }),
-    createBuffer: (ch, n, sr) => ({ length: n, sampleRate: sr, data: new Float32Array(n), getChannelData() { return this.data; }, copyToChannel(a) { this.data.set(a.subarray(0, n)); } })
-  };
-  return ac;
-}
+const near = (a, b, e, msg) => assert.ok(Math.abs(a - b) <= e, `${msg || ''} ${a} vs ${b}`);
+/* a stand-in AudioContext (test/fake-audio.mjs): what gets started, stopped and connected, and what each gain does over time */
 test('quitting stops all audio, including sounds scheduled for later', () => {
-  const ac = fakeAC(), A = makeAudio(ac);
+  const ac = fakeAC({ time: 5 }), A = makeAudio(ac);
   A.pluck(64, 5.1, 2); A.thunk(5.2); for (const k of ['k', 's', 'h', 'o', 'c']) A.drum(k, 6); A.bass(40, 7, 1); A.pad(9, 1, 8, 2); A.click(9);
   assert.ok(A.live.size > 10);
   A.stopAll();
@@ -146,10 +134,36 @@ test('quitting stops all audio, including sounds scheduled for later', () => {
   A.close(); assert.ok([...ac.nodes].every(n => !n.out.has(ac.destination)), 'nothing is connected to the speakers');
 });
 test("all of the game's sound goes through the output it is given (the site's master volume), never straight to the speakers", () => {
-  const ac = fakeAC(), out = ac.createGain(), A = makeAudio(ac, out);
+  const ac = fakeAC({ time: 5 }), out = ac.createGain(), A = makeAudio(ac, out);
   A.pluck(64, 5.1); A.drum('k', 5.2); A.click(5.3);
   assert.ok(ac.nodes.some(n => n.out.has(out)), 'something feeds the master');
   assert.ok(ac.nodes.every(n => n === out || !n.out.has(ac.destination)), 'nothing but the master reaches the speakers');
+});
+test('every sound fades to silence by the time it stops, with automation a browser accepts', () => {
+  const ac = fakeAC({ time: 5 }), A = makeAudio(ac);
+  A.pluck(64, 5.1); A.pluck(52, 5.1, 1.2, .7); A.thunk(5.2); for (const k of ['k', 's', 'h', 'o', 'c']) A.drum(k, 6, .8); A.bass(40, 7, 1); A.pad(9, 1, 8, 2); A.pad(2, 0, 8, 2); A.click(9); A.click(9.5, true);
+  assert.deepEqual(ac.errors.map(e => e.message), [], 'nothing a browser would refuse');
+  let n = 0;
+  for (const h of A.live) for (const g of h.nodes.filter(x => x.gain && !x.frequency)) {   // the gain nodes (a filter has a gain too)
+    n++; const end = h.src.stopAt, peak = Math.max(...[0, .25, .5, .75].map(u => g.gain.at(h.src.started + (end - h.src.started) * u)));
+    assert.ok(peak > .001, 'it makes a sound');
+    assert.ok(g.gain.at(end) <= .0015, `silent when its source stops (${g.gain.at(end)} at ${end})`);
+  }
+  assert.ok(n >= 12, 'every kind of sound was checked: ' + n);
+});
+test('a held note let go early fades out in about 60 ms and stops just after, never with a jump', () => {
+  const ac = fakeAC({ time: 5 }), A = makeAudio(ac), h = A.pluck(64, 5.1, 1.5), g = h.h.nodes[0].gain;
+  ac.currentTime = 5.6; h.stop(5.6);
+  assert.deepEqual(ac.errors.map(e => e.message), []);
+  near(g.at(5.6), .55, .01, 'still at full level when let go');
+  assert.ok(g.at(5.63) > .2 && g.at(5.63) < .35, 'half way down 30 ms later: ' + g.at(5.63));
+  assert.equal(g.at(5.66), 0); near(h.h.src.stopAt, 5.68, 1e-9, 'the source stops once it is silent');
+});
+test('volume and mute glide (a 20 ms time constant), never jump', () => {
+  const ac = fakeAC({ time: 5 }), out = ac.createGain(), A = makeAudio(ac, out), master = ac.nodes.find(n => n.out.has(out));
+  near(master.gain.at(5), .6, 1e-9);
+  A.volume(.3, false); assert.ok(master.gain.at(5.005) > .5, 'no jump'); near(master.gain.at(5.2), .3, 1e-3);
+  ac.currentTime = 6; A.volume(.3, true); assert.ok(master.gain.at(6.005) > .2, 'mute: no jump either'); near(master.gain.at(6.2), 0, 1e-3);
 });
 test('the plucked string is in tune (Karplus-Strong with a fractional delay)', () => {
   for (const m of [40, 52, 64, 76, 86]) {
