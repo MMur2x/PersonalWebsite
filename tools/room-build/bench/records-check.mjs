@@ -1,52 +1,70 @@
 // The record player (records round) in a real browser, the way a visitor uses it: mouse, touch or keys only.
-//   node bench/records-check.mjs <url> [shotsDir] [--phone|--small|--land] [--calm] [--keys]
+//   node bench/records-check.mjs <url> [shotsDir] [--phone|--small|--land] [--calm] [--keys] [--smoke | --only=a,b]
 // --phone 390x844, --small 360x740, --land 844x390 (touch); --calm: reduced motion; --keys: keyboard only after walking up.
+// --only=play,tonearm runs just those sections (each one first gets the record player into the state it starts from);
+// --smoke runs load, walk, open, play, pause and putback (about a minute): quick feedback while working; run it all before a push.
+// sections: load walk open play pause speed progress tonearm nextprev end putback hidden guitar reopen bonus controls sizes
 // Checks: nothing loads or plays before you interact; the chip (and the object) opens it; How to use -> crate -> a record; the
 // needle-drop sequence and how soon the music starts; pause / play, next / previous, 33 / 45, the progress bar, dragging the
 // tonearm, the end of a record (Play all / One record); keys only while open (the walking keys never move you); Esc one level
 // back; keep playing + the Now playing pill (pause, play, reopen, stop); Keep playing off; a guitar song pauses the record and it
 // carries on after; the bonus record; a hidden tab keeps playing; the "?" card and the first-walk tip; no console errors.
-import puppeteer from "puppeteer-core";
 import fs from "node:fs";
+import { launch, device, catchErrors, openRoom, checks, driver, wait, sections } from "./lib.mjs";
 const args = process.argv.slice(2), url = args[0], shots = args[1] && !args[1].startsWith("--") ? args[1] : null;
 const phone = args.includes("--phone"), small = args.includes("--small"), land = args.includes("--land"), calmM = args.includes("--calm"), keysOnly = args.includes("--keys");
 const touch = phone || small || land, tag = (phone ? "phone" : small ? "small" : land ? "land" : "desk") + (calmM ? "-calm" : "") + (keysOnly ? "-keys" : "");
-if (!url) { console.error("usage: node bench/records-check.mjs <url> [shotsDir] [--phone|--small|--land] [--calm] [--keys]"); process.exit(1); }
+if (!url) { console.error("usage: node bench/records-check.mjs <url> [shotsDir] [--phone|--small|--land] [--calm] [--keys] [--smoke | --only=a,b]"); process.exit(1); }
+const want = sections(args, ["load", "walk", "open", "play", "pause", "speed", "progress", "tonearm", "nextprev", "end", "putback", "hidden", "guitar", "reopen", "bonus", "controls", "sizes"],
+  ["load", "walk", "open", "play", "pause", "putback"]);
+if (!want.all) console.log("sections: " + want.list.join(", "));
 if (shots) fs.mkdirSync(shots, { recursive: true });
-const EDGE = process.env.EDGE || "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe";
-const wait = ms => new Promise(r => setTimeout(r, ms));
-const b = await puppeteer.launch({ executablePath: EDGE, headless: false, defaultViewport: null, protocolTimeout: 600000,
-  args: ["--window-size=1536,920", "--window-position=0,0", "--ignore-gpu-blocklist", "--disable-background-timer-throttling", "--disable-renderer-backgrounding", "--disable-backgrounding-occluded-windows"] });
+const b = await launch({ window: "1536,920", at00: true, gpu: true, awake: true, defaultViewport: null, protocolTimeout: 600000 });
 const p = (await b.pages())[0]; await p.bringToFront();
-const vp = phone ? { width: 390, height: 844 } : small ? { width: 360, height: 740 } : land ? { width: 844, height: 390 } : { width: 1440, height: 900 };
-if (touch) await p.emulate({ viewport: { ...vp, deviceScaleFactor: 2, isMobile: true, hasTouch: true, isLandscape: land }, userAgent: "Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36" });
-else await p.setViewport(vp);
-if (calmM) await p.emulateMediaFeatures([{ name: "prefers-reduced-motion", value: "reduce" }]);
-const errs = []; p.on("pageerror", e => errs.push("pageerror: " + e.message)); p.on("console", m => { if (m.type() === "error" || m.type() === "warning") errs.push(m.type() + ": " + m.text()); });
-p.on("requestfailed", r => { if (!/\.mp3/.test(r.url())) errs.push("requestfailed: " + r.url()); });   // a record that is switched mid-download cancels its request: expected
-await p.goto(url + (url.includes("?") ? "&" : "?") + "debug", { waitUntil: "load" });
-await p.waitForFunction(() => window.Room && Room.ready && Room.ready() && window.__room, { timeout: 180000 });
-await wait(2500);
-const R = [], ok = (name, pass, info = "") => { R.push({ name, pass: !!pass, info }); console.log((pass ? "PASS " : "FAIL ") + name + (info !== "" ? "  " + (typeof info === "string" ? info : JSON.stringify(info)) : "")); };
+const vp = await device(p, phone ? "phone" : small ? "small" : land ? "land" : "desk", { ua: "android", reduce: calmM });
+const errs = catchErrors(p, { failed: /\.mp3/ });   // a record that is switched mid-download cancels its request: expected
+await openRoom(p, url);
+const { ok, summary } = checks();
 const shot = async n => { if (shots) await p.screenshot({ path: shots + "/" + n + "-" + tag + ".png" }); };
-const ev = (f, ...a) => p.evaluate(f, ...a);
+const { ev, tap, click, press, until } = driver(p, { touch });
 const D = () => ev(() => window.__mrPlay && __mrPlay.records && __mrPlay.records.debug.state());
-const tap = async (x, y) => { if (touch) await p.touchscreen.tap(x, y); else await p.mouse.click(x, y); };
-const click = async sel => { const r = await ev(s => { const e = [...document.querySelectorAll(s)].find(x => x.getClientRects().length && x.getBoundingClientRect().width > 0); if (!e) return null; e.scrollIntoView({ block: "nearest" }); const b = e.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; }, sel); if (!r) throw new Error("no " + sel); await tap(r[0], r[1]); };
-const press = async k => { await p.keyboard.press(k); await wait(120); };
-const until = async (f, ms = 6000, step = 50) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (await ev(f)) return Date.now() - t0; await wait(step); } return -1; };
+const POSE = [5.6, 1.25, .67, -.72], toPose = async ms => { await ev(P => __room.place(...P), POSE); await wait(ms); };
+let st;
+/* ---- the state a section starts from, when the sections before it did not run (in a full run each of these does nothing) */
+const closeAll = async () => { for (let i = 0; i < 4 && await ev(() => !!Room.playing()); i++) { await press("Escape"); await wait(500); } await until(() => !Room.playing(), 4000); };
+const openIt = async () => {
+  if (await ev(() => Room.playing() === "records")) return;
+  await closeAll(); await toPose(500); await ev(() => __room.use("records"));
+  await p.waitForFunction(() => Room.playing() === "records" && document.querySelector(".recui"), { timeout: 20000 }); await wait(calmM ? 600 : 1800);
+};
+const toCrate = async () => { await openIt(); const s = await D(); if (s.screen === "how") { await click('.recui [data-a="go"]'); await wait(400); } else if (s.screen === "player") { await click('.recui [data-a="crate"]'); await wait(300); } };
+const playing = async () => {   // the player open, a record playing
+  const s = await D(); if (s && s.active && s.screen === "player" && s.state === "play" && !s.paused) return;
+  await openIt(); const s2 = await D();
+  if (s2.screen !== "player") { await toCrate(); await click('.recui [data-rec="1"]'); }
+  else if (s2.state !== "play" && s2.state !== "cue") await click('.recui [data-a="toggle"]');   // just after Play it already says play while the music starts: wait
+  await until(() => { const s = __mrPlay.records.debug.state(); return s.state === "play" && !s.paused; }, 8000); await wait(400);
+};
+const playingClosed = async () => {   // put back, the record still playing (the pill showing)
+  const s = await D(); if (s && !s.active && s.state === "play" && !s.paused) return;
+  await playing(); await ev(() => { __mrPlay.records.debug.settings.keep = true; });
+  await press("Escape"); await press("Escape"); await wait(calmM ? 400 : 1600);
+};
 const found0 = await ev(() => document.getElementById("foundN").textContent);
 
 /* ---- page load: nothing of the record player yet */
+if (want("load")) {
 ok("page load: no records code, no audio, no AudioContext", await ev(() => !performance.getEntriesByType("resource").some(e => /play-records|\.mp3/.test(e.name)) && !__room.sound().made));
 ok("the record player and its crate are one usable thing", await ev(() => !!__room.uses.records && __room.uses.records.meshes.length >= 6), await ev(() => __room.uses.records && __room.uses.records.meshes.length));
+}
 
 /* ---- walk up to it */
 await ev(() => Room.explore(true)); await wait(1300);
-ok("I5: the first walk shows the things-to-play-with note", await ev(() => !document.getElementById("walkTip").hidden && getComputedStyle(document.getElementById("walkTip")).display !== "none"));
-await shot("tip");
-await ev(() => __room.place(5.6, 1.25, .67, -.72)); await wait(1800);
+if (want("walk")) ok("I5: the first walk shows the things-to-play-with note", await ev(() => !document.getElementById("walkTip").hidden && getComputedStyle(document.getElementById("walkTip")).display !== "none"));
+if (want("walk")) await shot("tip");
+await toPose(1800);
 const chip = await ev(() => { const c = [...document.querySelectorAll(".playchip")].find(c => /record player/.test(c.getAttribute("aria-label"))); if (!c) return null; const s = c.firstChild.getBoundingClientRect(); return { on: c.classList.contains("is-on"), w: s.width, h: s.height, x: s.left + s.width / 2, y: s.top + s.height / 2, text: c.textContent }; });
+if (want("walk")) {
 ok("chip: '" + (touch ? "Tap" : "Click") + " to play' over the record player, at least 44 px tall", chip && chip.on && chip.h >= 44 && new RegExp((touch ? "Tap" : "Click") + " to play").test(chip.text), chip);
 const overlap = await ev(() => { const on = [...document.querySelectorAll(".playchip.is-on > span")].map(s => s.getBoundingClientRect()); for (let i = 0; i < on.length; i++) for (let j = i + 1; j < on.length; j++) { const a = on[i], c = on[j]; if (a.left < c.right && c.left < a.right && a.top < c.bottom && c.top < a.bottom) return true; } return false; });
 ok("no two chips overlap", !overlap);
@@ -58,10 +76,12 @@ if (!touch && !keysOnly) {
   // a drag still turns the view, and does not open it
   const yaw0 = (await ev(() => __room.walker())).yaw; await p.mouse.down(); await p.mouse.move(sp[0] + 90, sp[1] + 20, { steps: 6 }); await p.mouse.up(); await wait(500);
   ok("a drag over it turns the view and opens nothing", !(await ev(() => Room.playing())) && Math.abs((await ev(() => __room.walker())).yaw - yaw0) > .02);
-  await ev(() => __room.place(5.6, 1.25, .67, -.72)); await wait(1500);
+  await toPose(1500);
+}
 }
 
 /* ---- open: the chip (keyboard: Tab to it and Enter) */
+if (want("open")) {
 if (keysOnly) {
   let n = 0; while (n++ < 40 && !(await ev(() => document.activeElement && /record player/.test(document.activeElement.getAttribute("aria-label") || "")))) await press("Tab");
   ok("keyboard: Tab reaches the record player's chip", await ev(() => /record player/.test(document.activeElement.getAttribute("aria-label") || "")));
@@ -90,8 +110,11 @@ const crate = await ev(() => ({ s: __mrPlay.records.debug.state().screen, n: doc
 ok("the crate: six sleeves and the bonus one locked ('Find everything in the room to unlock')", crate.s === "crate" && crate.n === 6 && crate.locked === 1 && /Find everything in the room to unlock/.test(crate.lockedText), crate);
 if (phone || small) ok("the crate is a 2-column grid on a phone", crate.cols === 2, crate.cols);
 await shot("crate");
+}
 
 /* ---- choose a record: the sequence, and how soon the music starts */
+if (want("play")) {
+await toCrate();
 const tStart = Date.now();
 if (keysOnly) { await press("ArrowRight"); await press("Tab"); await press("Enter"); }   // the second sleeve (Tab moves along the crate)
 else await click('.recui [data-rec="1"]');
@@ -104,33 +127,44 @@ ok("the label shows the record's art", st1.art === st1.id, st1.art);
 ok("aria-live: 'Now playing: …'", await until(() => /Now playing: /.test(document.querySelector(".recui [data-live]").textContent), 3000) >= 0, await ev(() => document.querySelector(".recui [data-live]").textContent));
 ok("the arm sits on the groove at the start (lead-in)", Math.abs(st1.arm - (await ev(() => __mrPlay.records.debug.angles.out))) < .03, st1.arm);
 await wait(1500); await shot("playing");
+}
 
 /* ---- pause and play */
+if (want("pause")) {
+await playing();
 if (keysOnly) await press("Space"); else await click('.recui [data-a="toggle"]');
 await wait(calmM ? 400 : 2600);
-let st = await D();
+st = await D();
 ok("Pause: the arm lifts, the platter slows to a stop, the music stops", st.state === "pause" && st.lift === 1 && st.w < .05 && st.paused, { state: st.state, lift: st.lift, w: st.w, paused: st.paused });
 const tP = st.audio;
 if (keysOnly) await press("Space"); else await click('.recui [data-a="toggle"]');
 const tRes = await until(() => { const s = __mrPlay.records.debug.state(); return !s.paused && s.state === "play"; }, 4000);
 st = await D();
 ok("Play again: carries on where it paused, within about half a second", tRes >= 0 && tRes < 900 && Math.abs(st.audio - tP) < 1.2, { ms: tRes, from: tP, now: st.audio });
+}
 
 /* ---- 33 / 45 */
+if (want("speed")) {
+await playing();
 if (keysOnly) await press("4"); else await click('.recui [data-speed="45"]');
 await wait(300); st = await D();
 ok("45: faster and higher (playbackRate 1.35, pitch not kept), the speed light moves", st.speed === 45 && Math.abs(st.rate - 1.35) < 1e-6 && await ev(() => __mrPlay.records && document.querySelector('.recui [data-speed="45"]').getAttribute("aria-checked") === "true"), { speed: st.speed, rate: st.rate });
 if (keysOnly) await press("3"); else await click('.recui [data-speed="33"]');
 await wait(200); st = await D(); ok("back to 33", st.speed === 33 && st.rate === 1);
+}
 
 /* ---- the progress bar (the keyboard way to seek) */
+if (want("progress")) {
+await playing();
 await ev(() => document.querySelector(".recui [data-prog]").focus()); const tb = (await D()).audio;
 await press("ArrowRight"); await wait(400); st = await D();
 ok("→ on the progress bar: 10 s on", st.audio - tb > 8 && st.audio - tb < 12.5, { before: tb, after: st.audio });
 await press("ArrowLeft"); await wait(400); st = await D(); ok("← 10 s back", Math.abs(st.audio - tb) < 2.5, st.audio);
+}
 
 /* ---- the tonearm by hand */
-if (!keysOnly) {
+if (want("tonearm") && !keysOnly) {
+  await playing();
   const a = await ev(() => __mrPlay.records.debug.armScreen()), ang = await ev(() => __mrPlay.records.debug.angles), dur = (await D()).dur;
   const mid = await ev(x => __mrPlay.records.debug.screenAtAngle(x), (ang.out + ang.in) / 2);
   const from = [a.pivot[0] + (a.needle[0] - a.pivot[0]) * .85, a.pivot[1] + (a.needle[1] - a.pivot[1]) * .85];
@@ -151,6 +185,8 @@ if (!keysOnly) {
 }
 
 /* ---- next / previous */
+if (want("nextprev")) {
+await playing();
 const id0 = (await D()).id;
 if (keysOnly) await press("n"); else await click('.recui [data-a="next"]');
 await until(() => __mrPlay.records.debug.state().state === "play", 5000); st = await D();
@@ -159,8 +195,11 @@ await wait(600);
 if (keysOnly) await press("p"); else await click('.recui [data-a="prev"]');
 await until(() => __mrPlay.records.debug.state().state === "play", 5000); st = await D();
 ok("Previous (within 3 s): back to the record before", st.id === id0, st.id);
+}
 
 /* ---- the end of a record: Play all, then One record */
+if (want("end")) {
+await playing();
 await ev(() => __mrPlay.records.debug.end()); const t2 = await until(() => { const s = __mrPlay.records.debug.state(); return s.state === "end"; }, 6000);
 await wait(calmM ? 100 : 450); st = await D(); ok("the end of a record: the arm goes back to its rest, the platter slows", t2 >= 0 && Math.abs(st.armTo - (await ev(() => __mrPlay.records.debug.angles.rest))) < .02 && st.spin === 0, { armTo: st.armTo, spin: st.spin });
 const t3 = await until(() => { const s = __mrPlay.records.debug.state(); return s.state === "play" && s.id !== "gymnopedie"; }, 8000); st = await D();
@@ -169,8 +208,11 @@ await click('.recui [data-all="0"]'); await wait(200);
 await ev(() => __mrPlay.records.debug.end()); await until(() => __mrPlay.records.debug.state().state === "end", 6000); await wait(2500); st = await D();
 ok("One record: stops at the end", st.state === "end", st.state);
 await click('.recui [data-all="1"]'); await click('.recui [data-a="toggle"]'); await until(() => __mrPlay.records.debug.state().state === "play", 5000);
+}
 
 /* ---- Esc: player -> crate -> put back; keep playing on (the default) */
+if (want("putback")) {
+await playing();
 await press("Escape"); ok("Esc: the player -> the crate", (await D()).screen === "crate");
 await press("Escape"); await wait(calmM ? 400 : 1600);
 st = await D();
@@ -187,45 +229,60 @@ await click("#nowToggle"); await wait(500); st = await D();
 ok("pill: pause", st.state === "pause" && st.paused && await ev(() => document.getElementById("nowPill").classList.contains("is-paused")));
 await click("#nowToggle"); await until(() => { const s = __mrPlay.records.debug.state(); return s.state === "play" && !s.paused; }, 4000); st = await D();
 ok("pill: play", st.state === "play" && !st.paused, { state: st.state, paused: st.paused, pill: await ev(() => document.getElementById("nowPill").className + " hidden=" + document.getElementById("nowPill").hidden) });
+}
 
 /* ---- a hidden tab keeps the music playing */
+if (want("hidden")) {
+await playingClosed();
 const tH = (await D()).audio, other = await b.newPage(); await other.goto("about:blank"); await other.bringToFront(); await wait(3000);
 const hid = await ev(() => document.hidden), tH2 = (await D()).audio; await p.bringToFront(); await other.close(); await wait(300);
 ok("a hidden tab keeps the music playing", tH2 - tH > 2, { hidden: hid, advanced: +(tH2 - tH).toFixed(2) });
+}
 
 /* ---- a guitar song pauses the record; it carries on after */
-await ev(() => __room.place(5.6, 1.25, .67, -.72)); await wait(600);
+if (want("guitar")) {
+await playingClosed();
+await toPose(600);
 await ev(() => __room.use("guitar")); await p.waitForFunction(() => window.__mrPlay && __mrPlay.guitar && __mrPlay.guitar.debug.active(), { timeout: 20000 }); await wait(800);
 await ev(() => __mrPlay.guitar.debug.start(0, "easy")); await wait(700); st = await D();
 ok("a guitar song pauses the record", st.state === "pause" && st.paused, st.state);
 await press("Escape"); await wait(600); if (await ev(() => Room.playing())) { await press("Escape"); await wait(600); }
 await until(() => !Room.playing(), 4000); await wait(900); st = await D();
 ok("the guitar put back: the record carries on", st.state === "play" && !st.paused, st.state);
+}
 
 /* ---- the pill reopens the player, then stop */
+if (want("reopen")) {
+await playingClosed();
 await click("#nowOpen"); await p.waitForFunction(() => Room.playing() === "records", { timeout: 8000 }); await wait(calmM ? 300 : 1200);
 ok("pill: the name opens the record player again, on the player", (await D()).screen === "player");
 // Keep playing off: putting it back stops the record
 await click('.recui [data-set="keep"]'); await wait(100); await click('.recui [data-a="quit"]'); await wait(calmM ? 500 : 1800); st = await D();
 ok("Keep playing off: putting it back stops the record (arm home, platter slowing) and hides the pill", st.state === "end" && st.paused && await ev(() => document.getElementById("nowPill").hidden), st.state);
 await ev(() => { __mrPlay.records.debug.settings.keep = true; });
-await ev(() => __room.place(5.6, 1.25, .67, -.72)); await wait(500);
+await toPose(500);
 await ev(() => __room.use("records")); await p.waitForFunction(() => Room.playing() === "records", { timeout: 8000 }); await wait(800);
 await click('.recui [data-rec="0"]'); await until(() => __mrPlay.records.debug.state().state === "play", 6000);
 await click('.recui [data-a="quit"]'); await wait(1000);
 await click("#nowStop"); await wait(1500); st = await D();
 ok("pill: stop (the music stops, the pill hides)", st.state === "end" && st.paused && await ev(() => document.getElementById("nowPill").hidden), st.state);
+}
 
 /* ---- the bonus record */
-await ev(() => Room.unlock()); await ev(() => __room.place(5.6, 1.25, .67, -.72)); await wait(500);
+if (want("bonus")) {
+await closeAll();
+await ev(() => Room.unlock()); await toPose(500);
 await ev(() => __room.use("records")); await p.waitForFunction(() => Room.playing() === "records", { timeout: 8000 }); await wait(800);
 if ((await D()).screen === "player") { await click('.recui [data-a="crate"]'); await wait(300); }
 ok("everything found: the bonus record is in the crate", await ev(() => document.querySelectorAll(".recui [data-rec]").length === 7 && !document.querySelector(".recui [data-locked]")));
 await click('.recui [data-rec="6"]'); await until(() => __mrPlay.records.debug.state().state === "play", 6000);
 ok("the bonus record plays", (await D()).id === "entertainer");
 await ev(() => { __mrPlay.records.debug.settings.keep = false; }); await press("Escape"); await press("Escape"); await wait(1200);
+}
 
 /* ---- I1: the "?" card */
+if (want("controls")) {
+await closeAll();
 if (!touch) {
   await press("?"); ok("I1: ? opens the controls card", await ev(() => document.getElementById("controls").open));
   await shot("controls");
@@ -234,9 +291,12 @@ if (!touch) {
 await click("#controlsBtn"); await wait(300); ok("I1: the ? in the walk bar opens it", await ev(() => document.getElementById("controls").open));
 if (touch) await shot("controls");
 await tap(6, Math.round(vp.height / 2)); await wait(300); ok("I1: a tap outside closes it", await ev(() => !document.getElementById("controls").open));
+}
 
 /* ---- sizes: the sheet never covers the turntable */
-await ev(() => __room.place(5.6, 1.25, .67, -.72)); await wait(400);
+if (want("sizes")) {
+await closeAll();
+await toPose(400);
 await ev(() => __room.use("records")); await p.waitForFunction(() => Room.playing() === "records", { timeout: 8000 }); await wait(calmM ? 600 : 1800);
 const cover = await ev(() => { const pan = [...document.querySelectorAll(".recui__panel")].find(e => getComputedStyle(e).display !== "none").getBoundingClientRect(), u = __room.uses.records, pts = [];
   ["platter", "arm"].forEach(k => { const n = u.parts[k], v = new n.position.constructor(); n.getWorldPosition(v); v.project(__room.camera); pts.push([(v.x * .5 + .5) * innerWidth, (1 - (v.y * .5 + .5)) * innerHeight]); });
@@ -249,9 +309,9 @@ if (touch) ok("phone: every control at least 40-44 px tall", cover.small === 0, 
 if (phone || small) ok("phone: no text smaller than 14 px in the panel", cover.minFont >= 14, cover.minFont);
 await shot("player-size");
 await press("Escape"); await press("Escape"); await wait(800);
+}
 
 ok("no console errors", errs.length === 0, errs.slice(0, 6));
-const fails = R.filter(r => !r.pass).length;
-console.log(`\n${R.length - fails}/${R.length} passed (${tag})`);
+const fails = summary(tag + (want.all ? "" : ", " + want.list.join(" ")));
 await b.close();
 process.exit(fails ? 1 : 0);

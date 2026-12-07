@@ -3,21 +3,15 @@
 // Closet doors (click, Enter, E only turns, no popup, the inside shows, collision, never trapped, tour mode),
 // the Rubik's cube (lift, How to play card, keys, Esc back to the desk with its state), the guitar (How to play, menu, a song played by the
 // debug bot, pause/resume, Esc, audio silenced), walking controls restored, "0 of 19 found" unchanged, no console errors.
-import puppeteer from "puppeteer-core";
+import { launch, device, catchErrors, openRoom, checks, driver, wait } from "./lib.mjs";
 const args = process.argv.slice(2), url = args[0], shots = args[1] && !args[1].startsWith("--") ? args[1] : null, phone = args.includes("--phone");
 if (!url) { console.error("usage: node bench/play-check.mjs <url> [shotsDir] [--phone]"); process.exit(1); }
-const EDGE = process.env.EDGE || "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe";
-const wait = ms => new Promise(r => setTimeout(r, ms));
-const b = await puppeteer.launch({ executablePath: EDGE, headless: false, defaultViewport: null, protocolTimeout: 600000,
-  args: ["--window-size=" + (phone ? "430,900" : "1536,900"), "--window-position=0,0", "--ignore-gpu-blocklist", "--autoplay-policy=no-user-gesture-required", "--disable-background-timer-throttling", "--disable-renderer-backgrounding", "--disable-backgrounding-occluded-windows"] });
+const b = await launch({ window: phone ? "430,900" : "1536,900", at00: true, gpu: true, autoplay: true, awake: true, defaultViewport: null, protocolTimeout: 600000 });
 const p = (await b.pages())[0]; await p.bringToFront();
-if (phone) await p.emulate({ viewport: { width: 390, height: 844, deviceScaleFactor: 3, isMobile: true, hasTouch: true }, userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1" });
-const errs = []; p.on("pageerror", e => errs.push("pageerror: " + e.message)); p.on("console", m => { if (m.type() === "error" || m.type() === "warning") errs.push(m.type() + ": " + m.text()); });
-p.on("requestfailed", r => errs.push("requestfailed: " + r.url()));
-await p.goto(url + (url.includes("?") ? "&" : "?") + "debug", { waitUntil: "load" });
-await p.waitForFunction(() => window.Room && Room.ready && Room.ready() && window.__room, { timeout: 180000 });
-await wait(3000);
-const R = [], ok = (name, pass, info = "") => { R.push({ name, pass: !!pass, info }); console.log((pass ? "PASS " : "FAIL ") + name + (info !== "" ? "  " + (typeof info === "string" ? info : JSON.stringify(info)) : "")); };
+if (phone) await device(p, "phone", { dpr: 3 });
+const errs = catchErrors(p, { failed: true });
+await openRoom(p, url, { settle: 3000 });
+const { ok, summary } = checks(), { click } = driver(p);
 const shot = async n => { if (shots) await p.screenshot({ path: shots + "/" + (phone ? "phone-" : "") + n + ".png" }); };
 const ev = (f, ...a) => p.evaluate(f, ...a);
 const found = () => ev(() => document.getElementById("foundN").textContent + " of " + document.getElementById("foundT").textContent);
@@ -98,7 +92,7 @@ ok("click lifts the cube into view, room dims, HUD shows", cs && cs.active && cs
 ok("lazy: play-cube.js loaded only now", await ev(() => [...document.scripts].some(s => /play-cube\.js/.test(s.src)) && ![...document.scripts].some(s => /play-guitar\.js/.test(s.src))));
 await shot("cube-play");
 // the first time, a How to play card covers the cube: Play (Enter) puts it away
-if (await ev(() => { const c = document.querySelector(".cubeui [data-intro]"); return !!c && !c.hidden; })) { await ev(() => document.querySelector('.cubeui [data-intro] [data-act="play"]').click()); await wait(500); }
+if (await ev(() => { const c = document.querySelector(".cubeui [data-intro]"); return !!c && !c.hidden; })) { await click('.cubeui [data-intro] [data-act="play"]', { dom: true }); await wait(500); }
 for (const k of ["r", "u", "R", "U"]) { if (k === k.toUpperCase()) { await p.keyboard.down("Shift"); await p.keyboard.press(k.toLowerCase()); await p.keyboard.up("Shift"); } else await p.keyboard.press(k); }
 await cubeIdle();
 const c2 = await ev(() => __mrPlay.cube.debug());
@@ -120,9 +114,9 @@ ok("rapid key presses: the cube stays a valid cube", c3.n === 26 && !c3.busy && 
 const walkDuring = await ev(() => __room.walker());
 ok("walking is off while playing (W held, keys pressed)", Math.hypot(walkDuring.pos[0] - before.pos[0], walkDuring.pos[2] - before.pos[2]) < .02 && Math.abs(walkDuring.yaw - before.yaw) < .01, { moved: Math.hypot(walkDuring.pos[0] - before.pos[0], walkDuring.pos[2] - before.pos[2]) });
 // scramble then reset/solved
-await ev(() => document.querySelector('.cubeui [data-act="reset"]').click()); await wait(500);
+await click('.cubeui [data-act="reset"]', { dom: true }); await wait(500);
 ok("Reset gives a solved cube", (await ev(() => __mrPlay.cube.debug())).solved);
-await ev(() => document.querySelector('.cubeui [data-act="scramble"]').click()); await wait(3000);
+await click('.cubeui [data-act="scramble"]', { dom: true }); await wait(3000);
 const sc = await ev(() => __mrPlay.cube.debug());
 ok("Scramble mixes it up; timer waits for the first move", !sc.solved && !sc.running && sc.moves === 0, sc && { solved: sc.solved, running: sc.running });
 await p.keyboard.press("Escape"); await wait(2200);
@@ -145,7 +139,7 @@ await shot("guitar-hover");
 const gb = await ev(() => __room.walker());
 await p.mouse.click(gAt[0], gAt[1]); await wait(2500);
 ok("click opens How to play over the dimmed room", (await ev(() => document.querySelector(".gtrui") && document.querySelector(".gtrui").getAttribute("data-s"))) === "how");
-await ev(() => document.querySelector('.gtrui [data-a="play"]').click()); await wait(600);
+await click('.gtrui [data-a="play"]', { dom: true }); await wait(600);
 ok("Play: the menu, six songs listed", (await ev(() => document.querySelector(".gtrui").getAttribute("data-s"))) === "menu" && (await ev(() => document.querySelectorAll(".gtrui [data-song]").length)) === 6);
 await shot("guitar-select");
 await ev(() => { __mrPlay.guitar.debug.bot(true); __mrPlay.guitar.debug.start(0, "normal"); }); await wait(9000);
@@ -154,7 +148,7 @@ const g1 = await ev(() => __mrPlay.guitar.debug.state());
 await p.keyboard.press("p"); await wait(2500);
 const gp = await ev(() => __mrPlay.guitar.debug.state());
 ok("P pauses: clock stands still, all sound stops", gp.paused && gp.live === 0 && Math.abs(gp.t - gp.pos) < 1e-9, { t: gp.t, live: gp.live });
-await ev(() => document.querySelector('.gtrui [data-a="resume"]').click()); await wait(4000);
+await click('.gtrui [data-a="resume"]', { dom: true }); await wait(4000);
 const g2 = await ev(() => __mrPlay.guitar.debug.state());
 ok("Resume carries on from 1.5 s before the pause, no drift", !g2.paused && g2.t > gp.pos - 1.5 + 3.4 && g2.t < gp.pos - 1.5 + 4.6, { pausedAt: gp.pos.toFixed(2), now: g2.t.toFixed(2) });
 ok("bot plays in sync: no misses, every hit within 20 ms", g2.M === 0 && g2.hits.length > 10 && g2.hits.every(h => Math.abs(h) <= .02) && g2.late === 0, { P: g2.P, G: g2.G, M: g2.M, late: g2.late, worst: Math.max(...g2.hits.map(Math.abs)).toFixed(3) });
@@ -175,7 +169,6 @@ ok("found counter still 0 of 19", (await found()) === "0 of 19", await found());
 await ev(() => Room.explore(false)); await wait(800);
 const bad = errs.filter(e => !/favicon|DevTools/.test(e));
 ok("no console errors or warnings", bad.length === 0, bad.slice(0, 6));
-const fail = R.filter(r => !r.pass).length;
-console.log(`\n${R.length - fail} of ${R.length} checks passed`);
+const fail = summary(phone ? "phone" : "desk");
 await b.close();
 process.exit(fail ? 1 : 0);

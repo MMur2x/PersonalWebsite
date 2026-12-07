@@ -3,34 +3,29 @@
 //   node bench/rec-measure.mjs <url> [--audio] [--frames]        (both when neither is given)
 // Clicks: an AudioWorklet on the site's master output keeps each 128-sample block's RMS. A change is clean when the sound
 // never drops to under half (or jumps to over three times) its level from one 2.7 ms block to the next while it is loud.
-import puppeteer from "puppeteer-core";
+import { launch as edge, device, catchErrors, openRoom, checks, clickOn, wait } from "./lib.mjs";
 const args = process.argv.slice(2), url = args[0], doAudio = !args.includes("--frames") || args.includes("--audio"), doFrames = !args.includes("--audio") || args.includes("--frames");
 if (!url) { console.error("usage: node bench/rec-measure.mjs <url> [--audio] [--frames]"); process.exit(1); }
-const EDGE = process.env.EDGE || "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe";
-const wait = ms => new Promise(r => setTimeout(r, ms));
-const R = [], ok = (name, pass, info = "") => { R.push(!!pass); console.log((pass ? "PASS " : "FAIL ") + name + (info !== "" ? "  " + JSON.stringify(info) : "")); };
+const { ok, fails, summary } = checks();
 const POSE = [5.6, 1.25, .67, -.72];
 
 async function launch(phone) {
-  const b = await puppeteer.launch({ executablePath: EDGE, headless: false, defaultViewport: null, protocolTimeout: 600000,
-    args: ["--window-size=1536,920", "--window-position=0,0", "--ignore-gpu-blocklist", "--disable-background-timer-throttling", "--disable-renderer-backgrounding", "--disable-backgrounding-occluded-windows"] });
+  const b = await edge({ window: "1536,920", at00: true, gpu: true, awake: true, defaultViewport: null, protocolTimeout: 600000 });
   const p = (await b.pages())[0]; await p.bringToFront();
-  if (phone) await p.emulate({ viewport: { width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true }, userAgent: "Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36" });
-  else await p.setViewport({ width: 1440, height: 900 });
-  const errs = []; p.on("pageerror", e => errs.push(e.message)); p.on("console", m => { if (m.type() === "error") errs.push(m.text()); });
-  await p.goto(url + "?debug", { waitUntil: "load" });
-  await p.waitForFunction(() => window.Room && Room.ready && Room.ready() && window.__room, { timeout: 180000 }); await wait(2500);
+  await device(p, phone ? "phone" : "desk", { ua: "android" });
+  const errs = catchErrors(p, { warn: false, label: false });
+  await openRoom(p, url);
   await p.evaluate(() => Room.explore(true)); await wait(1200); await p.evaluate(P => __room.place(...P), POSE); await wait(1200);
   return { b, p, errs, ev: (f, ...a) => p.evaluate(f, ...a) };
 }
 const openRecords = async (p, ev) => {
   await ev(P => __room.place(...P), POSE); await wait(300); await ev(() => __room.use("records"));
   await p.waitForFunction(() => window.__mrPlay && __mrPlay.records && Room.playing() === "records" && document.querySelector(".recui"), { timeout: 20000 }); await wait(1500);
-  if (await ev(() => __mrPlay.records.debug.state().screen === "how")) { await ev(() => document.querySelector('.recui [data-a="go"]').click()); await wait(400); }
+  if (await ev(() => __mrPlay.records.debug.state().screen === "how")) { await clickOn(p, '.recui [data-a="go"]', { dom: true }); await wait(400); }
 };
 const playRec = async (p, ev, i) => {
   if (await ev(() => __mrPlay.records.debug.state().screen === "player")) { await p.keyboard.press("Escape"); await wait(300); }
-  const t0 = Date.now(); await ev(i => document.querySelector(`.recui [data-rec="${i}"]`).click(), i);
+  const t0 = Date.now(); await clickOn(p, `.recui [data-rec="${i}"]`, { dom: true });
   await p.waitForFunction(i => { const s = __mrPlay.records.debug.state(); return s.idx === i && s.state === "play" && !s.paused && s.audio > .05; }, { timeout: 10000, polling: 20 }, i);
   return Date.now() - t0;
 };
@@ -73,14 +68,14 @@ if (doAudio) {
   await change("45 → 33", key("3"));
   await change("Next record: the old one fades before it is taken off", key("n"), 700);
   await change("Next record: the needle drop", async () => {}, 2600);
-  await change("Crackle off", () => ev(() => document.querySelector('.recui [data-set="crackle"]').click()));
-  await change("Crackle on", () => ev(() => document.querySelector('.recui [data-set="crackle"]').click()));
+  await change("Crackle off", () => clickOn(p, '.recui [data-set="crackle"]', { dom: true }));
+  await change("Crackle on", () => clickOn(p, '.recui [data-set="crackle"]', { dom: true }));
   await change("Volume down", async () => { await ev(() => document.querySelector(".recui [data-vol]").focus()); for (let i = 0; i < 4; i++) await p.keyboard.press("ArrowLeft"); });
   await ev(() => { const v = document.querySelector(".recui [data-vol]"); v.value = .8; v.dispatchEvent(new Event("input", { bubbles: true })); });
   ok("the music starts within about 1 s of choosing a record (sleeve, platter, arm, needle), and within half a second of Play", first < 1500 && resume < 600, { firstMs: first, resumeMs: resume });
 
   // the level of each record (crackle off, volume as set, 8 s from a third of the way in) against a guitar song
-  await ev(() => document.querySelector('.recui [data-set="crackle"]').click()); await ev(() => Room.unlock());
+  await clickOn(p, '.recui [data-set="crackle"]', { dom: true }); await ev(() => Room.unlock());
   await p.keyboard.press("Escape"); await wait(400);
   const levels = {};
   const cnt = await ev(() => document.querySelectorAll(".recui [data-rec]").length);
@@ -135,5 +130,4 @@ if (doFrames) {
     await b.close();
   }
 }
-console.log(`\n${R.filter(Boolean).length}/${R.length} passed`);
-process.exit(R.every(Boolean) ? 0 : 1);
+process.exit(summary() ? 1 : 0);

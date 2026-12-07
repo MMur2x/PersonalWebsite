@@ -3,24 +3,17 @@
 //   event listeners, DOM nodes and JS heap (after a garbage collection), frame time standing still, the walker's place and
 //   view, the dimming, the chips, the found counter, the speaker, the time of day still moving, the walking keys.
 //   node bench/exit-check.mjs <url> [cycles=6] [--phone]
-import puppeteer from "puppeteer-core";
+import { launch, device, catchErrors, openRoom, checks, driver, wait } from "./lib.mjs";
 const args = process.argv.slice(2), url = args[0], cycles = +(args.find(a => /^\d+$/.test(a)) || 6), phone = args.includes("--phone");
 if (!url) { console.error("usage: node bench/exit-check.mjs <url> [cycles] [--phone]"); process.exit(1); }
-const EDGE = process.env.EDGE || "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe";
-const wait = ms => new Promise(r => setTimeout(r, ms));
-const b = await puppeteer.launch({ executablePath: EDGE, headless: false, defaultViewport: null, protocolTimeout: 600000,
-  args: ["--window-size=1536,920", "--window-position=0,0", "--ignore-gpu-blocklist", "--js-flags=--expose-gc", "--disable-background-timer-throttling", "--disable-renderer-backgrounding", "--disable-backgrounding-occluded-windows"] });
+const b = await launch({ window: "1536,920", at00: true, gpu: true, awake: true, args: ["--js-flags=--expose-gc"], defaultViewport: null, protocolTimeout: 600000 });
 const p = (await b.pages())[0]; await p.bringToFront();
-if (phone) await p.emulate({ viewport: { width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true }, userAgent: "Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36" });
-else await p.setViewport({ width: 1440, height: 900 });
-const errs = []; p.on("pageerror", e => errs.push("pageerror: " + e.message)); p.on("console", m => { if (m.type() === "error" || m.type() === "warning") errs.push(m.type() + ": " + m.text()); });
-p.on("requestfailed", r => { if (!/\.mp3/.test(r.url())) errs.push("requestfailed: " + r.url()); });
+await device(p, phone ? "phone" : "desk", { ua: "android" });
+const errs = catchErrors(p, { failed: /\.mp3/ });
 const cdp = await p.target().createCDPSession(); await cdp.send("Performance.enable");
-await p.goto(url + (url.includes("?") ? "&" : "?") + "debug", { waitUntil: "load" });
-await p.waitForFunction(() => window.Room && Room.ready && Room.ready() && window.__room, { timeout: 180000 });
-await wait(2500);
-const ev = (f, ...a) => p.evaluate(f, ...a);
-const R = [], ok = (name, pass, info = "") => { R.push(!!pass); console.log((pass ? "PASS " : "FAIL ") + name + (info !== "" ? "  " + JSON.stringify(info) : "")); };
+await openRoom(p, url);
+const { ev, click } = driver(p);
+const { ok, fails, R } = checks();
 const POSE = [5.6, 1.25, .67, -.72];
 const metrics = async () => {
   await cdp.send("HeapProfiler.collectGarbage"); await wait(300); await cdp.send("HeapProfiler.collectGarbage");
@@ -39,9 +32,9 @@ async function cycle(k) {
   if (k === "guitar") { await ev(() => __mrPlay.guitar.debug.start(0, "easy")); await wait(1500); }
   if (k === "records") {
     await ev(() => { __mrPlay.records.debug.settings.keep = false; });
-    if (await ev(() => __mrPlay.records.debug.state().screen === "how")) { await ev(() => document.querySelector('.recui [data-a="go"]').click()); await wait(300); }
+    if (await ev(() => __mrPlay.records.debug.state().screen === "how")) { await click('.recui [data-a="go"]', { dom: true }); await wait(300); }
     if (await ev(() => __mrPlay.records.debug.state().screen === "player")) { await p.keyboard.press("Escape"); await wait(300); }
-    await ev(() => document.querySelector('.recui [data-rec="0"]').click());
+    await click('.recui [data-rec="0"]', { dom: true });
     await p.waitForFunction(() => __mrPlay.records.debug.state().state === "play", { timeout: 8000 }); await wait(800);
   }
   if (k === "cube") { const go = await ev(() => { const b = document.querySelector('.cubeui [data-act="play"]'); if (b && b.offsetParent) { b.click(); return true; } return false; }); await wait(300); await p.keyboard.press("r"); await wait(700); }
@@ -75,6 +68,6 @@ const f1 = await bench();
 ok("frame time standing still: no worse than before (within 15%, or 1 ms)", f1.avgMs <= Math.max(f0.avgMs * 1.15, f0.avgMs + 1), { before: f0, after: f1 });
 if (!phone) { const q0 = (await ev(() => __room.walker())).pos; await p.keyboard.down("w"); await wait(400); await p.keyboard.up("w"); await wait(300); ok("the walking keys work", JSON.stringify((await ev(() => __room.walker())).pos) !== JSON.stringify(q0)); }
 ok("no console errors", errs.length === 0, errs.slice(0, 6));
-console.log(`\n${R.filter(Boolean).length}/${R.length} passed (${phone ? "phone" : "desk"})`, JSON.stringify({ m0, m1, f0: { avgMs: f0.avgMs, p95Ms: f0.p95Ms }, f1: { avgMs: f1.avgMs, p95Ms: f1.p95Ms } }));
+console.log(`\n${R.length - fails()}/${R.length} passed (${phone ? "phone" : "desk"})`, JSON.stringify({ m0, m1, f0: { avgMs: f0.avgMs, p95Ms: f0.p95Ms }, f1: { avgMs: f1.avgMs, p95Ms: f1.p95Ms } }));
 await b.close();
-process.exit(R.every(Boolean) ? 0 : 1);
+process.exit(fails() ? 1 : 0);
