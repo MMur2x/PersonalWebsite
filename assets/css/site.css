@@ -491,6 +491,13 @@ body.dim .layers, body.dim .spots, body.dim .steps { opacity: 0; pointer-events:
 .drawer__body { display: grid; gap: 12px; line-height: 1.6; font-size: .97rem; color: #1a1714; }
 .drawer__body ul:not(.stack) { margin: 0; padding-left: 1.1em; display: grid; gap: 8px; }
 .drawer__body ul.stack { margin: 0; }
+/* the pinboard overview: the four projects as large buttons (48 px tall at least), numbered like the pages */
+.drawer__body ul.pinlist { list-style: none; padding: 0; gap: 8px; }
+.pinlist__item { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 56px; padding: 10px 14px; border: 1px solid rgba(60, 45, 25, .22); border-radius: 14px; background: #fffaf0; color: #1a1714; font: inherit; text-align: left; cursor: pointer; box-shadow: 0 2px 0 rgba(60, 45, 25, .18); transition: background .15s, transform .12s; }
+.pinlist__item:hover { background: #fff3dc; } .pinlist__item:active { transform: translateY(1px); }
+.pinlist__item:focus-visible { outline: 3px solid #5546ea; outline-offset: 2px; }
+.pinlist__item b { display: block; font-size: 1.02rem; color: #17120d; } .pinlist__item small { display: block; font-size: .82rem; color: #4a3f33; }
+.pinlist__n { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: #94541d; color: #fffaf0; font-weight: 800; font-size: .9rem; }
 .drawer__body b { color: #17120d; }
 .drawer__body .stack { padding: 0; }
 .drawer__keys { display: flex; flex-wrap: wrap; gap: 10px; margin-top: auto; padding-top: 10px; }

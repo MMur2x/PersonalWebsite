@@ -201,10 +201,14 @@
     f4: { kicker: 'Frame 5 · Jul 2025', title: 'Grow with Google Scholar', org: 'Google · Coursera', body: card(4), keys: [{ label: 'Leadership in full', href: '#about' }] },
     portrait: { kicker: 'On the nightstand', title: 'Mayne Murray', org: 'Software Engineer · Framingham, MA', body: function () { return from('.about__me > p') ? '<p>' + from('.about__me > p') + '</p>' : ''; }, keys: [{ label: 'About me', href: '#about' }, { label: 'Say hello', href: '#contact', ink: true }] },
     window: { kicker: 'Out the window', title: 'Thanks for stopping by.', org: 'Framingham, Massachusetts', body: '<p>You’ve made it through the whole room, and I’m grateful you took the time. If something here sparked a question, an idea or just a hello, I’d be glad to hear from you.</p><p>For my latest updates, see LinkedIn.</p>', keys: [{ label: 'Email me', href: 'mailto:maynemurray@gmail.com', ink: true }, { label: 'LinkedIn', href: 'https://www.linkedin.com/in/mayne-murray/', ext: true }, { label: 'GitHub', href: 'https://github.com/MMur2x', ext: true }] },
-    projects: { kicker: 'On the pinboard', title: 'Projects', pages: function () { return $$('.tab').length || 4; }, page: function (n) {
+    /* the pinboard: it opens on an overview (what the four have in common, and each one by name), then one project per page.
+       Previous and Next go round overview, 1, 2, 3, 4; the count ("2 of 4") is of the projects, so the overview has none.
+       Each pinned card is a dot of its own (pin1-pin4) that opens its project on the same pages. */
+    projects: { kicker: 'On the pinboard', title: 'Projects', overview: true, pages: function () { return $$('.tab').length || 4; }, page: function (n) {
       var t = $$('.tab')[n], b = t && $('b', t), m = t && $('.mono', t);
       return { title: b ? b.textContent : 'Project ' + (n + 1), org: m ? m.textContent : '', body: proj(n)(), show: n };
-    } },
+    }, intro: '<p>These are my personal projects, and in each one I chose the whole stack myself. There’s one of each kind: a browser extension, a mobile app, this 3D site and a command-line tool.</p><p>Pick one to read about it, or go through them with Next.</p>' },
+    pin1: { pin: 0 }, pin2: { pin: 1 }, pin3: { pin: 2 }, pin4: { pin: 3 },
     bag: { kicker: 'Packed for campus · Spring 2025', title: 'Data Management Intern', org: 'University of Massachusetts Lowell · Lowell, MA', body: function () { return job('#exp-uml')() + '<p><b>Also on campus</b></p>' + card(5)(); }, keys: [K.work('#exp-uml')] }
   };
   var drawer = $('#drawer'), dKick = $('#drawerKicker'), dTitle = $('#drawerTitle'), dOrg = $('#drawerOrg'), dBody = $('#drawerBody'), dKeys = $('#drawerKeys'), lastSpot = null, hideT = null;
@@ -272,17 +276,32 @@
     var d = DETAIL[key]; if (!d || !drawer) return;
     if (drawer.hidden || !drawerFrom) drawerFrom = from || null;
     clearTimeout(hideT); lastSpot = src || lastSpot || null;
-    if (d.pages) fillPage(d, 0); else fill(d.kicker, d.title, d.org, typeof d.body === 'function' ? d.body() : d.body, d.keys);
+    if (d.pin !== undefined) fillPage(DETAIL.projects, d.pin); else if (d.pages) fillPage(d, d.overview ? -1 : 0); else fill(d.kicker, d.title, d.org, typeof d.body === 'function' ? d.body() : d.body, d.keys);
     drawer.hidden = false; void drawer.offsetWidth; drawer.classList.add('is-open'); drawer.scrollTop = 0; root.classList.add('drawer-open');
     $('#drawerClose').focus({ preventScroll: true });
     if (!d.skip) { var r = found.mark(key); if (r.newly) { paintFound(true); if (r.complete) foundAll(); } }
     document.dispatchEvent(new CustomEvent('site:drawer', { detail: { open: true } }));
   }
-  function fillPage(d, n) {   // the pinboard: one project per page, with Previous and Next
-    var len = d.pages(), i = ((n % len) + len) % len, pg = d.page(i);
-    fill(d.kicker + ' · ' + (i + 1) + ' of ' + len, pg.title, pg.org, pg.body, [
-      { label: 'Previous', page: i - 1 }, { label: 'Next', page: i + 1, ink: true }, K.show(pg.show)
-    ], function (k) { fillPage(d, k.page); var b = $$('button', dKeys).filter(function (x) { return x.textContent === k.label; })[0]; if (b) b.focus({ preventScroll: true }); drawer.scrollTop = 0; });
+  function fillPage(d, n) {   // the pinboard: n is a project (0-based), or -1 for the overview
+    var len = d.pages(), first = d.overview ? -1 : 0, span = len - first, i = ((n - first) % span + span) % span + first;
+    function go(k) { fillPage(d, k.page); var b = $$('button', dKeys).filter(function (x) { return x.textContent === k.label; })[0]; if (b) b.focus({ preventScroll: true }); drawer.scrollTop = 0; }
+    var turn = [{ label: 'Previous', page: i - 1 }, { label: 'Next', page: i + 1, ink: true }];
+    if (i < 0) {
+      fill(d.kicker, d.title, len + ' projects', d.intro, turn, go);
+      var list = document.createElement('ul'); list.className = 'pinlist';
+      for (var j = 0; j < len; j++) (function (j) {
+        var t = $$('.tab')[j], b = t && $('b', t), m = t && $('.mono', t), li = document.createElement('li'), btn = document.createElement('button');
+        btn.type = 'button'; btn.className = 'pinlist__item';
+        btn.innerHTML = '<span class="pinlist__n" aria-hidden="true">' + (j + 1) + '</span><span><b></b><small></small></span>';
+        $('b', btn).textContent = b ? b.textContent : 'Project ' + (j + 1); $('small', btn).textContent = m ? m.textContent : '';
+        btn.addEventListener('click', function () { fillPage(d, j); var f = $('button', dKeys); if (f) f.focus({ preventScroll: true }); drawer.scrollTop = 0; });
+        li.appendChild(btn); list.appendChild(li);
+      })(j);
+      dBody.appendChild(list);
+      return;
+    }
+    var pg = d.page(i);
+    fill(d.kicker + ' · ' + (i + 1) + ' of ' + len, pg.title, pg.org, pg.body, turn.concat([K.show(pg.show)]), go);
   }
   function fill(kicker, title, org, body, keys, onPage) {
     dKick.innerHTML = '<span class="eyebrow__dot"></span>' + kicker; dTitle.textContent = title; dOrg.textContent = org || '';

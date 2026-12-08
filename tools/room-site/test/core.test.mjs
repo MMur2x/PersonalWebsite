@@ -11,8 +11,9 @@ test('the found total is the number of spots on the page (not a fixed 18), and P
   const spots = [...html.matchAll(/data-spot="([a-z0-9]+)"/g)].map(m => m[1]);
   const counted = [...new Set(spots)].filter(k => k !== 'frames');   // the wall's far-off dot only points at the five frames
   assert.ok(counted.includes('projects'));
-  assert.equal(counted.length, 19);
-  const f = foundTracker(counted); assert.equal(f.total, 19);
+  for (const k of ['pin1', 'pin2', 'pin3', 'pin4']) assert.ok(counted.includes(k), 'each pinned card on the board counts: ' + k);
+  assert.equal(counted.length, 23);   // 19, plus the four pinned cards
+  const f = foundTracker(counted); assert.equal(f.total, 23);
   assert.ok(!/foundT">18</.test(html), 'the page does not hard-code the old total');
   assert.ok(/window\.MRFound/.test(site) && /\(spotKeys\)/.test(site), 'site.js builds its tracker from the spots');
 });

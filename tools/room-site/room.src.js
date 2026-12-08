@@ -88,20 +88,26 @@ import { progressMeter, soundMaster, MusicLock } from './lib/core.js';
   }
 
   /* hotspots: name: [x, y, z, stops where it is offered (the last one is its home), viewing distance, (optional) the direction
-     to look at it from: [dx, dz] away from the object, for things you see side-on from the tour].
+     to look at it from: [dx, dz] away from the object, for things you see side-on from the tour], (optional) a view of its own.
      x, y, z are replaced by the spot_<name> markers in room.glb once it has loaded. */
+  // (optional, last) where opening it looks instead: [x, y, z, distance]. The board and its four pins share one view of the
+  // whole board, so the other pins stay in sight (and in reach) beside the drawer.
+  var BOARD = [.03, 1.58, 1.05, 1.55];
   var SPOT = {
     monitor: [1.66, 1.225, .33, [0, 1], 1.45], laptop: [2.45, 1.02, .56, [1], 1.05], paper: [.73, .82, .83, [1], .95], lamp: [.92, 1.3, .32, [1], 1.15],
     calendar: [.71, 1.8, .02, [1], 1.35], qr: [2.58, 1.83, .02, [1], 1.35], books: [.3, .72, 2.62, [0, 2], 1.35], diploma: [.05, 1.61, 3.06, [2], 1.1], cap: [.17, 2.0, 2.41, [2], 1.15],
     frames: [.04, 2.05, 4.2, [0], 1.6], f0: [.04, 1.6, 3.72, [3], 1.15], f1: [.04, 1.6, 4.22, [3], 1.15], f2: [.04, 1.6, 4.72, [3], 1.15], f3: [.04, 2.28, 3.97, [3], 1.15], f4: [.04, 2.28, 4.47, [3], 1.15],
     portrait: [3.21, .69, .24, [4], 1.0], phone: [3.2, .52, .49, [4], .95], window: [4.55, 1.92, -.06, [0, 4], 2.0], bag: [3.95, .82, 2.22, [4], 1.2],
-    projects: [.03, 1.58, 1.05, [1, 2], 1.3, [1, .22]]   // the pinboard on the left wall, beside the desk
+    projects: [.03, 1.83, 1.05, [1, 2], 1.3, [1, .22], BOARD],   // the pinboard on the left wall, beside the desk (its dot on the top of the frame, between the top two pins, clear of the shelf stop's note card)
+    // the four pinned cards on it (spot_pin1-4 in the model, on each card): red Homework Tracker, blue Crypto, amber This Portfolio, green QR
+    pin1: [.03, 1.715, 1.31, [2], 1.0, [1, .22], BOARD], pin2: [.03, 1.712, .79, [2], 1.0, [1, .22], BOARD], pin3: [.03, 1.445, 1.30, [2], 1.0, [1, .22], BOARD], pin4: [.03, 1.448, .80, [2], 1.0, [1, .22], BOARD]   // offered at the shelf stop, where the board faces you (at the desk it is at the edge, behind the note)
   };
+  var PINS = ['pin1', 'pin2', 'pin3', 'pin4'];
   function stationEye(stop) { return camAt(Math.min(1, STOPS[stop] + .03))[0]; }
   function inRoom(e) { e[0] = clamp(e[0], .45, W - .45); e[2] = clamp(e[2], .45, D - .4); return e; }
   function focusPose(key) { // stand a comfortable distance from the object, on the line back to where you were standing
-    var s = SPOT[key], se = stationEye(s[3][s[3].length - 1]), dx = s[5] ? s[5][0] : se[0] - s[0], dz = s[5] ? s[5][1] : se[2] - s[2], l = Math.hypot(dx, dz) || 1, d = s[4];
-    return [inRoom([s[0] + dx / l * d, clamp(s[1] + .42, 1.18, 1.66), s[2] + dz / l * d]), [s[0], s[1], s[2]]];
+    var s = SPOT[key], a = s[6] || s, se = stationEye(s[3][s[3].length - 1]), dx = s[5] ? s[5][0] : se[0] - a[0], dz = s[5] ? s[5][1] : se[2] - a[2], l = Math.hypot(dx, dz) || 1, d = s[6] ? s[6][3] : s[4];
+    return [inRoom([a[0] + dx / l * d, clamp(a[1] + .42, 1.18, 1.66), a[2] + dz / l * d]), [a[0], a[1], a[2]]];
   }
   var spots = $$('[data-spot]').map(function (el) { var k = el.getAttribute('data-spot'), s = SPOT[k]; return s ? { el: el, key: k, p: s } : null; }).filter(Boolean);
   var hi = null;   // the hotspot whose dot the pointer is on: its object glows a little
@@ -398,6 +404,10 @@ import { progressMeter, soundMaster, MusicLock } from './lib/core.js';
       o.matrixAutoUpdate = false;
       var p = o, g; while (p && (g = p.userData.lm_group) === undefined) p = p.parent;   // multi-material objects keep the tag on their parent
       var hot = null; p = o; while (p) { if (SPOT[p.name]) { hot = p.name; break; } p = p.parent; }
+      if (hot === 'projects') {   // the pins are parts of the board's mesh (one primitive each, under 4 cm): each glows for its own card's dot
+        o.updateWorldMatrix(true, false); var pb = new Box3().setFromObject(o), ps = pb.getSize(new Vector3());
+        if (Math.max(ps.x, ps.y, ps.z) < .04) { var pc = pb.getCenter(new Vector3()), pd = 1e9; PINS.forEach(function (k) { var s = SPOT[k], dd = Math.hypot(s[1] - pc.y, s[2] - pc.z); if (dd < pd) { pd = dd; hot = k; } }); }
+      }
       var useK = null; p = o; while (p) { if (USE_NODES[p.name]) { useK = USE_NODES[p.name]; break; } p = p.parent; }   // the closet doors, the cube, the guitar
       var a = o.geometry.attributes, kind = a._lm_night ? 'vtx' : (man[g] ? 'lm' : 'amb');
       if (kind === 'vtx') [['aLmN', '_lm_night'], ['aLmP', '_lm_practical'], ['aLmL', '_lm_desklamp'], ['aLmD', '_lm_day']].forEach(function (x) { if (a[x[1]]) { o.geometry.setAttribute(x[0], a[x[1]]); o.geometry.deleteAttribute(x[1]); } });
@@ -839,7 +849,9 @@ import { progressMeter, soundMaster, MusicLock } from './lib/core.js';
   function readDom() {
     VW = window.innerWidth; VH = window.innerHeight; filmH = film ? film.offsetHeight : 0; scrollTop = window.pageYOffset;
     cover.length = 0;   // the paper notes, hero cards and on-screen controls: dots never sit on top of them (a dot under the page dots could not be clicked)
-    if (ready) $$(COVER).forEach(function (el) { var b = el.getBoundingClientRect(); if (b.width && b.height) cover.push(b); });
+    // walking hides the tour's notes, page dots and arrow (site.css, .exploring): their boxes stay in the layout but cover nothing
+    // (they hid the dots of whatever sat behind the last stop's note, such as half of the pinboard's pins)
+    if (ready) $$(COVER).forEach(function (el) { if (free && el.closest('.layers, #steps, #chev')) return; var b = el.getBoundingClientRect(); if (b.width && b.height) cover.push(b); });
     if (needPick) { needPick = false; repick(); }   // what is under the pointer, now that the camera has moved (elementFromPoint is a read too)
   }
   function progress() { return film ? clamp(scrollTop / Math.max(1, filmH - VH), 0, 1) : 0; }
@@ -937,7 +949,7 @@ import { progressMeter, soundMaster, MusicLock } from './lib/core.js';
     if (kx || ky) { camera.projectionMatrix.elements[8] -= kx; camera.projectionMatrix.elements[9] -= ky; camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert(); }
     camera.updateMatrixWorld();
     shadeMat.uniforms.uMob.value = VW <= 980 ? 1 : 0; shadeMat.uniforms.uScrim.value = par;
-    if (hi !== hiShown) { if (hiShown && hiMats[hiShown]) hiMats[hiShown].forEach(function (m) { m.userData.uHi.value = 0; }); if (hi && hiMats[hi]) hiMats[hi].forEach(function (m) { m.userData.uHi.value = 1; }); hiShown = hi; }
+    if (hi !== hiShown) { if (hiShown && hiMats[hiShown]) hiMats[hiShown].forEach(function (m) { m.userData.uHi.value = 0; }); if (hi && hiMats[hi]) { var hv = PINS.indexOf(hi) >= 0 ? 2.5 : 1; hiMats[hi].forEach(function (m) { m.userData.uHi.value = hv; }); } hiShown = hi; }   // a pin is 1.5 cm across: it lights up more than a whole object does (from 3 up, the coloured pins wash out to pastel)
 
     renderer.render(scene, camera);
 
