@@ -5,16 +5,14 @@
 // "First frame": the performance mark 'room-first-frame' (room.js v5+); older builds: the moment the first lightmap that is not
 // a night layer is requested (they started the lamp and daylight layers right after their first frame).
 // "Fully loaded": Room.ready() is true and the network has been quiet for 2 s. The closet's lazy lightmaps are not counted.
-import puppeteer from "puppeteer-core";
+import { launch, UA as UAS, wait } from "./lib.mjs";
 const args = process.argv.slice(2), url = args[0], phone = args.includes("--phone");
 const runs = +((args.find(a => a.startsWith("--runs=")) || "--runs=1").split("=")[1]);
-const EDGE = process.env.EDGE || "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe";
-const wait = ms => new Promise(r => setTimeout(r, ms));
 const out = [];
 for (let run = 0; run < runs; run++) {
-  const b = await puppeteer.launch({ executablePath: EDGE, headless: false, defaultViewport: null, args: ["--window-size=1460,1000", "--ignore-gpu-blocklist"] });
+  const b = await launch({ headless: false, defaultViewport: null, args: ["--window-size=1460,1000", "--ignore-gpu-blocklist"] });
   const p = (await b.pages())[0];
-  if (phone) await p.emulate({ viewport: { width: 390, height: 844, deviceScaleFactor: 3, isMobile: true, hasTouch: true }, userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1" });
+  if (phone) await p.emulate({ viewport: { width: 390, height: 844, deviceScaleFactor: 3, isMobile: true, hasTouch: true }, userAgent: UAS.iphone });
   else await p.setViewport({ width: 1440, height: 900, deviceScaleFactor: 1 });
   const tz = args.find(a => a.startsWith("--tz=")); if (tz) await p.emulateTimezone(tz.slice(5));
   const c = await p.createCDPSession(); await c.send("Network.enable"); await c.send("Network.setCacheDisabled", { cacheDisabled: true });

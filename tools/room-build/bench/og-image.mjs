@@ -1,12 +1,11 @@
 // The link-preview picture (assets/images/og-room.jpg): the room at night from the doorway, 1200 x 630, with
 // "Mayne Murray · Software Engineer" set in the site's own Inter and tan, rendered by the site itself.
 //   node bench/og-image.mjs <site root url> <out.jpg> [quality] [--cam=ex,ey,ez,tx,ty,tz]
-import puppeteer from "puppeteer-core";
+import { launch, wait } from "./lib.mjs";
 import sharp from "sharp";
 const args = process.argv.slice(2), [base, out, q = "82"] = args.filter(a => !a.startsWith("--"));
 const camArg = args.find(a => a.startsWith("--cam="));
-const EDGE = process.env.EDGE || "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe", wait = ms => new Promise(r => setTimeout(r, ms));
-const b = await puppeteer.launch({ executablePath: EDGE, headless: false, defaultViewport: null, args: ["--window-size=1300,800", "--ignore-gpu-blocklist"] });
+const b = await launch({ headless: false, defaultViewport: null, args: ["--window-size=1300,800", "--ignore-gpu-blocklist"] });
 const p = (await b.pages())[0]; await p.setViewport({ width: 1200, height: 630, deviceScaleFactor: 2 });
 await p.goto(base + "?debug&gpu=high", { waitUntil: "load" });
 await p.waitForFunction(() => window.Room && Room.ready && Room.ready() && window.__room && (!__room.layers || __room.layers().got.every((g, i) => g === __room.layers().need[i])), { timeout: 240000 });

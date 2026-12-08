@@ -4,16 +4,14 @@
 // Headless Edge, uncapped frame rate. Each case runs Room.bench(8) in three views (night at the doorway, night at the wall
 // of frames, day at the doorway) for the desktop profile and for a phone viewport (the phone model, on this machine's GPU).
 // Sites alternate order each round. Differences under ~5% are within run-to-run noise.
-import puppeteer from "puppeteer-core";
+import { launch, wait } from "./lib.mjs";
 const [rounds = "2", ...pairs] = process.argv.slice(2);
 const SITES = Object.fromEntries(pairs.map(s => { const i = s.indexOf("="); return [s.slice(0, i), s.slice(i + 1)]; }));
 if (!pairs.length) { console.error("usage: node bench/render.mjs <rounds> name=url [name=url ...]"); process.exit(1); }
-const EDGE = process.env.EDGE || "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe";
 const DEV = { desktop: { width: 1360, height: 742, deviceScaleFactor: 1.25 }, phone: { width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true } };
 // stop -1 = walking: walk mode with W held and E turning, so the camera keeps moving in a slow circle from the doorway
 const VIEWS = [[21.5, 0, "night doorway"], [21.5, 3, "night wall"], [13, 0, "day doorway"], [21.5, -1, "night walking"]];
-const wait = ms => new Promise(r => setTimeout(r, ms));
-const b = await puppeteer.launch({ executablePath: EDGE, headless: "new",
+const b = await launch({ headless: "new",
   args: ["--enable-gpu", "--use-angle=d3d11", "--ignore-gpu-blocklist", "--disable-gpu-vsync", "--disable-frame-rate-limit"] });
 const rows = [], names = Object.keys(SITES);
 for (let round = 1; round <= +rounds; round++) for (const dev of Object.keys(DEV)) for (const name of round % 2 ? names : names.slice().reverse()) {

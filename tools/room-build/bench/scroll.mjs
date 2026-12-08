@@ -8,16 +8,14 @@
 // It times the room's own draws (renderer.render on the main camera), counting only draws where the camera moved,
 // so idle time between moves is not mistaken for dropped frames. A gap over 20 ms while moving is a dropped frame.
 // Keep the Edge window visible: a hidden or minimised window stops drawing and the run times out.
-import puppeteer from "puppeteer-core";
+import { launch, wait } from "./lib.mjs";
 const [rounds = "2", ...pairs] = process.argv.slice(2);
 const SITES = Object.fromEntries(pairs.map(s => { const i = s.indexOf("="); return [s.slice(0, i), s.slice(i + 1)]; }));
 if (!pairs.length) { console.error("usage: node bench/scroll.mjs <rounds> name=url [name=url ...]"); process.exit(1); }
-const EDGE = process.env.EDGE || "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe";
-const wait = ms => new Promise(r => setTimeout(r, ms));
 const log = (...a) => console.error(new Date().toTimeString().slice(0, 8), ...a);
 
 async function run(name) {
-  const b = await puppeteer.launch({ executablePath: EDGE, headless: false, defaultViewport: null, protocolTimeout: 120000,
+  const b = await launch({ headless: false, defaultViewport: null, protocolTimeout: 120000,
     args: ["--window-size=1536,900", "--window-position=0,0", "--ignore-gpu-blocklist", "--disable-background-timer-throttling", "--disable-renderer-backgrounding", "--disable-backgrounding-occluded-windows"] });
   try {
     const p = (await b.pages())[0]; await p.bringToFront();

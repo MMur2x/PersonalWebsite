@@ -5,13 +5,12 @@
 //         chips (visible near the cube/guitar/doors; clicking or tapping the object starts it), guitar (How to play -> Play ->
 //         menu -> settings, colour modes change colours, left-handed mirrors, Esc goes back), cube (A1: a turn lasts ~0.5 s,
 //         a scramble ~0.15 s a move). --frames saves a frame strip of one face turn and of a scramble (before/after comparison).
-import puppeteer from "puppeteer-core";
+import { launch, UA as UAS, clickOn, wait } from "./lib.mjs";
 const args = process.argv.slice(2), base = args.find(a => !a.startsWith("--"));
 const only = (args.find(a => a.startsWith("--only=")) || "").slice(7).split(",").filter(Boolean);
 const frames = (args.find(a => a.startsWith("--frames=")) || "").slice(9), tag = (args.find(a => a.startsWith("--tag=")) || "--tag=after").slice(6);
-const wait = ms => new Promise(r => setTimeout(r, ms));
-const UA = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1";
-const b = await puppeteer.launch({ executablePath: "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe", headless: false, args: ["--window-size=1460,1000", "--ignore-gpu-blocklist"] });
+const UA = UAS.iphone;
+const b = await launch({ headless: false, args: ["--window-size=1460,1000", "--ignore-gpu-blocklist"] });
 let fails = 0; const ok = (name, cond, info) => { if (!cond) fails++; console.log((cond ? "PASS " : "FAIL ") + name + (info !== undefined ? "  " + JSON.stringify(info) : "")); };
 async function open(phone, q = "?debug") {
   const p = await b.newPage();
@@ -47,8 +46,8 @@ const T = {
     await p.evaluate(() => { const s = document.querySelector(".spot[data-spot]") || document.querySelector(".spot"); if (s) s.click(); }); await wait(900);
     const drawerOpen = await p.evaluate(() => document.documentElement.classList.contains("drawer-open"));
     ok("stick: hidden while a drawer is open", drawerOpen && !(await stickShown(p)), { drawerOpen });
-    await p.evaluate(() => { const c = document.getElementById("drawerClose"); if (c) c.click(); }); await wait(600);
-    await walk(p); await p.evaluate(() => document.getElementById("exploreExit").click()); await wait(700);
+    await clickOn(p, "#drawerClose", { dom: true, optional: true }); await wait(600);
+    await walk(p); await clickOn(p, "#exploreExit", { dom: true }); await wait(700);
     ok("stick: hidden after leaving walk mode", !(await stickShown(p)));
     await walk(p); await p.evaluate(() => { location.href = "contact.html"; }); await wait(2500); await p.goBack(); await wait(1500);
     ok("stick: not back after Back (back/forward cache)", !(await stickShown(p)) && !(await p.evaluate(() => document.documentElement.classList.contains("exploring"))));

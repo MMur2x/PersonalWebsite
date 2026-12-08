@@ -2,10 +2,9 @@
 //   node bench/nojs-check.mjs <site root url, e.g. http://localhost:8790/PersonalWebsite/> [shotsDir]
 // Every section (work, projects, skills, about, contact) must be on screen and readable: nothing left hidden by the
 // js class, data-reveal, [hidden] panels or stacked cards; the <noscript> note shows the still and links to each section.
-import puppeteer from "puppeteer-core";
+import { launch } from "./lib.mjs";
 const [base, shots] = process.argv.slice(2);
-const EDGE = process.env.EDGE || "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe";
-const b = await puppeteer.launch({ executablePath: EDGE, headless: true });
+const b = await launch({ headless: true });
 const R = [], ok = (name, pass, info = "") => { R.push(pass); console.log((pass ? "PASS " : "FAIL ") + name + (info !== "" ? "  " + JSON.stringify(info) : "")); };
 for (const vp of [{ width: 1440, height: 900, name: "desktop" }, { width: 390, height: 844, name: "phone", mobile: true }]) {
   const p = await b.newPage(); await p.setJavaScriptEnabled(false);

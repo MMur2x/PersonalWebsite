@@ -2,13 +2,12 @@
 //   node bench/mf-shots.mjs <site root url> <outDir> <tag: before|after> [device ...] [--only=a,b]
 // devices: android (360x740), iphone (390x844), landscape (844x390), desktop (1440x900). Default: iphone android desktop.
 // Every scenario saves <outDir>/<tag>-<device>-<scenario>.png and prints what it checked as JSON lines.
-import puppeteer from "puppeteer-core";
+import { launch, UA as UAS, clickOn, wait } from "./lib.mjs";
 import fs from "fs";
 const args = process.argv.slice(2), [base, out, tag] = args.filter(a => !a.startsWith("--")).slice(0, 3);
 const only = (args.find(a => a.startsWith("--only=")) || "").slice(7).split(",").filter(Boolean);
 const devs = args.filter(a => !a.startsWith("--")).slice(3);
-const EDGE = process.env.EDGE || "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe", wait = ms => new Promise(r => setTimeout(r, ms));
-const UA = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1";
+const UA = UAS.iphone;
 const UA_A = "Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Mobile Safari/537.36";
 export const DEV = {
   android: { width: 360, height: 740, deviceScaleFactor: 2, isMobile: true, hasTouch: true, ua: UA_A },
@@ -58,7 +57,7 @@ const SC = {
   async hero(b, d) { const p = await page(b, d); await p.goto(base + "?debug", { waitUntil: "load" }); await ready(p); await settle(p); await shot(p, d, "hero"); log({ d, sc: "hero", vis: await visible(p), errs: p.errs }); await p.close(); },
   async walk(b, d) {
     const p = await page(b, d); await p.goto(base + "?debug", { waitUntil: "load" }); await ready(p); await settle(p);
-    const before = await visible(p); await p.evaluate(() => document.querySelector("[data-explore]").click()); await wait(1500);
+    const before = await visible(p); await clickOn(p, "[data-explore]", { dom: true }); await wait(1500);
     await shot(p, d, "walk"); log({ d, sc: "walk", before, during: await visible(p), hud: await p.evaluate(() => document.querySelector(".hud__tip").innerText), errs: p.errs }); await p.close();
   },
   async chips(b, d) {   // near the cube, the guitar and the closet: the chips
@@ -109,7 +108,7 @@ const SC = {
     log({ d, sc: "tour", targets: t, errs: p.errs }); await p.close();
   }
 };
-const b = await puppeteer.launch({ executablePath: EDGE, headless: false, defaultViewport: null, args: ["--window-size=1460,1000", "--ignore-gpu-blocklist"] });
+const b = await launch({ headless: false, defaultViewport: null, args: ["--window-size=1460,1000", "--ignore-gpu-blocklist"] });
 for (const d of devs.length ? devs : ["iphone", "android", "desktop"]) for (const [k, f] of Object.entries(SC)) {
   if (only.length && !only.includes(k)) continue;
   try { await f(b, d); } catch (e) { log({ d, sc: k, fail: e.message.slice(0, 200) }); for (const pg of (await b.pages()).slice(1)) await pg.close().catch(() => {}); }

@@ -1,10 +1,9 @@
 // Plays every song on both difficulties with the debug bot (it presses each note when you would hear it) and checks
 // the game stays in sync: no misses, every hit within 20 ms, no backing note scheduled late, and silence after.
 //   node bench/play-songs.mjs <url>        (headed Edge, sound on; about 12 minutes)
-import puppeteer from "puppeteer-core";
+import { launch, wait } from "./lib.mjs";
 const url = process.argv[2]; if (!url) { console.error("usage: node bench/play-songs.mjs <url>"); process.exit(1); }
-const wait = ms => new Promise(r => setTimeout(r, ms));
-const b = await puppeteer.launch({ executablePath: process.env.EDGE || "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe", headless: false, defaultViewport: null, protocolTimeout: 900000,
+const b = await launch({ headless: false, defaultViewport: null, protocolTimeout: 900000,
   args: ["--window-size=1280,800", "--autoplay-policy=no-user-gesture-required", "--disable-background-timer-throttling", "--disable-renderer-backgrounding", "--disable-backgrounding-occluded-windows"] });
 const p = (await b.pages())[0]; await p.bringToFront();
 const errs = []; p.on("pageerror", e => errs.push(e.message)); p.on("console", m => { if (m.type() === "error") errs.push(m.text()); });

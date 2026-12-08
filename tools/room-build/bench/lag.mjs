@@ -4,12 +4,12 @@
 //   fps, frames over 25 ms and over 50 ms, and main-thread time per frame split into script, style, layout, paint and other.
 // scenarios: idle (the landing page, nothing moving), dusk (standing still while the light changes), tour (wheel through the tour), walk (walk and turn), near (standing by the
 //   cube with its chip showing), details (scrolling the detail sections over the room).
-import puppeteer from "puppeteer-core";
-const args = process.argv.slice(2), wait = ms => new Promise(r => setTimeout(r, ms));
+import { launch, UA as UAS, wait } from "./lib.mjs";
+const args = process.argv.slice(2);
 const sites = args.filter(a => a.includes("=") && !a.startsWith("--")).map(a => { const i = a.indexOf("="); return [a.slice(0, i), a.slice(i + 1)]; });
 const opt = k => (args.find(a => a.startsWith("--" + k + "=")) || "").slice(k.length + 3);
 const devs = (opt("dev") || "desktop,phone").split(","), only = opt("only").split(",").filter(Boolean), rounds = +(opt("rounds") || 1);
-const UA = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1";
+const UA = UAS.iphone;
 const CATS = { script: /^(FunctionCall|EvaluateScript|FireAnimationFrame|TimerFire|EventDispatch|RunMicrotasks|v8\.execute|V8\.Execute|FireIdleCallback)$/, style: /^(UpdateLayoutTree|RecalculateStyles|ScheduleStyleRecalculation)$/, layout: /^(Layout|UpdateLayerTree|Layerize)$/, paint: /^(Paint|PaintImage|RasterTask|PrePaint|Commit)$/ };
 const SC = {
   async idle(p) { await wait(3000); },
@@ -50,7 +50,7 @@ async function measure(p, name) {
   return { fps: +(1000 / avg).toFixed(1), p95: +sorted[Math.floor(n * .95)]?.toFixed(1), over25: ft.filter(x => x > 25).length, over50: ft.filter(x => x > 50).length, frames: n,
     perFrame: Object.fromEntries(Object.entries(sum).map(([k, v]) => [k, +(v / n).toFixed(2)])), busyPct: +(sum.task / (secs * 10)).toFixed(0) };
 }
-const b = await puppeteer.launch({ executablePath: "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe", headless: false, args: ["--window-size=1460,1000", "--ignore-gpu-blocklist"] });
+const b = await launch({ headless: false, args: ["--window-size=1460,1000", "--ignore-gpu-blocklist"] });
 for (let r = 0; r < rounds; r++) for (const d of devs) for (const [name, url] of (r % 2 ? [...sites].reverse() : sites)) {
   for (const sc of Object.keys(SC)) {
     if (only.length && !only.includes(sc)) continue;

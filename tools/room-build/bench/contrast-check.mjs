@@ -3,17 +3,16 @@
 // text over the room's still picture or a gradient is judged by its lightest/darkest patch, not a CSS colour.
 // Also checks prefers-reduced-motion: no transitions/animations left running on the new pieces.
 //   node bench/contrast-check.mjs <site root url> [--phone]
-import puppeteer from "puppeteer-core";
+import { launch, UA as UAS, wait } from "./lib.mjs";
 import sharp from "sharp";
 const args = process.argv.slice(2), base = args[0], phone = args.includes("--phone");
-const EDGE = process.env.EDGE || "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe", wait = ms => new Promise(r => setTimeout(r, ms));
-const b = await puppeteer.launch({ executablePath: EDGE, headless: false, defaultViewport: null, args: ["--window-size=1460,1000", "--ignore-gpu-blocklist"] });
+const b = await launch({ headless: false, defaultViewport: null, args: ["--window-size=1460,1000", "--ignore-gpu-blocklist"] });
 const R = [], ok = (name, pass, info = "") => { R.push(pass); console.log((pass ? "PASS " : "FAIL ") + name + (info !== "" ? "  " + JSON.stringify(info) : "")); };
 const lum = ([r, g, b]) => { const f = c => { c /= 255; return c <= .03928 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4; }; return .2126 * f(r) + .7152 * f(g) + .0722 * f(b); };
 const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
 async function page(opts = {}) {
   const p = await b.newPage();
-  if (phone) await p.emulate({ viewport: { width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true }, userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1" });
+  if (phone) await p.emulate({ viewport: { width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true }, userAgent: UAS.iphone });
   else await p.setViewport({ width: 1440, height: 900, deviceScaleFactor: 1 });
   if (opts.nojs) await p.setJavaScriptEnabled(false);
   if (opts.reduce) await p.emulateMediaFeatures([{ name: "prefers-reduced-motion", value: "reduce" }]);

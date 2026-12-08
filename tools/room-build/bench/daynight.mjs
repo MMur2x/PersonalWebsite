@@ -9,13 +9,11 @@
 //   frames    page frames (rAF) over 20 ms, and the longest
 //   pr        pixel ratios the room was drawn at
 // Keep the window visible.
-import puppeteer from "puppeteer-core";
+import { launch, wait } from "./lib.mjs";
 const [url, label = ""] = process.argv.slice(2);
 if (!url) { console.error("usage: node bench/daynight.mjs <url> [label]"); process.exit(1); }
-const EDGE = process.env.EDGE || "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe";
 const SECONDS = +(process.env.SECONDS || 36);
-const wait = ms => new Promise(r => setTimeout(r, ms));
-const b = await puppeteer.launch({ executablePath: EDGE, headless: false, defaultViewport: null, protocolTimeout: 300000,
+const b = await launch({ headless: false, defaultViewport: null, protocolTimeout: 300000,
   args: ["--window-size=1536,900", "--window-position=0,0", "--ignore-gpu-blocklist", "--disable-background-timer-throttling", "--disable-renderer-backgrounding", "--disable-backgrounding-occluded-windows"] });
 const p = (await b.pages())[0]; await p.bringToFront();
 const errs = []; p.on("pageerror", e => errs.push(e.message)); p.on("console", m => { if (m.type() === "error") errs.push(m.text()); });

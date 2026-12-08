@@ -3,11 +3,10 @@
 //   node bench/css-same.mjs <site url> <old.css> <new.css> [device ...]      devices: desktop tablet iphone landscape (default all)
 // The stylesheet is swapped in the page once the room is ready (a <style> in place of the <link>).
 // Exits 1 if anything differs. Animations and transitions are frozen at their start so timing does not show up as a difference.
-import puppeteer from "puppeteer-core";
+import { launch, UA as UAS, clickOn, wait } from "./lib.mjs";
 import fs from "fs";
 const [base, oldCss, newCss, ...devArg] = process.argv.slice(2);
-const wait = ms => new Promise(r => setTimeout(r, ms));
-const UA = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1";
+const UA = UAS.iphone;
 const DEV = {
   desktop: { width: 1440, height: 900 },
   tablet: { width: 900, height: 1100 },
@@ -18,9 +17,9 @@ const STATES = {
   loading: p => p.evaluate(() => { const h = document.documentElement; h.classList.add("room-loading"); h.classList.remove("is-revealed"); document.getElementById("loader").classList.remove("is-done"); }).then(() => wait(300)),
   hero: p => p.evaluate(() => { const h = document.documentElement; h.classList.remove("room-loading"); h.classList.add("is-revealed"); document.getElementById("loader").classList.add("is-done"); }).then(() => wait(1200)),
   tour: p => p.evaluate(() => Room.goTo(2)).then(() => wait(2600)),
-  drawer: async p => { await p.evaluate(() => { const s = document.querySelector(".spot.is-on"); if (s) s.click(); }); await wait(1500); },
-  lamp: async p => { await p.keyboard.press("Escape"); await wait(800); await p.evaluate(() => document.getElementById("lampBtn").click()); await wait(1500); },
-  walk: async p => { await p.evaluate(() => { document.getElementById("lampBtn").click(); Room.goTo(0); }); await wait(2000); await p.evaluate(() => document.querySelector("[data-explore]").click()); await wait(1500); },
+  drawer: async p => { await clickOn(p, ".spot.is-on", { dom: true, optional: true }); await wait(1500); },
+  lamp: async p => { await p.keyboard.press("Escape"); await wait(800); await clickOn(p, "#lampBtn", { dom: true }); await wait(1500); },
+  walk: async p => { await p.evaluate(() => { document.getElementById("lampBtn").click(); Room.goTo(0); }); await wait(2000); await clickOn(p, "[data-explore]", { dom: true }); await wait(1500); },
   cube: async p => { await p.evaluate(() => __room.use("cube")); await wait(2200); },
   guitar: async p => { await p.keyboard.press("Escape"); await wait(1200); await p.evaluate(() => __room.use("guitar")); await wait(2500); },
   settings: async p => { await p.evaluate(() => { const b = document.querySelector('.gtrui [data-a="play"]'); if (b) b.click(); }); await wait(500); await p.evaluate(() => { const b = document.querySelector('.gtrui [data-a="settings"]'); if (b) b.click(); }); await wait(600); }
@@ -52,7 +51,7 @@ async function run(b, d, css) {
 }
 // values that move on their own (the room's camera places the dots and chips every frame)
 const NOISY = /^(transform|left|top|translate|--x|--y|--k|opacity|visibility)$/;
-const b = await puppeteer.launch({ executablePath: "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe", headless: false, args: ["--window-size=1460,1000", "--ignore-gpu-blocklist"] });
+const b = await launch({ headless: false, args: ["--window-size=1460,1000", "--ignore-gpu-blocklist"] });
 const A = fs.readFileSync(oldCss, "utf8"), B = fs.readFileSync(newCss, "utf8");
 let diffs = 0;
 for (const d of devArg.length ? devArg : Object.keys(DEV)) {

@@ -2,11 +2,11 @@
 // (the nearest ancestor with an opaque-ish background colour), the contrast ratio and the font size. Opens the drawers, the
 // résumé, the reward card and the game screens too. Prints JSON lines: one per distinct (selector, colour, background).
 //   node bench/mf-contrast.mjs <url> [--phone] [--light-only]
-import puppeteer from "puppeteer-core";
-const base = process.argv[2], phone = process.argv.includes("--phone"), lightOnly = process.argv.includes("--light-only"), wait = ms => new Promise(r => setTimeout(r, ms));
-const b = await puppeteer.launch({ executablePath: "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe", headless: false, args: ["--window-size=1460,1000"] });
+import { launch, UA as UAS, clickOn, wait } from "./lib.mjs";
+const base = process.argv[2], phone = process.argv.includes("--phone"), lightOnly = process.argv.includes("--light-only");
+const b = await launch({ headless: false, args: ["--window-size=1460,1000"] });
 const p = await b.newPage();
-if (phone) await p.emulate({ viewport: { width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true }, userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1" });
+if (phone) await p.emulate({ viewport: { width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true }, userAgent: UAS.iphone });
 else await p.setViewport({ width: 1440, height: 900 });
 const errs = []; p.on("pageerror", e => errs.push(e.message));
 await p.goto(base + "?debug", { waitUntil: "load" });
@@ -41,10 +41,10 @@ for (const id of ["work", "projects", "skills", "about", "contact"]) { await p.e
 // a drawer
 await p.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" })); await wait(1500);
 await p.evaluate(() => Room.goTo(1)); await wait(2800);
-await p.evaluate(() => { const s = document.querySelector(".spot.is-on"); if (s) s.click(); }); await wait(1600); all.push(...await collect("drawer"));
-await p.evaluate(() => { const c = document.getElementById("drawerClose"); if (c) c.click(); }); await wait(800);
+await clickOn(p, ".spot.is-on", { dom: true, optional: true }); await wait(1600); all.push(...await collect("drawer"));
+await clickOn(p, "#drawerClose", { dom: true, optional: true }); await wait(800);
 // the résumé
-await p.evaluate(() => { const r = document.querySelector("[data-resume]"); if (r) r.click(); }); await wait(1500); all.push(...await collect("resume"));
+await clickOn(p, "[data-resume]", { dom: true, optional: true }); await wait(1500); all.push(...await collect("resume"));
 await p.keyboard.press("Escape"); await wait(600);
 // the reward card
 await p.evaluate(() => { const r = document.getElementById("reward") || document.querySelector(".reward"); if (r) { r.hidden = false; r.classList.add("is-on"); } }); await wait(700); all.push(...await collect("reward"));
@@ -52,14 +52,14 @@ await p.evaluate(() => { const r = document.querySelector(".reward"); if (r) { r
 // walk mode: the walk bar, the first-walk note, the "?" card; the record player (How to use, the crate, the player), the Now
 // playing pill; the cube's and the guitar's How to play cards
 await p.evaluate(() => Room.explore(true)); await wait(1500); all.push(...await collect("walk"));
-await p.evaluate(() => document.getElementById("controlsBtn").click()); await wait(600); all.push(...await collect("controls"));
+await clickOn(p, "#controlsBtn", { dom: true }); await wait(600); all.push(...await collect("controls"));
 await p.keyboard.press("Escape"); await wait(500);
 const toy = async (k, ready) => { await p.evaluate(() => __room.place(5.6, 1.25, .67, -.72)); await wait(600); await p.evaluate(k => __room.use(k), k); await p.waitForFunction(ready, { timeout: 30000 }); await wait(1500); };
 await toy("records", () => window.__mrPlay && __mrPlay.records && document.querySelector(".recui")); all.push(...await collect("records-how"));
 await p.evaluate(() => document.querySelector('.recui [data-a="go"]').click()); await wait(700); all.push(...await collect("records-crate"));
 await p.evaluate(() => document.querySelector('.recui [data-rec="1"]').click()); await wait(3000); all.push(...await collect("records-player"));
 await p.keyboard.press("Escape"); await wait(300); await p.keyboard.press("Escape"); await wait(2000); all.push(...await collect("pill"));
-await p.evaluate(() => document.getElementById("nowStop").click()); await wait(800);
+await clickOn(p, "#nowStop", { dom: true }); await wait(800);
 await toy("cube", () => window.__mrPlay && __mrPlay.cube && document.querySelector(".cubeui")); all.push(...await collect("cube-how"));
 await p.keyboard.press("Escape"); await wait(800); if (await p.evaluate(() => !!Room.playing())) { await p.keyboard.press("Escape"); await wait(800); }
 await toy("guitar", () => window.__mrPlay && __mrPlay.guitar && __mrPlay.guitar.debug.active()); all.push(...await collect("guitar-how"));
