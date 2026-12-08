@@ -300,6 +300,25 @@ html:not(.js) .tag { margin: 4px; position: static; transform: none; cursor: aut
 .deck__card h3 { font-size: 1.55rem; margin-top: 6px; }
 .deck__card > p:not(.card__org) { color: var(--ink-2); }
 .deck__nav { margin-top: 20px; display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+/* the leadership deck stands as tall as the About card beside it (two columns only), and each card is laid out for that height:
+   a larger type scale, more padding and looser bullets; the date and the card's number (amber, faint) head the card, and the
+   title, role (with a rule under it) and text sit centred in the space below, so even the shortest card reads as composed
+   rather than stretched. The number never sits under text: titles stop short of it. */
+@media (min-width: 861px) {
+  .about { align-items: stretch; }
+  .deck-wrap { display: flex; flex-direction: column; }
+  .deck { flex: 1; grid-template-rows: minmax(290px, 1fr); }
+}
+.deck { counter-reset: deckcard; }
+.deck__card { --pad: clamp(26px, 3.4vw, 46px); counter-increment: deckcard; gap: 12px; padding: var(--pad) clamp(24px, 3.4vw, 48px); overflow: hidden; }
+.deck__card > .mono:first-child { margin-bottom: auto; padding-bottom: 14px; font-size: .8rem; }
+.deck__card > :last-child { margin-bottom: auto; }
+.deck__card::after { content: counter(deckcard, decimal-leading-zero) / ""; position: absolute; top: calc(var(--pad) - 12px); right: clamp(22px, 3vw, 44px); font-size: 2.6rem; font-weight: 800; letter-spacing: -.04em; line-height: 1; color: var(--accent); opacity: .28; pointer-events: none; }
+.deck__card h3 { font-size: clamp(1.6rem, 2.3vw, 2.1rem); line-height: 1.15; margin-top: 2px; max-width: calc(100% - 3.4rem); }
+.deck__card .card__org { font-size: 1.1rem; padding-bottom: 16px; margin-bottom: 4px; border-bottom: 1px solid var(--line); }
+.deck__card > p:not(.card__org) { font-size: 1.14rem; line-height: 1.75; max-width: 46ch; }
+.deck__card .points--tight { gap: 14px; padding-left: 22px; font-size: 1.1rem; line-height: 1.6; }
+.deck__card .points--tight li::marker { color: var(--accent); }
 
 /* ---------------------------------------------------------------- contact */
 .section--end { padding-bottom: 0; }
@@ -901,7 +920,7 @@ html:not(.js) .skills { grid-template-columns: minmax(0, 1fr); }
   .key--sm, .nav .key, .found, .seg__btn, .dock__walk { min-height: 44px; } .seg__btn { min-width: 44px; }
   .nav__brand { min-height: 44px; }
   .steps { gap: 0; } .steps button { width: 44px; height: 44px; }
-  .points, .job .points, .screens__cap, .deck__card > p:not(.card__org), .deck__card li, .pp > p, .about__me > p { font-size: 1rem; }
+  .points, .job .points, .screens__cap, .pp > p, .about__me > p { font-size: 1rem; }   /* the deck's cards are larger already (1.1rem and up) */
   .job .stack li { font-size: 1rem; }
 }
 /* phones: the skill tags sit in a wrapped list instead of on the turning sphere (site.js adds .orbit--list), each a 44 px target */
