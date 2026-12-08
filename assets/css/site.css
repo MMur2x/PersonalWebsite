@@ -697,15 +697,18 @@ body.dim .layers, body.dim .spots, body.dim .steps { opacity: 0; pointer-events:
    going while the dock is in view, pauses behind the detail pages, and goes quiet once walk mode has been used. Only transform and opacity animate (on their own compositor layers), so it costs no repaints. */
 .key--walk { --k: #eeb26a; --ke: #9a6428; --kt: #1d1610; border-color: #f6cf9a; }
 .key--walk:hover { --k: #f2bd7c; }
-.key--walk::before { content: ""; position: absolute; inset: -6px; border-radius: 18px; pointer-events: none; opacity: .3; will-change: transform, opacity;
-  box-shadow: 0 0 0 2px rgba(246, 207, 154, .85), 0 0 26px 9px rgba(238, 178, 106, .62); animation: walkGlow 2.4s ease-in-out 1.2s infinite; }
-.key--sm.key--walk::before { border-radius: 16px; }
+/* the halo: a thin warm ring hugging the key and a wide lamplight glow around it that brightens and fades (opacity only: the
+   shadow sits outside the key, so growing the box would open a dark gap between the key and its glow) */
+.key--walk::before { content: ""; position: absolute; inset: -1px; border-radius: 13px; pointer-events: none; opacity: .38; will-change: opacity;
+  box-shadow: 0 0 0 2px rgba(250, 214, 160, .95), 0 0 16px 5px rgba(244, 176, 96, .8), 0 0 42px 16px rgba(238, 160, 80, .45); animation: walkGlow 2.2s ease-in-out 1.2s infinite; }
+.key--sm.key--walk::before { border-radius: 13px; }
+.key--walk:active, .key--walk.is-down { transform: translateY(3px) scale(.96); }   /* a small give under the finger */
 .sheen { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none; }
-.sheen::after { content: ""; position: absolute; top: -2px; bottom: -2px; left: 0; width: 46%; transform: translateX(-140%) skewX(-18deg); will-change: transform;
-  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .7) 50%, transparent); animation: walkSheen 3.2s ease-in-out 1.2s infinite; }
+.sheen::after { content: ""; position: absolute; top: -2px; bottom: -2px; left: 0; width: 52%; transform: translateX(-140%) skewX(-18deg); will-change: transform;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .88) 50%, transparent); animation: walkSheen 2.9s ease-in-out 1.2s infinite; }
 .dock__walk::before { animation-delay: 1.6s; } .dock__walk .sheen::after { animation-delay: 2s; }
-@keyframes walkGlow { 0%, 100% { opacity: .3; transform: scale(.985); } 50% { opacity: 1; transform: scale(1.06); } }
-@keyframes walkSheen { 0%, 58% { transform: translateX(-140%) skewX(-18deg); } 86%, 100% { transform: translateX(330%) skewX(-18deg); } }
+@keyframes walkGlow { 0%, 100% { opacity: .38; } 50% { opacity: 1; } }
+@keyframes walkSheen { 0%, 52% { transform: translateX(-140%) skewX(-18deg); } 84%, 100% { transform: translateX(300%) skewX(-18deg); } }
 .js:not(.is-revealed) .key--walk::before, .js:not(.is-revealed) .key--walk .sheen::after { animation: none; }
 /* nothing to see: the hero layer has faded out, or the dock is hidden behind the detail pages */
 body.dim .dock__walk::before, body.dim .dock__walk .sheen::after { animation-play-state: paused; }
