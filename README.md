@@ -12,6 +12,7 @@ The page itself is plain HTML, CSS and JavaScript (`index.html`, `assets/css/sit
 ## Three ways to move
 
 - **Tour:** scroll. The camera walks doorway → desk → shelf → wall of frames → bed. The nav, the side dots and the chevron jump between stops.
+  - On narrow screens (980 px and below) the nav's section links fold into a panel opened by one 44 px menu button, with 48 px rows (two columns on a phone on its side). At 480 px and below the Résumé button moves into the panel, so the bar holds only the name, the light switch and the menu. The button steps aside while walking, with a drawer open or in a game, so the panel never covers the walk bar, the stick, a drawer or the dock. Esc closes it and returns focus to the button.
 - **Walk around:** press W A S D (or a "Walk around" button). Drag to look; Q/E or ← → turn, ↑ ↓ look up and down (not while a game, a drawer or a dialog is open).
   - On a phone, a stick appears bottom-left to walk, and you drag anywhere to look. The view follows your finger (drag right to look right, up to look up); with a mouse you drag the world instead (drag right turns left), as before.
   - The stick, the drag surface and the top bar exist only while walking: never during loading, the intro or the tour, and they step aside for a drawer or a game. Coming back with the browser's Back button never lands you mid-walk (the page leaves walk mode when it is hidden).

@@ -361,6 +361,31 @@
   document.addEventListener('room:explore', function (e) { paintExplore(!!e.detail.on); if (e.detail.on) track('walk-mode', 'Walk mode entered'); });
   document.addEventListener('room:load', function () { queue(); });   // a slow connection asked for the room after all
 
+  /* ------------------------------------------------------------ the menu on narrow screens (980 px and below): one button opens
+     the section links in a panel under the bar (a disclosure: aria-expanded, focus on the first link when it opens). Esc, the
+     button again, a tap outside or moving focus out of the panel closes it; Esc and the button hand focus back to the button.
+     Following a link closes it; Résumé leaves it open behind the résumé, so focus comes back to it when that closes. It closes
+     too when walking starts, a drawer opens or a game starts (the button steps aside then, see site.css). */
+  var navEl = $('#nav'), navBtn = $('#navMenu'), navPanel = $('#navLinks');
+  function menuOpen() { return !!navEl && navEl.classList.contains('is-menu'); }
+  function setMenu(open, back) {
+    if (!navBtn || open === menuOpen()) return;
+    navEl.classList.toggle('is-menu', open); navBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    navBtn.setAttribute('aria-label', open ? 'Close the menu' : 'Menu: places in the room');
+    if (open) { var first = $$('a, button', navPanel).filter(function (x) { return x.getClientRects().length; })[0]; if (first) first.focus({ preventScroll: true }); }
+    else if (back) navBtn.focus({ preventScroll: true });
+  }
+  if (navBtn && navPanel) {
+    navBtn.addEventListener('click', function () { setMenu(!menuOpen(), true); });
+    // on the document, capturing: the section links' own handler (above) stops the click before it reaches the panel
+    document.addEventListener('click', function (e) { var t = e.target.closest && e.target.closest('a, button'); if (t && menuOpen() && navPanel.contains(t) && !t.hasAttribute('data-resume')) setMenu(false); }, true);
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && menuOpen() && !document.querySelector('dialog[open]')) { e.stopImmediatePropagation(); setMenu(false, true); } }, true);
+    document.addEventListener('pointerdown', function (e) { if (menuOpen() && !navEl.contains(e.target) && !(e.target.closest && e.target.closest('dialog'))) setMenu(false); }, true);
+    navEl.addEventListener('focusout', function (e) { var to = e.relatedTarget; if (menuOpen() && to && !navPanel.contains(to) && to !== navBtn && !(to.closest && to.closest('dialog'))) setMenu(false); });   // the panel comes before the bar's buttons in the page, so Tab past its last item lands on the lamp: that closes it too
+    ['room:explore', 'room:play', 'site:drawer'].forEach(function (t) { document.addEventListener(t, function (e) { if (e.detail && (e.detail.on || e.detail.open)) setMenu(false); }); });
+    window.matchMedia('(max-width: 980px)').addEventListener('change', function (m) { if (!m.matches) setMenu(false); });
+  }
+
   /* ------------------------------------------------------------ the speaker: one switch for every sound (room.js keeps the master
      volume). Off until you press it or start a guitar song; this visit only. */
   var soundBtn = $('#soundBtn');
