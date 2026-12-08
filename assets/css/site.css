@@ -234,6 +234,10 @@ html:not(.js) [data-reveal] { opacity: 1; transform: none; }
 .device--phone .device__screen { aspect-ratio: 374 / 800; border-radius: 26px; }
 .device--window { width: min(100%, 520px); padding: 0 8px 8px; }
 .device--window .device__screen { aspect-ratio: 800 / 378; }
+/* a window whose screenshots have different shapes (a popup, a full tab): each is shown whole, never cropped or stretched,
+   centred on the app's own background (#0a0b12, sampled from the captures), so the edges disappear into it */
+.device--window .device__screen--fit { aspect-ratio: 800 / 560; background: #0a0b12; }
+.device__screen--fit img { object-fit: contain; object-position: center; }
 .device__bar { display: flex; align-items: center; gap: 6px; height: 34px; padding: 0 6px; }
 .device__bar i { width: 9px; height: 9px; border-radius: 50%; background: #45426e; }
 .device__bar .mono { margin-left: 8px; color: #8e8ab8; font-size: .64rem; }

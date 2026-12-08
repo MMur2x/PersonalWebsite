@@ -326,12 +326,12 @@
           <figure class="face" data-screens>
             <div class="device device--window">
               <div class="device__bar"><i></i><i></i><i></i><span class="mono">Homework Tracker</span></div>
-              <div class="device__screen">
-                <img src="assets/images/projects/homework-tracker/01-calendar.webp" alt="Homework Tracker month calendar with color-coded status dots on each day" data-cap="Calendar. A month grid with status dots: red for overdue, amber for due within three days, green for done." width="800" height="378">
-                <img src="assets/images/projects/homework-tracker/02-alerts-and-notes.webp" alt="Day detail panel showing assignments, notes and reminders" data-cap="Alerts and notes. Clicking a day opens its assignments, custom notes and optional reminders." loading="lazy" width="800" height="375">
-                <img src="assets/images/projects/homework-tracker/03-announcements.webp" alt="List of university academic announcements" data-cap="Announcements. Academic announcements for your university, next to your deadlines." loading="lazy" width="800" height="375">
-                <img src="assets/images/projects/homework-tracker/04-sort-by-class.webp" alt="Assignments grouped by class" data-cap="Sort by class. A per-course view of each class and its status." loading="lazy" width="800" height="378">
-                <img src="assets/images/projects/homework-tracker/05-agenda.webp" alt="Agenda list of upcoming assignments" data-cap="Agenda. Everything due, in order, color-coded by urgency." loading="lazy" width="800" height="380">
+              <div class="device__screen device__screen--fit">
+                <img src="assets/images/projects/homework-tracker/01-class-calendar.webp" alt="Homework Tracker popup on the Class Calendar view: a December month grid with small dots in each class's colour on the days work is due, gold stars on alert days, the Connect Canvas box, and automatic sync set to every 5 minutes" data-cap="Class Calendar. Everything due on one month grid: a dot per item in its class's colour and a star on days with an alert. It syncs with Canvas on the interval you choose." width="800" height="607">
+                <img src="assets/images/projects/homework-tracker/02-day-notes.webp" alt="A day opened under the calendar: Monday, December 7, with a box for adding a note and that day's work below it, each item tagged with its class in a coloured chip and checked off" data-cap="Day notes. Click a day for a notes box of its own and the work due, tagged by class. Personal details (due dates, course sections) are blurred." loading="lazy" width="800" height="607">
+                <img src="assets/images/projects/homework-tracker/03-day-status.webp" alt="A day's list of assignments with a checkbox each: finished items are checked and struck through, open ones stay bright, and the count at the bottom reads 147 of 172 completed" data-cap="Checking work off. Done items are struck through and the progress ring counts them (147 of 172). Personal details (due dates, status, course sections) are blurred." loading="lazy" width="800" height="607">
+                <img src="assets/images/projects/homework-tracker/04-by-class.webp" alt="The By Class view in a full browser tab: a card per class with its course code in the class's colour and how many items it has on the calendar, and above them a custom Midterm alert marked as an exam with an on/off toggle" data-cap="By Class, in a full tab. A card per class in its own colour, and custom alerts such as an exam, each with a toggle. The exam's date and time are blurred." loading="lazy" width="800" height="470">
+                <img src="assets/images/projects/homework-tracker/05-work-calendar.webp" alt="The Work Calendar view in a full tab: the next shift, a count of each kind of shift and the month's total hours above a December grid of shifts, with Import and Export Data buttons below" data-cap="Work Calendar. Shifts on a month grid of their own, the next shift and the month's total hours, with import and export. Shift details are blurred." loading="lazy" width="800" height="500">
               </div>
             </div>
           </figure>
@@ -369,11 +369,12 @@
         <div class="pp is-on" id="pp-0" role="tabpanel" aria-labelledby="tab-0">
           <h3>Homework Tracker Extension</h3>
           <p class="pp__when mono">Sep 2026 to present</p>
-          <p>A Chrome extension that brings Canvas assignments to life. It syncs the moment you submit work, so there’s no manual refresh, and lays every due date, exam and deadline out on an interactive calendar.</p>
+          <p>A Chrome extension that connects to Canvas and puts every assignment, exam and work shift on one calendar. It syncs on an interval you choose and opens as a popup or in a full tab.</p>
           <ul class="points points--tight">
-            <li>Built on Manifest V3 with a background service worker that detects Canvas activity in real time.</li>
-            <li>Color-codes each day by urgency and tracks completion across every enrolled class with a progress ring.</li>
-            <li>Light and dark themes, plus a side-panel mode so it stays open while you work.</li>
+            <li>Three views: a Class Calendar of everything due, By Class with a card per course, and a Work Calendar for shifts that shows the next one and totals the month’s hours.</li>
+            <li>Each class keeps one colour across its chips and calendar dots, and custom alerts such as exams sit above the classes with an on/off toggle.</li>
+            <li>Notes for any day, and a progress ring that counts what’s done.</li>
+            <li>Import and export, and light and dark themes.</li>
           </ul>
           <ul class="stack"><li>JavaScript</li><li>Chrome MV3</li><li>Service Workers</li><li>Canvas API</li></ul>
           <div class="screens" data-for="0"><button class="iconbtn" type="button" data-step="-1" aria-label="Previous screenshot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><span class="screens__dots"></span><button class="iconbtn iconbtn--ink" type="button" data-step="1" aria-label="Next screenshot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button><p class="screens__cap" aria-live="polite"></p></div>
