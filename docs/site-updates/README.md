@@ -1,7 +1,6 @@
-# v2 reference screenshots
+# Reference screenshots
 
-Supplied with the v2 brief (`/V2-PROMPT.md`). These are reference material for the
-v2 pass, not site assets — nothing here is served. Convert and re-save anything
+Supplied with the brief (`/SITE-UPDATES.md`). These are reference material for these changes, not site assets — nothing here is served. Convert and re-save anything
 that becomes a real asset under `assets/images/`.
 
 ## `screenshots/site/` — what is wrong today
