@@ -465,6 +465,7 @@ import { progressMeter, soundMaster, MusicLock } from './lib/core.js';
     settle();
     $$('[data-room-load]').forEach(function (b) { b.addEventListener('click', function () {
       root.classList.remove('no-webgl', 'room-hold'); root.classList.add('has-webgl', 'room-loading', 'room-wait'); window.scrollTo(0, 0);
+      settled = false;   // the page waits for this load: room:settled fires again once the 3D room's first view is on (site.js whenReady)
       if (loaderEl) { loaderEl.hidden = false; loaderEl.classList.remove('is-done'); }
       dirtySize = true; startLoad(); kick(); document.dispatchEvent(new CustomEvent('room:load'));
     }); });
@@ -1039,7 +1040,9 @@ import { progressMeter, soundMaster, MusicLock } from './lib/core.js';
     lamp: function () { lampOn = !lampOn; kick(); return lampOn; },
     goTo: function (stop) { var max = film.offsetHeight - window.innerHeight; window.scrollTo({ top: STOPS[stop] * max, behavior: calm ? 'auto' : 'smooth' }); },
     focus: function (key) { if (SPOT[key]) { focus = key; kick(); } },
-    blur: function () { if (focus && free && cur) { aimFromCamera(); collide(fpos); } focus = null; kick(); },   // when walking, you stay where you were standing
+    // closing the drawer: back to where you were. Walking, the place and heading you had when you clicked (fpos, yaw and pitch
+    // are left alone while the camera is at the object), so the camera eases back there and the walk bar and stick return with it
+    blur: function () { focus = null; kick(); },
     explore: function (v) { setFree(!!v); }, exploring: function () { return free; },
     move: function (x, y) { if (playing) { joy[0] = joy[1] = 0; return; } joy[0] = clamp(x, -1, 1); joy[1] = clamp(y, -1, 1); kick(); },   // on-screen stick: x strafes, y walks
     look: function (dx, dy) { if (!free || focus || playing) return; yaw += dx; pitch = clamp(pitch - dy, -PITCH_MAX, PITCH_MAX); kick(); },

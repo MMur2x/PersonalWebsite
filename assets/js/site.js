@@ -39,17 +39,42 @@
   document.addEventListener('room:song', function (e) { track('guitar-song', 'Guitar song started: ' + ((e.detail && e.detail.title) || '')); });
   document.addEventListener('room:record', function (e) { if (e.detail && e.detail.started && e.detail.title) track('record-played', 'Record played: ' + e.detail.title); });
 
-  /* ------------------------------------------------------------ toast */
-  var toast = $('#toast'), toastT = null;
-  function say(msg) { if (!toast) return; toast.textContent = msg; toast.classList.add('is-on'); clearTimeout(toastT); toastT = setTimeout(function () { toast.classList.remove('is-on'); }, 1900); }
-
-  /* ------------------------------------------------------------ intro: the hero copy staggers in when room.js says the lights are on */
-  $$('.hi').forEach(function (el, i) { el.style.setProperty('--i', i); });
+  /* ------------------------------------------------------------ ready: the one signal every informational overlay waits on.
+     The page is ready once the "Switching on the lights" bar has finished and the room's first view is on screen (room.js
+     fires room:settled then), or at once when there is no 3D room to wait for: no WebGL, or held on the still picture
+     (Save-Data or a very slow connection), where the still is the view. Pressing "Load the 3D room" on the still makes the
+     page not ready again until that load has finished. Until then nothing informational shows: the intro copy, the dock and
+     the walk buttons (they appear with is-revealed), the first-walk note and toasts. whenReady(f) runs f now or once ready.
+     (This replaces a timer that revealed the page after at most ~27 s even while the room was still loading, which on a slow
+     phone let the note appear over the unfinished room.) If the loading bar stops moving for 30 s the load has stalled, and
+     the page is shown anyway rather than left blank. */
+  var isReady = false, readyQ = [];
+  function whenReady(f) { if (isReady) f(); else readyQ.push(f); }
+  function setReady(on) {
+    isReady = on; root.classList.toggle('is-ready', on);
+    if (!on) { root.classList.remove('is-revealed'); return; }
+    reveal(); var q = readyQ; readyQ = []; q.forEach(function (f) { f(); });
+    document.dispatchEvent(new CustomEvent('site:ready'));
+  }
+  $$('.hi').forEach(function (el, i) { el.style.setProperty('--i', i); });   // the hero copy staggers in when the page is ready
   function reveal() { root.classList.add('is-revealed'); }
-  document.addEventListener('room:settled', reveal);
-  if (calm || !window.Room || !root.classList.contains('room-loading')) reveal();   // already settled (no WebGL, or holding on a slow connection): no wait
-  // never leave the page hidden if something stalls; while the room is still downloading, wait a little longer (at most ~27 s)
-  var waits = 0; (function safety() { setTimeout(function () { if (root.classList.contains('room-loading') && ++waits < 6) return safety(); reveal(); }, 4500); })();
+  document.addEventListener('room:settled', function () { setReady(true); });
+  document.addEventListener('room:load', function () { setReady(false); watchLoad(); });   // "Load the 3D room" on the held still
+  function watchLoad() {   // the stall guard: progress is the loading bar's aria-valuenow
+    var bar = $('#loader'), last = -1, still = 0;
+    (function tick() { setTimeout(function () {
+      if (isReady) return; var v = bar ? bar.getAttribute('aria-valuenow') : null;
+      if (v !== last) { last = v; still = 0; } else still += 5;
+      if (still >= 30) setReady(true); else tick();
+    }, 5000); })();
+  }
+  if (!window.Room || !root.classList.contains('room-loading')) setReady(true);   // already settled: no WebGL, or held on the still
+  else watchLoad();
+
+  /* ------------------------------------------------------------ toast: a short status line. Never before the page is ready
+     (it would sit over the loading bar); the control it answers already shows its own state. */
+  var toast = $('#toast'), toastT = null;
+  function say(msg) { if (!toast || !isReady) return; toast.textContent = msg; toast.classList.add('is-on'); clearTimeout(toastT); toastT = setTimeout(function () { toast.classList.remove('is-on'); }, 1900); }
 
   /* ------------------------------------------------------------ ONE TIMELINE: p is scroll progress through #film.
      Every .fx fades in at data-in and out at data-out; FADE is how long (in p) each fade takes. */
@@ -77,7 +102,7 @@
       glideRaf = t < 1 ? requestAnimationFrame(step) : null; if (!glideRaf) root.style.scrollBehavior = '';
     })(t0);
   }
-  ['wheel', 'touchstart', 'keydown'].forEach(function (ev) { window.addEventListener(ev, stopGlide, { passive: true }); });
+  ['wheel', 'touchstart', 'keydown'].forEach(function (ev) { window.addEventListener(ev, function (e) { if (e.key !== 'Escape') stopGlide(); }, { passive: true }); });   // Esc never scrolls (and closing a drawer with it glides back)
   function goStop(n) { if (window.Room && window.Room.exploring && window.Room.exploring()) window.Room.explore(false); closeDrawer(); glide(STOPS[n] * filmMax()); }
   // the page's layout is read in the scroll event (when it is still clean) and the update below only writes: reading it after
   // writing made the browser lay the page out again in the middle of every scrolled frame
@@ -237,13 +262,21 @@
     track('found-everything', 'Found everything in the room');
     showReward();
   }
-  function openDrawer(key, src) {
+  /* Closing a drawer puts you back where you opened it. from (taken in the hotspot's click, before the page glides over to the
+     object): { walk: true } when walking, { y: scroll offset } on the tour. The first drawer of a run keeps it, so going from one
+     hotspot to the next and then closing still returns to where the first was opened. dismissDrawer() (the close button, Esc,
+     a click outside the drawer) restores it; closing because you scrolled away, followed a link in the drawer or left walk mode
+     does not. Walking: room.js keeps your place and heading while the camera is at the object (Room.blur puts you back). */
+  var drawerFrom = null;
+  function openDrawer(key, src, from) {
     var d = DETAIL[key]; if (!d || !drawer) return;
-    clearTimeout(hideT); lastSpot = src || null;
+    if (drawer.hidden || !drawerFrom) drawerFrom = from || null;
+    clearTimeout(hideT); lastSpot = src || lastSpot || null;
     if (d.pages) fillPage(d, 0); else fill(d.kicker, d.title, d.org, typeof d.body === 'function' ? d.body() : d.body, d.keys);
     drawer.hidden = false; void drawer.offsetWidth; drawer.classList.add('is-open'); drawer.scrollTop = 0; root.classList.add('drawer-open');
     $('#drawerClose').focus({ preventScroll: true });
     if (!d.skip) { var r = found.mark(key); if (r.newly) { paintFound(true); if (r.complete) foundAll(); } }
+    document.dispatchEvent(new CustomEvent('site:drawer', { detail: { open: true } }));
   }
   function fillPage(d, n) {   // the pinboard: one project per page, with Previous and Next
     var len = d.pages(), i = ((n % len) + len) % len, pg = d.page(i);
@@ -274,19 +307,41 @@
     if (!drawer || drawer.hidden) return; drawer.classList.remove('is-open'); root.classList.remove('drawer-open');
     hideT = setTimeout(function () { drawer.hidden = true; }, calm ? 0 : 420);
     if (!quiet && lastSpot && lastSpot.classList.contains('is-on')) lastSpot.focus({ preventScroll: true }); lastSpot = null;
+    drawerFrom = null; document.dispatchEvent(new CustomEvent('site:drawer', { detail: { open: false } }));
+  }
+  function dismissDrawer() {   // the close button, Esc, a click outside: back to where the drawer was opened, focus on its hotspot
+    if (!drawer || drawer.hidden) return;
+    var from = drawerFrom, spot = lastSpot, back = from && !from.walk && !exploring && typeof from.y === 'number' && Math.abs(window.pageYOffset - from.y) > 2;
+    closeDrawer(true);
+    if (back) { focusStop = -1; glide(from.y); }
+    if (spot && document.contains(spot)) setTimeout(function () { spot.focus({ preventScroll: true }); }, back && !calm ? 640 : 0);   // after the glide, when its dot is back on screen
   }
   // clicking an object walks you over to it, then tells you about it
   var focusStop = -1, focusAt = 0;
   $$('.spot').forEach(function (s) { s.addEventListener('click', function () {
-    var key = s.getAttribute('data-spot');
+    var key = s.getAttribute('data-spot'), from = exploring ? { walk: true } : { y: window.pageYOffset };
     if (window.Room && window.Room.focus && DETAIL[key] && !DETAIL[key].skip) {
       focusStop = exploring ? -1 : window.Room.home(key); focusAt = Date.now();
       if (!exploring && focusStop !== curStop) glide(STOPS[focusStop] * filmMax());
       window.Room.focus(key);
     }
-    openDrawer(key, s);
+    openDrawer(key, s, from);
   }); });
-  if (drawer) { $('#drawerClose').addEventListener('click', function () { closeDrawer(); }); document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !drawer.hidden) closeDrawer(); }); }
+  if (drawer) {
+    $('#drawerClose').addEventListener('click', dismissDrawer);
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !drawer.hidden && !document.querySelector('dialog[open]')) dismissDrawer(); });
+    // a click outside the drawer (on the room, not on a control, a panel or another hotspot) closes it like the close button.
+    // A drag or a scroll is not a click: the press has to stay within 8 px and 600 ms. A click that opened a closet door or a
+    // toy is that object's, not a close.
+    var downAt = null, OUTSIDE_SKIP = 'a, button, input, select, textarea, label, summary, [role="button"], [tabindex], dialog, .drawer, .nav, .dock, .hud, .stick, .steps, .rail, .chev, .reward, .nowpill, .walktip, .toast, .after, .note, .tabs, .gtrui, .cubeui, .recui';
+    document.addEventListener('pointerdown', function (e) { downAt = drawer.hidden ? null : { x: e.clientX, y: e.clientY, t: Date.now() }; }, true);
+    document.addEventListener('click', function (e) {
+      var d = downAt; downAt = null;
+      if (drawer.hidden || !d || Date.now() - d.t > 600 || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 8 || inGame()) return;
+      if (e.target.closest && e.target.closest(OUTSIDE_SKIP)) return;
+      setTimeout(function () { if (!e.defaultPrevented && !inGame()) dismissDrawer(); }, 0);   // room.js marks a click that opened a door or a toy
+    });
+  }
 
   /* ------------------------------------------------------------ free walking: the Walk button, the heads-up bar, drag-to-look and the touch stick */
   var hud = $('#hud'), stick = $('#stick'), knob = $('#stickKnob'), pad = $('#lookpad'), exploring = false, exploreY = 0;
@@ -358,12 +413,32 @@
   }
 
   /* ------------------------------------------------------------ the first time you walk in: a sticky note with the things to play with.
-     Once per visit; it goes when you dismiss it or open one of them. */
-  var tip = $('#walkTip'), tipDone = false;
-  function hideTip() { if (tip && !tip.hidden) { var had = tip.contains(document.activeElement); tip.hidden = true; if (had) { var h = $('#controlsBtn'); if (h) h.focus({ preventScroll: true }); } } tipDone = true; }
+     Once per visit, and only once the page is ready (whenReady). It closes for good when you press its close button, when
+     25 seconds have passed with it on screen, when you go back to the tour or when you open one of the toys. Opening a drawer
+     while walking only puts it aside: the note hides and its 25 seconds stop, and when the drawer closes back to walking the
+     note returns with the time it had left. The seconds also stop while the tab is in the background. If the note had the
+     keyboard focus when it closes, focus goes to the walk bar's ? button. */
+  var tip = $('#walkTip'), TIP_MS = 25000, tipState = 'new', tipLeft = TIP_MS, tipT = null, tipAt = 0;   // new | on | held (a drawer is open) | done
+  function tipClock(run) {
+    if (tipT) { clearTimeout(tipT); tipT = null; tipLeft -= Date.now() - tipAt; }
+    if (run && tipState === 'on' && !document.hidden) { tipAt = Date.now(); tipT = setTimeout(function () { tipT = null; hideTip(); }, Math.max(0, tipLeft)); }
+  }
+  function hideTip() {
+    tipClock(false);
+    if (tip && !tip.hidden) { var had = tip.contains(document.activeElement); tip.hidden = true; if (had) { var h = $('#controlsBtn'); if (h) h.focus({ preventScroll: true }); } }
+    tipState = 'done';
+  }
   if (tip) {
-    document.addEventListener('room:explore', function (e) { if (e.detail.on && !tipDone) { tip.hidden = false; tipDone = true; } else if (!e.detail.on) hideTip(); });
-    document.addEventListener('room:play', function (e) { if (e.detail.on) hideTip(); });
+    document.addEventListener('room:explore', function (e) {
+      if (!e.detail.on) { if (tipState !== 'new') hideTip(); return; }
+      if (tipState === 'new') whenReady(function () { if (tipState !== 'new' || !exploring) return; tipState = 'on'; tip.hidden = false; tipClock(true); });
+    });
+    document.addEventListener('room:play', function (e) { if (e.detail.on) hideTip(); });   // as before: a toy opened from the tour also means no note later
+    document.addEventListener('site:drawer', function (e) {
+      if (e.detail.open && tipState === 'on') { tipClock(false); tip.hidden = true; tipState = 'held'; }
+      else if (!e.detail.open && tipState === 'held') { if (exploring && !inGame()) { tipState = 'on'; tip.hidden = false; tipClock(true); } else hideTip(); }
+    });
+    document.addEventListener('visibilitychange', function () { tipClock(!document.hidden); });
     $('#walkTipClose').addEventListener('click', hideTip);
   }
   // the back/forward cache brings a page back exactly as it was left: never come back mid-walk with the stick showing
