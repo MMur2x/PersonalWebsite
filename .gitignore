@@ -13,3 +13,6 @@ art-source/
 *.blend
 *.blend1
 node_modules/
+
+# Working material: screenshots, reference captures, scratch output (never committed)
+tmp/
