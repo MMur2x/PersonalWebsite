@@ -988,6 +988,18 @@ import { progressMeter, soundMaster, MusicLock } from './lib/core.js';
     for (i = 0; i < fr.length; i++) for (var j2 = i + 1; j2 < fr.length; j2++) sep = Math.min(sep, Math.hypot(fr[i].qv[0] - fr[j2].qv[0], fr[i].qv[1] - fr[j2].qv[1]));
     var split = fr.length > 0 && (fmin <= 2.8 || (fmin <= 4.2 && sep >= 44));
     if (split) { if (fw) fw.want = false; } else fr.forEach(function (x) { x.want = false; });
+    // the pinboard: the board's dot from afar; the four pin dots join it once all five sit at least 44 px apart on screen
+    // (from across the room they bunch into a cluster too tight to tap, so only the board's dot shows)
+    var pb = [];
+    for (i = 0; i < spots.length; i++) { s = spots[i]; if ((s.key === 'projects' || PINS.indexOf(s.key) >= 0) && s.want) pb.push(s); }
+    var psep = 999;
+    for (i = 0; i < pb.length; i++) for (j2 = i + 1; j2 < pb.length; j2++) psep = Math.min(psep, Math.hypot(pb[i].qv[0] - pb[j2].qv[0], pb[i].qv[1] - pb[j2].qv[1]));
+    if (psep < 44) {
+      var keep = null;   // the board's dot, or (when that one is hidden, e.g. under a card) the nearest pin, so the board keeps a dot
+      pb.forEach(function (x) { if (x.key === 'projects') keep = x; });
+      if (!keep) pb.forEach(function (x) { if (!keep || x.od < keep.od) keep = x; });
+      pb.forEach(function (x) { if (x !== keep) x.want = false; });
+    }
     // two dots on top of each other cannot both be tapped: show the nearer one; the other appears once you are close enough for them to separate
     for (i = 0; i < spots.length; i++) {
       var A = spots[i]; if (!A.want) continue;
