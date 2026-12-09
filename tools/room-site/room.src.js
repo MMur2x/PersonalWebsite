@@ -17,6 +17,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { progressMeter, soundMaster, MusicLock } from './lib/core.js';
+import { makeSfx } from './lib/sfx.js';
 
 (function () {
   'use strict';
@@ -598,6 +599,8 @@ import { progressMeter, soundMaster, MusicLock } from './lib/core.js';
   var SND = soundMaster(function () { var C = window.AudioContext || window.webkitAudioContext; if (!C) return null; try { return new C(); } catch (e) { return null; } });
   SND.listen(function (v) { document.dispatchEvent(new CustomEvent('room:sound', { detail: { on: v } })); });
   function audio() { return SND.context(); }
+  // small one-shot sounds where there were none (lib/sfx.js): the pinboard drawer here; the cube, the pet picker and the guitar's multiplier through ctx.sfx
+  var SFX = makeSfx({ audio: audio, out: function () { return SND.output(); }, on: function () { return SND.on; } });
   function creak(open) {
     if (!SND.on) return;   // muted: not even made
     var a = audio(), out = SND.output(); if (!a || !out) return;
@@ -802,7 +805,7 @@ import { progressMeter, soundMaster, MusicLock } from './lib/core.js';
   }
 
   /* the games: loaded the first time you start one (assets/js/play-cube.js, play-guitar.js) */
-  var PLAY_V = '5';
+  var PLAY_V = '6';
   function loadPlay(k) {
     var P = window.__mrPlay = window.__mrPlay || {};
     if (P[k]) return Promise.resolve(P[k]);
@@ -832,7 +835,7 @@ import { progressMeter, soundMaster, MusicLock } from './lib/core.js';
     var ctx = {
       T: { Group: Group, Mesh: Mesh, BufferGeometry: BufferGeometry, BufferAttribute: BufferAttribute, MeshMatcapMaterial: MeshMatcapMaterial, CanvasTexture: CanvasTexture, SRGBColorSpace: SRGBColorSpace,
            MeshBasicMaterial: MeshBasicMaterial, Vector3: Vector3, Vector2: Vector2, Quaternion: Quaternion, Matrix4: Matrix4, Raycaster: Raycaster, Color: Color, Box3: Box3 },
-      scene: scene, camera: camera, calm: calm, node: U.node, rest: U.rest, parts: U.parts, kick: function () { kick(); }, audio: audio,
+      scene: scene, camera: camera, calm: calm, node: U.node, rest: U.rest, parts: U.parts, kick: function () { kick(); }, audio: audio, sfx: SFX,
       out: function () { return SND.output(); }, sound: function (v) { if (v !== undefined) SND.set(!!v); return SND.on; },   // the site's master switch: sound() reads it, sound(true/false) sets it (a song switches it on). Calling it with nothing used to switch it off.
       unlocked: function () { return bonus; }, song: playSong,                          // the bonus song (everything found), and one to start straight away
       dim: function (a) { playDimTo = a; kick(); },
@@ -870,7 +873,7 @@ import { progressMeter, soundMaster, MusicLock } from './lib/core.js';
              CanvasTexture: CanvasTexture, SRGBColorSpace: SRGBColorSpace, Color: Color, Vector2: Vector2, Vector3: Vector3, Quaternion: Quaternion, Box3: Box3,
              AnimationMixer: AnimationMixer, LoopOnce: LoopOnce, LoopRepeat: LoopRepeat },
         scene: scene, camera: camera, calm: calm, gltf: gltfLoader, kick: function () { dirty = true; kick(); },
-        audio: audio, out: function () { return SND.output(); }, sound: function () { return SND.on; },
+        audio: audio, out: function () { return SND.output(); }, sound: function () { return SND.on; }, sfx: SFX,
         light: function () { return clamp(.18 + .6 * on[2] + .35 * on[3] + .9 * dayAmt, .15, 1.15); },
         register: function (U) { uses[U.key] = U; useList.push(U); return U; },
         use: function () { return use(uses.pet); },
@@ -1160,7 +1163,7 @@ import { progressMeter, soundMaster, MusicLock } from './lib/core.js';
     goTo: function (stop) { var max = film.offsetHeight - window.innerHeight; window.scrollTo({ top: STOPS[stop] * max, behavior: calm ? 'auto' : 'smooth' }); },
     focus: function (key) { if (SPOT[key]) { focus = key; kick(); } },
     // the Projects drawer is open (site.js): its four cards become buttons of their own; false hides them again
-    board: function (v) { boardOpen = !!v; if (!boardOpen) cardHover(-1); dirty = true; kick(); },
+    board: function (v) { if (!!v !== boardOpen) SFX.drawer(!!v); boardOpen = !!v; if (!boardOpen) cardHover(-1); dirty = true; kick(); },
     // closing the drawer: back to where you were. Walking, the place and heading you had when you clicked (fpos, yaw and pitch
     // are left alone while the camera is at the object), so the camera eases back there and the walk bar and stick return with it
     blur: function () { focus = null; kick(); },

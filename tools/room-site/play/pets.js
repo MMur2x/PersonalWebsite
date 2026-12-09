@@ -293,6 +293,8 @@ const CSS = `
 .petui__load i { width: 16px; height: 16px; border-radius: 50%; border: 2px solid rgba(238, 178, 106, .3); border-top-color: #eeb26a; animation: petspin .8s linear infinite; }
 @keyframes petspin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .petui__load i { animation-duration: 2.4s; } }
+.petui__tabs button.is-loading::after { content: ''; display: inline-block; width: 10px; height: 10px; margin-left: 6px; vertical-align: -1px; border-radius: 50%; border: 2px solid rgba(29, 22, 16, .3); border-top-color: #1d1610; animation: petspin .8s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .petui__tabs button.is-loading::after { animation-duration: 2.4s; } }
 .petui__sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 @media (max-width: 700px), (max-height: 520px) and (orientation: landscape) and (pointer: coarse) {
   .petui__panel { left: 0; right: 0; top: auto; bottom: 0; transform: none; width: auto; max-height: min(52dvh, 460px); border-radius: 20px 20px 0 0; padding: 16px 16px calc(16px + env(safe-area-inset-bottom, 0px)); }
@@ -382,7 +384,7 @@ function makePicker() {
     if (a === 'done') return close();
     if (a === 'osiris') return apply({ ...OSIRIS });
     if (b.dataset.tab) return apply(switchSpecies(pet, b.dataset.tab));
-    if (b.dataset.k) return apply({ ...pet, [b.dataset.k]: b.dataset.v });
+    if (b.dataset.k) { if (b.getAttribute('aria-checked') !== 'true' && ctx.sfx) ctx.sfx.tick(); return apply({ ...pet, [b.dataset.k]: b.dataset.v }); }   // a quiet tick for a new choice (sound on only)
   });
   ui.addEventListener('keydown', e => {
     if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); return close(); }
@@ -414,6 +416,8 @@ function paintPicker() {
 function setLoading(on, failed) {
   if (!ui) return; const l = ui.querySelector('[data-load]');
   l.classList.toggle('on', !!on || !!failed); l.querySelector('span').textContent = failed ? 'That pet could not be loaded. Try again.' : on ? 'Bringing the ' + SPECIES[pet.species].word + '…' : '';
+  // the chosen animal's tab shows it is on its way (each animal's model loads only when it is first picked)
+  ui.querySelectorAll('[role="tab"]').forEach(t => { const b = !!on && t.getAttribute('aria-selected') === 'true'; t.classList.toggle('is-loading', b); if (b) t.setAttribute('aria-busy', 'true'); else t.removeAttribute('aria-busy'); });
 }
 function viewFor() {   // the camera stands at the foot of the bed, looking at the pet; a phone's view looks a little below it so the pet sits above the sheet
   const narrow = innerWidth <= 700, P = U.center, e = [P.x - 1.15, P.y + .75, P.z + .55];
@@ -425,6 +429,7 @@ function escKey(e) { if (e.key === 'Escape' && ui && !(e.target && e.target.clas
 function openPicker(c) {
   document.addEventListener('keydown', escKey, true);
   pctx = c; openedWith = pet.species; if (!ui) makePicker(); else { ui.hidden = false; paintPicker(); }
+  if (pet.species === 'cat' && ctx.sfx) ctx.sfx.purr();   // clicking the cat: a short, gentle purr (only if the site's sound is on)
   c.view(viewFor()); c.dim(.45);
   setTimeout(() => { const t = ui && ui.querySelector('[role="tab"][aria-selected="true"]'); if (t) t.focus({ preventScroll: true }); }, 30);
   ctx.kick();

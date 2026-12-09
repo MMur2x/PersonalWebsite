@@ -113,6 +113,7 @@ function userMove(mv, fromDrag) {
   else S.q.push(mv);
   paint(); ctx.kick();
 }
+function clack() { if (ctx && ctx.sfx) ctx.sfx.click(); }   // a turn clicking into place (only if the site's sound is on)
 function after() {   // after each move lands: solved?
   if (S.scrambled && isSolved(S.q.state) && !S.q.busy()) celebrate();
 }
@@ -175,6 +176,7 @@ function hook(dt) {
   } else if (!S.drag) {
     if (!S.scrambling) S.q.dur = queuedDur(S.q.q.length, ctx.calm);   // TURN.single for one move; a run of queued keys a little faster
     const st = S.q.step(dt);
+    if (S.q.done.length !== (S.heard | 0)) { if (S.q.done.length > (S.heard | 0) && !S.scrambling) clack(); S.heard = S.q.done.length; }   // a turn has landed: one click (none for a scramble's burst)
     if (st) { const d = parse(st.move); turnVisual(d.axis, d.layers, d.q * Math.PI / 2 * easeTurn(st.t)); busy = true; if (st.t >= 1) sync(); }
     else if (S.q.done.length !== S.seen) { S.seen = S.q.done.length; sync(); after(); }
   }
@@ -288,8 +290,8 @@ function act(a) {
   if (S.drag) return;
   if (a === 'scramble') {
     S.q.flush(); sync(); const seq = scramble(); S.moves = 0; S.hist = []; S.running = false; S.tAcc = 0; S.scrambled = true; ui.banner.hidden = true; ui.root.classList.remove('is-solved');
-    S.scrambling = true; S.q.dur = scrambleDur(ctx.calm); seq.forEach(m => S.q.push(m)); S.q.done = []; S.seen = 0;
-    const wait = () => { if (S.q.busy()) return setTimeout(wait, 50); S.scrambling = false; S.q.done = []; S.seen = 0; }; wait();
+    S.scrambling = true; S.q.dur = scrambleDur(ctx.calm); seq.forEach(m => S.q.push(m)); S.q.done = []; S.seen = 0; S.heard = 0;
+    const wait = () => { if (S.q.busy()) return setTimeout(wait, 50); S.scrambling = false; S.q.done = []; S.seen = 0; S.heard = 0; }; wait();
     ui.live.textContent = 'Scrambled with ' + seq.length + ' moves. The timer starts on your first move.';
   } else if (a === 'undo') {
     if (S.anim) { S.undoAfter = (S.undoAfter || 0) + 1; return; }   // a drag is still settling: undo once it has landed (so it undoes in order)

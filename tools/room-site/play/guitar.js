@@ -348,7 +348,8 @@ function press(lane, p) {
   if (game.down[lane]) return; game.down[lane] = 1;
   const t = songNow(p) - settings.offset, r = game.m.press(lane, t);
   if (r) {
-    game.sc.hit(r.kind); game.hits.push(r.diff);
+    const m0 = game.sc.mult; game.sc.hit(r.kind); game.hits.push(r.diff);
+    if (game.sc.mult > m0 && ctx.sfx) ctx.sfx.chime(game.sc.mult);   // the multiplier went up: a soft two-note chime, well under the song
     const n = r.note, held = n.end > 0, h = A.pluck(n.pitch, ac.currentTime, held ? n.end - t : 0);
     if (held) game.held.set(lane, { n, h, last: Math.max(t, n.t) });
     game.fx.push({ lane, t: performance.now(), k: r.kind });
