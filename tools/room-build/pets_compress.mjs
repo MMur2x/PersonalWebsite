@@ -49,7 +49,7 @@ for (const tex of root.listTextures()) {
 if (root.listTextures().length) doc.createExtension(KHRTextureBasisu).setRequired(true);
 
 // 3. geometry
-await doc.transform(dedup(), prune(), reorder({ encoder: MeshoptEncoder }),
+await doc.transform(dedup(), prune({ keepAttributes: true }), reorder({ encoder: MeshoptEncoder }),
   quantize({ pattern: /^(POSITION|NORMAL|TEXCOORD_\d|JOINTS_\d|WEIGHTS_\d|COLOR_\d)$/, quantizePosition: 14, quantizeNormal: 10, quantizeTexcoord: 12, quantizeColor: 8, quantizeWeight: 8 }));
 doc.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.QUANTIZE });
 await io.write(OUT, doc);

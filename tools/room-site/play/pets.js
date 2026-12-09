@@ -11,7 +11,7 @@
    shader, as bright as ctx.light() says the room is. */
 import { SPECIES, ORDER, OSIRIS, switchSpecies, colorOf, modelOf, looks, filterName, cleanName, tagText, hintText, describe, arrowMove, NAME_MAX } from './pets-core.js';
 
-const MODEL_V = '2';
+const MODEL_V = '3';
 const BED = [4.76, .598, 1.15];       // where the pet lies (three.js coordinates): towards the pillows, clear of the game controller and, from the bed stop, of the backpack in front
 const FACE = [4.0, 4.5];              // where every pet's face points (x, z): between the doorway, where a visit starts, and the tour's bed stop, so it faces you, never the window
 const PATH_LEN = { cat_adult: .783, cat_kitten: .64, dog_adult: 1.141, dog_adult_long: 1.141, dog_puppy: .856, dog_puppy_long: .856, chameleon: .421, snake: 1.353, hamster: .203 };   // body length (nose to tail tip, m) of each model's _BODY.x
@@ -155,7 +155,7 @@ function loadModel(name) {
     ['lift', 'eyes'].forEach(k => { if (acts[k]) { acts[k].setLoop(T.LoopOnce, 1); acts[k].clampWhenFinished = true; acts[k].play(); acts[k].paused = true; acts[k].time = 0; } });
     ['ear', 'tail', 'tongue', 'swivel', 'whisker'].forEach(k => { if (acts[k]) { acts[k].setLoop(T.LoopOnce, 1); acts[k].clampWhenFinished = false; } });
     let head = null; g.scene.traverse(o => { if (o.isBone && o.name === 'head') head = o; });
-    const m = { name, group, mixer, acts, M, pick, head, headRest: head && head.quaternion.clone(), size, top: new T.Vector3(mid.x, box.max.y + .04, mid.z), mid, eyeTex: null };
+    const m = { name, group, mixer, acts, M, pick, head, headRest: head && head.quaternion.clone(), size, top: new T.Vector3(mid.x, box.max.y + .04, mid.z), mid, eyeTex: null, sk, shadow };
     cache[name] = m; res(m);
   }, null, rej));
 }
@@ -170,6 +170,62 @@ function place(m) {
     g.rotation.y += want - have; g.updateMatrixWorld(true);
   }
   m.turn = g.rotation.y;
+  settle(m);
+}
+/* On the bed, never in it: the duvet's folds rise and fall under the pet, so at a fixed height parts of every animal sank
+   up to 4 cm into it. Each vertex in the lowest 5 cm of the pet (as it lies, before any clip) is set against the top of the
+   bed straight below it, and the pet is lifted just clear of the highest of them (3 mm, which also covers its breathing).
+   The contact shadow goes to the bed's typical height under it. The bed's triangles near the pet go in a 2 cm grid, once. */
+let bedGrid = null;
+function bedTris() {
+  if (bedGrid) return bedGrid;
+  const C = .02, cells = new Map(), A = new T.Vector3(), B = new T.Vector3(), D = new T.Vector3(); let n = 0;
+  ctx.scene.traverse(o => {
+    if (!o.isMesh || o.isSkinnedMesh || !/bed|duvet|pillow|sheet|blanket|mattress/i.test(o.name || '')) return;
+    const pa = o.geometry.attributes.position, ix = o.geometry.index; if (!pa) return; o.updateMatrixWorld(true);
+    const nT = (ix ? ix.count : pa.count) / 3;
+    for (let t = 0; t < nT; t++) {
+      const i0 = ix ? ix.getX(3 * t) : 3 * t, i1 = ix ? ix.getX(3 * t + 1) : 3 * t + 1, i2 = ix ? ix.getX(3 * t + 2) : 3 * t + 2;
+      A.fromBufferAttribute(pa, i0).applyMatrix4(o.matrixWorld); B.fromBufferAttribute(pa, i1).applyMatrix4(o.matrixWorld); D.fromBufferAttribute(pa, i2).applyMatrix4(o.matrixWorld);
+      const x0 = Math.min(A.x, B.x, D.x), x1 = Math.max(A.x, B.x, D.x), z0 = Math.min(A.z, B.z, D.z), z1 = Math.max(A.z, B.z, D.z);
+      // near the pet and at the bed's top (not the pillows' tops or the headboard)
+      if (x1 < BED[0] - .6 || x0 > BED[0] + .6 || z1 < BED[2] - .6 || z0 > BED[2] + .6 || Math.min(A.y, B.y, D.y) > BED[1] + .07) continue;
+      const tri = [A.x, A.y, A.z, B.x, B.y, B.z, D.x, D.y, D.z]; n++;
+      for (let gx = Math.floor(x0 / C); gx <= Math.floor(x1 / C); gx++) for (let gz = Math.floor(z0 / C); gz <= Math.floor(z1 / C); gz++) {
+        const k = gx + ',' + gz; let l = cells.get(k); if (!l) cells.set(k, l = []); l.push(tri);
+      }
+    }
+  });
+  if (!n) return null;   // the bed isn't in the scene (yet): try again next time
+  return (bedGrid = { C, cells });
+}
+function bedTop(G, x, z) {
+  const l = G.cells.get(Math.floor(x / G.C) + ',' + Math.floor(z / G.C)); if (!l) return null; let best = null;
+  for (const [ax, ay, az, bx, by, bz, cx, cy, cz] of l) {
+    const d = (bz - cz) * (ax - cx) + (cx - bx) * (az - cz); if (Math.abs(d) < 1e-12) continue;
+    const l1 = ((bz - cz) * (x - cx) + (cx - bx) * (z - cz)) / d, l2 = ((cz - az) * (x - cx) + (ax - cx) * (z - cz)) / d, l3 = 1 - l1 - l2;
+    if (l1 < -1e-6 || l2 < -1e-6 || l3 < -1e-6) continue;
+    const y = l1 * ay + l2 * by + l3 * cy; if (best === null || y > best) best = y;
+  }
+  return best;
+}
+function settle(m) {
+  const G = bedTris(), g = m.group; if (!G) return;
+  g.updateMatrixWorld(true);
+  const v = new T.Vector3(), P = []; let lo = Infinity;
+  for (const o of m.sk) {
+    if (!o.isSkinnedMesh) continue; const n = o.geometry.attributes.position.count;
+    for (let i = 0; i < n; i++) { o.getVertexPosition(i, v); v.applyMatrix4(o.matrixWorld); P.push(v.x, v.y, v.z); if (v.y < lo) lo = v.y; }
+  }
+  let lift = -Infinity; const hs = [];
+  for (let i = 0; i < P.length; i += 3) {
+    if (P[i + 1] > lo + .05) continue;
+    const h = bedTop(G, P[i], P[i + 2]); if (h === null) continue;
+    hs.push(h); if (h - P[i + 1] > lift) lift = h - P[i + 1];
+  }
+  if (!hs.length) return;
+  g.position.y += lift + .003; g.updateMatrixWorld(true);
+  hs.sort((a, b) => a - b); m.shadow.position.y = hs[hs.length >> 1] + .002 - g.position.y;   // the group only turns about y: its local y is world y less its height
 }
 function paint(m) {
   const L = looks(pet);
@@ -465,4 +521,4 @@ function init(c) {
 }
 window.__mrPlay = window.__mrPlay || {};
 window.__mrPlay.pets = { init, open: openPicker, close, state: () => ({ pet: { ...pet }, model: shown && shown.name, loading: !!loading, wake, open, picker: !!ui, tag: !!(tag && tag.on), anims: shown ? Object.keys(shown.acts).filter(k => shown.acts[k].isRunning()) : [] }), set: p => apply({ ...pet, ...p }),
-  at: (x, y, z) => { BED[0] = x; BED[1] = y; BED[2] = z; if (shown) { const m = shown; shown = null; ctx.scene.remove(m.group); show(m); } return shown && shown.turn; } };   // for the checks: try another spot on the bed
+  at: (x, y, z) => { BED[0] = x; BED[1] = y; BED[2] = z; bedGrid = null; if (shown) { const m = shown; shown = null; ctx.scene.remove(m.group); show(m); } return shown && shown.turn; } };   // for the checks: try another spot on the bed

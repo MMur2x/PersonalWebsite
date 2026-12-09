@@ -33,9 +33,9 @@ export const SPECIES = {
   },
   snake: {
     word: 'snake', label: 'Snake', sleeps: false, eyelids: false, pupil: 'round', eye: '#1d1a14', nose: null,
-    colors: [C('green', 'Dark green', '#4a5a2c', '#1b1d14', '#c9b98a', { accent: '#c9902f', belly: '#c9b98a' }),
-      C('corn', 'Corn orange-red', '#d9772f', '#b2341f', '#e8e0d0', { accent: '#1a1310', belly: '#e8e0d0' }),
-      C('ball', 'Ball python brown', '#3a2a1c', '#b8935a', '#e3d8bf', { accent: '#1c140d', belly: '#e3d8bf' })],
+    colors: [C('green', 'Dark green', '#4a5a2c', '#1b1d14', '#c9b98a', { accent: '#c9902f', belly: '#c9b98a', eye: '#4a4526' }),
+      C('corn', 'Corn orange-red', '#d9772f', '#b2341f', '#e8e0d0', { accent: '#1a1310', belly: '#e8e0d0', eye: '#b8562a' }),   // corn snakes: a round pupil in an orange-red iris
+      C('ball', 'Ball python brown', '#3a2a1c', '#b8935a', '#e3d8bf', { accent: '#1c140d', belly: '#e3d8bf', eye: '#4b3527', pupil: 'slit' })],   // pythons: a vertical pupil
     patterns: [['snake', 'Spotted'], ['none', 'Plain']],
     model: () => 'snake', sound: null
   },
@@ -81,7 +81,7 @@ export function looks(pet) {
   if (pet.species === 'snake') code = p === 'snake' ? PAT.snake : PAT.none;
   if (pet.species === 'chameleon') code = PAT.cham;
   return { code, base: c.base, dark: c.dark, light: c.light, accent: c.accent || c.dark, belly: c.belly || null, variant: S.colors.indexOf(c),
-    eye: S.eye, pupil: S.pupil, nose: S.nose, casque: c.casque ?? 0, white: pet.species === 'cat' && pet.color === 'white' };
+    eye: c.eye || S.eye, pupil: c.pupil || S.pupil, nose: S.nose, casque: c.casque ?? 0, white: pet.species === 'cat' && pet.color === 'white' };
 }
 
 // the picker's live summary, for screen readers ("Grey adult cat, no pattern")

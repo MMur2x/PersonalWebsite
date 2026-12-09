@@ -67,9 +67,38 @@ token, actions pinned by commit. First run passed.
 - All on this branch: npm test 63 of 63, clickthrough 64/64, play-check 40/40, records-check 55/55, exit-check 8/8,
   pets-check 41/41, sw-check 17/17, mf-phone same as before, a11y and colour audits same as before.
 
-## Proposals (not on the site; each needs a "yes")
+## S7. The pets' eyes, and the pets on top of the bed
 
-Built beside the real ones in `art-source/proposals/` and the `Proposal_Cloth` collection; see the report for the list.
+**Eyes.** No pet's eyes could be seen, for three reasons, all fixed in the model builder (`tools/room-build/pets_build.py`,
+`pets_species.py`) and its compressor:
+- the eyeballs (and the round ears of the dogs and hamster) were wound inside out, so the browser culled their outsides;
+- every eyeball sat wholly inside the head: the body is metaballs scaled up 1.45x, and the eyes were placed from the unscaled
+  head radius. Each eye is now moved out along its own direction until its front stands out of the finished skin
+  (`seat_pieces`), and the skin round each eye moves with the head, as the eye does (it slid over them when the head turned);
+- `prune()` in `pets_compress.mjs` dropped the eyes' texture coordinates (their material has no texture in the file), so the
+  iris picture never showed: `prune({ keepAttributes: true })`.
+
+Per animal (web research, sources in the report): a **cat**'s eyes face forward (converging orbits, wide binocular overlap),
+large for the skull and about one eye's width apart; a kitten's are larger still for its head. A **dog**'s are set wider and
+face more to the sides (orbit axes about 60 degrees apart in a medium skull, so about 30 degrees each side); a puppy's a little
+more forward. A **hamster**'s are on the sides of the head and bulge from shallow orbits. **Snakes**' are on the sides under
+the brow, with no lids; corn snakes have a round pupil in an orange-red iris, pythons a vertical pupil (the ball python now has
+one). **Chameleons**' sit on turrets with a pinhole pupil. The lower lid opens further (36 degrees), clear of the iris.
+
+**On the bed.** At a fixed height, parts of every animal sank up to 4 cm into the duvet's folds (measured: cat 40 mm, dogs
+37-40, snake 42, hamster 20). `pets.js` now sets each pet's lowest vertices against the bed's surface straight below them and
+lifts it just clear (3 mm, which covers breathing); the contact shadow sits at the bed's typical height under it. After:
+nothing below the surface for any of the nine models, the lowest points 1.6-7 mm above it. Models `?v=3`, play modules `?v=7`.
+
+**Check.** `node bench/pets-look.mjs <url> <out-dir> [tag]`: every model awake, three face renders each, and how far any
+part is under the bed.
+
+## Not applied
+
+- The cloth-draped closet garments and the duvet dip: their light bake needs about an hour more of Blender at low priority,
+  and the dip went against pets lying on top of the bed. Everything is kept in `art-source/proposals/`,
+  `art-source/bake_proposal_cloth/` and `tools/room-build/run_proposal.sh` to finish later.
+- `.nojekyll`: GitHub Pages would stop rendering `CHANGES.html` and `docs/*.html`; little gain.
 
 # Changes on pets since `before-pets`
 

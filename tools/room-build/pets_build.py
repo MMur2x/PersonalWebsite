@@ -213,7 +213,7 @@ def piece_sphere(c, r, fwd, up, seg=14, rings=9, part=None, scale=(1, 1, 1)):
     for j in range(rings):
         for i in range(seg):
             q = [vid(j, i), vid(j, i + 1), vid(j + 1, i + 1), vid(j + 1, i)]
-            q = list(dict.fromkeys(q))
+            q = list(dict.fromkeys(q))[::-1]   # wound outwards (it was inwards: the browser culled every eyeball's and round ear's outside)
             if len(q) >= 3: F.append(tuple(q))
     if part:
         keep = set()
@@ -247,6 +247,38 @@ def hemi_dirs(n=24):
     return out
 
 
+def seat_pieces(spec, me):
+    """Eyes on the real skin. The body is metaballs scaled up (meta_body's scale), so its surface lies well outside the joint
+    radii the eye positions were worked out from: an eye placed from those sat wholly inside the head, under the fur. Each
+    piece with a 'seat' (outward direction, radius, how much shows) is moved along its direction until its front sticks out
+    of the finished surface by that fraction of its diameter (eye_out .3: the eyeball's front 60% of a radius stands out of
+    the face, an opening nearly the eye's full width, as a cat's or dog's cornea does between its lids); its lids, and any bone whose head is at the same centre (lids, a chameleon's turret), move with it."""
+    pcs = [pc for pc in spec.get('pieces', []) if pc.get('seat')]
+    if not pcs: return
+    bvh = BVHTree.FromPolygons([v.co for v in me.vertices], [tuple(pl.vertices) for pl in me.polygons])
+    moves = []
+    for pc in pcs:
+        c = pc['anchor']; d, r, out = pc['seat']; d = d.normalized()
+        hit = bvh.ray_cast(c - d * r * 3, d, r * 3 + .04)   # from well inside the head, outwards: the first surface is the skin there
+        if hit[0] is None or (hit[0] - c).length > r * 2.5 + .02: continue   # no skin near (the side pressed into its own body): leave it
+        moves.append((c.copy(), hit[0] - d * r * (1 - 2 * out) - c))
+        spec.setdefault('_sockets', []).append((hit[0] - d * r * (1 - 2 * out), r, pc.get('socket', 'head')))
+    def delta(p):
+        for a, m in moves:
+            if (a - p).length < 1e-6: return m
+        return None
+    for pc in spec.get('pieces', []):
+        if 'anchor' not in pc: continue
+        m = delta(pc['anchor'])
+        if m is not None: pc['V'] = [v + m for v in pc['V']]
+    out = []
+    for bn, h, t, par in spec['bones']:
+        m = delta(h)
+        out.append((bn, h + m, t + m, par) if m is not None else (bn, h, t, par))
+    spec['bones'][:] = out
+    print(spec['name'], 'eyes seated, moved (mm):', [round(m.length * 1000, 1) for _, m in moves])
+
+
 def build(spec, col):
     """spec: name, J, E, path, edge_bone(a,b), edge_region(a,b), dorsal(p, a, b), bones [(name, head, tail, parent)],
     pieces [dict(V, F, UV|None, region|list, bone, mat)], torso (set of bones the breath bone shares), nose (Vector, r),
@@ -256,6 +288,7 @@ def build(spec, col):
     body = solid_body(name, J, E, col, voxel=spec.get('voxel', .004), faces=spec.get('faces', 5000), floor=spec.get('floor', 0.0))
     me = body.data
     if spec.get('post'): spec['post'](me)   # e.g. the chameleon's flattened sides
+    spec.pop('_sockets', None); seat_pieces(spec, me)
     bm = bmesh.new(); bm.from_mesh(me)
     nb = len(bm.verts)
     info = [None] * nb   # per vertex: None (body) or (region, bone, uv, mat)
@@ -309,6 +342,16 @@ def build(spec, col):
             if wl and wl[0][0] in spec.get('torso', ()):
                 k = .45 if reg != REG['belly'] else .6
                 wl = [(bn, w * (1 - k)) for bn, w in wl] + [('breath', k)]
+            # round each eye the skin moves with the head, as the eye does: weighted partly to the neck, it slid over the
+            # eyes whenever the head lifted or turned to look at you. Rigid within 1.6 eye radii, blending out by 3.2.
+            for sc, sr, sb in spec.get('_sockets', ()):
+                dd = (p - sc).length
+                if dd >= sr * 3.2: continue
+                t = max(0.0, min(1.0, (dd - sr * 1.6) / (sr * 1.6))); k = 1 - t * t * (3 - 2 * t)
+                acc = {}
+                for bn, w in wl: acc[bn] = acc.get(bn, 0) + w * (1 - k)
+                acc[sb] = acc.get(sb, 0) + k
+                wl = [(bn, w) for bn, w in acc.items() if w > .005]
             weights.append(wl)
         else:
             reg = info[vi][0]; weights.append([(info[vi][1], 1.0)])
@@ -398,7 +441,7 @@ UP = Vector((0, 0, 1))
 
 
 def face_pieces(info, ear_h, ear_r, eye_r, ear_up=.62, ear_out=.52, ear_tilt=(.8, .35, .35), eye_fwd=(.78, .42, .2), eye_dir=.35,
-                ear_bones=('ear_L', 'ear_R'), droop=None, flap=None, flap_w=.6, flap_t=.22):
+                ear_bones=('ear_L', 'ear_R'), droop=None, flap=None, flap_w=.6, flap_t=.22, eye_out=.3):
     """ears, eyes and eyelids on a head (info: fd, side, hc, hr). Returns (pieces, extra bones, eye centres)."""
     fd, side, hc, hr = info['fd'], info['side'], info['hc'], info['hr']
     P_, B_ = [], []
@@ -420,10 +463,10 @@ def face_pieces(info, ear_h, ear_r, eye_r, ear_up=.62, ear_out=.52, ear_tilt=(.8
         c = hc + (fd * eye_fwd[0] + side * sg * eye_fwd[1] + UP * eye_fwd[2]) * hr
         ef = (fd + side * sg * eye_dir).normalized()
         V, F, UV = piece_sphere(c, eye_r, ef, UP)
-        P_.append({'V': V, 'F': F, 'UV': UV, 'region': REG['eye'], 'bone': 'head', 'mat': 1})
+        P_.append({'V': V, 'F': F, 'UV': UV, 'region': REG['eye'], 'bone': 'head', 'mat': 1, 'anchor': c, 'seat': (ef, eye_r, eye_out)})
         for part, bn in (('upper', 'lid_u' + L), ('lower', 'lid_d' + L)):
             V, F, _ = piece_sphere(c, eye_r * 1.14, ef, UP, part=part)
-            P_.append({'V': V, 'F': F, 'region': REG['lid'], 'bone': bn})
+            P_.append({'V': V, 'F': F, 'region': REG['lid'], 'bone': bn, 'anchor': c})
             B_.append((bn, c, c + side * sg * .012, 'head'))
         eyes.append(c)
     return P_, B_, eyes

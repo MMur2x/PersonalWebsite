@@ -71,7 +71,7 @@ def curl_spec(name, J, E, info, ear, eye_r, faces, tex='fur', whiskers=False, ex
         ek = {}
         for L in 'LR':
             ek['lid_u' + L] = [(0, qrot(arm, 'lid_u' + L, side, 0)), (10, qrot(arm, 'lid_u' + L, side, 62))]
-            ek['lid_d' + L] = [(0, qrot(arm, 'lid_d' + L, side, 0)), (10, qrot(arm, 'lid_d' + L, side, -22))]
+            ek['lid_d' + L] = [(0, qrot(arm, 'lid_d' + L, side, 0)), (10, qrot(arm, 'lid_d' + L, side, -36))]   # open clear of the iris (at -22 its edge cut across it)
         clip(arm, 'eyes', ek)
         if extra_anims: extra_anims(arm, sp)
 
@@ -83,8 +83,11 @@ def curl_spec(name, J, E, info, ear, eye_r, faces, tex='fur', whiskers=False, ex
 def cat_spec(kitten=False):
     J, E, info = cat_graph(kitten)
     return curl_spec('cat_kitten' if kitten else 'cat_adult', J, E, info,
-                     ear=dict(ear_h=.042 if kitten else .047, ear_r=.021 if kitten else .023, ear_up=.70, ear_out=.46, ear_tilt=(.85, .3, .25)),
-                     eye_r=.0085 if kitten else .0088, faces=2600 if kitten else 3000)
+                     ear=dict(ear_h=.042 if kitten else .047, ear_r=.021 if kitten else .023, ear_up=.70, ear_out=.46, ear_tilt=(.85, .3, .25),
+                              # a cat's eyes face forward (the orbits converge: wide binocular overlap) and are very large for the
+                              # skull; a kitten's are larger still for its head. About one eye's width apart, level with the cheekbones.
+                              eye_fwd=(.8, .4, .16), eye_dir=.22, eye_out=.3),
+                     eye_r=.0092 if kitten else .0095, faces=2600 if kitten else 3000)
 
 
 # ------------------------------------------------------------------------------------------------ the dog
@@ -134,7 +137,10 @@ def dog_spec(puppy=False, long=False):
     L = (1.5 if long else 1.25) * hr   # drop ears hanging beside the head; the long coat's are longer and feathered
     droop = lambda sg: (-UP * .8 + side * sg * .3 - fd * .25).normalized()
     name = 'dog_' + ('puppy' if puppy else 'adult') + ('_long' if long else '')
-    return curl_spec(name, J, E, info, ear=dict(ear_h=L, ear_r=0, ear_up=.62, ear_out=.78, droop=droop, flap='side', flap_w=.62 if long else .55, flap_t=.16),
+    # a dog's eyes sit further apart and face more to the sides than a cat's (the orbits' axes about 60 degrees apart in a
+    # medium-skulled dog, about 30 degrees each side); a puppy's face is rounder, its eyes a little more forward
+    return curl_spec(name, J, E, info, ear=dict(ear_h=L, ear_r=0, ear_up=.62, ear_out=.78, droop=droop, flap='side', flap_w=.62 if long else .55, flap_t=.16,
+                                               eye_fwd=(.74, .46, .2), eye_dir=.45 if puppy else .58, eye_out=.28),
                      eye_r=hr * .2, faces=3000 if not long else 3400, tex='longfur' if long else 'fur')
 
 
@@ -171,8 +177,10 @@ def hamster_spec():
             bn = 'whisk_' + L
             k[bn] = [(0, qrot(arm, bn, UP, 0)), (2, qrot(arm, bn, UP, 9)), (4, qrot(arm, bn, UP, -4)), (6, qrot(arm, bn, UP, 7)), (8, qrot(arm, bn, UP, -3)), (11, qrot(arm, bn, UP, 0))]
         clip(arm, 'whisker', k)
-    s = curl_spec('hamster', J, E, info, ear=dict(ear_h=.016, ear_r=0, ear_up=.72, ear_out=.55, ear_tilt=(.85, .4, .25), flap='fd', flap_w=.85, flap_t=.25),
-                  eye_r=.0048, faces=1600, whiskers=True, extra_anims=whisk)
+    # a hamster's eyes are on the sides of the head (a wide, panoramic view) and bulge from shallow orbits: dark and round
+    s = curl_spec('hamster', J, E, info, ear=dict(ear_h=.016, ear_r=0, ear_up=.72, ear_out=.55, ear_tilt=(.85, .4, .25), flap='fd', flap_w=.85, flap_t=.25,
+                                                  eye_fwd=(.5, .6, .22), eye_dir=1.3, eye_out=.42),
+                  eye_r=.0052, faces=1600, whiskers=True, extra_anims=whisk)
     s['voxel'] = .0022; s['ao_dist'] = .04; s['tile'] = .03; s['circ'] = .08
     return s
 
@@ -203,8 +211,9 @@ def snake_spec():
     pcs = []
     for sg in (1, -1):   # the eyes (always open: a clear scale covers them)
         c = hc + fd * .008 + side * sg * .011 + UP * .006
-        V, F, UV = piece_sphere(c, .0045, (fd + side * sg * .9).normalized(), UP)
-        pcs.append({'V': V, 'F': F, 'UV': UV, 'region': REG['eye'], 'bone': 'head', 'mat': 1})
+        d = (fd + side * sg * .9).normalized()   # on the sides of the head, under the brow scale; the clear spectacle over each eye makes it glossy and bulging
+        V, F, UV = piece_sphere(c, .0045, d, UP)
+        pcs.append({'V': V, 'F': F, 'UV': UV, 'region': REG['eye'], 'bone': 'head', 'mat': 1, 'anchor': c, 'seat': (d, .0045, .34)})
     t0 = hc + fd * .01 - UP * .006; tl = .03; w = .0012; V = []; F = []   # the forked tongue, tucked inside the mouth at rest
     for sg in (1, -1):
         a = t0 + fd * tl * .7; b = t0 + fd * tl + side * sg * .004
@@ -278,8 +287,9 @@ def chameleon_spec():
     for i in range(1, 12): bones.append(('tail%d' % i, J[tail[i - 1]][0], J[tail[i]][0], 'tail%d' % (i - 1)))
     for sg, L in ((1, 'L'), (-1, 'R')):   # eyes on turrets
         c = hc + fd * .004 + side * sg * .015 + UP * .006
-        V, F, UV = piece_sphere(c, .0085, (side * sg + fd * .3).normalized(), UP)
-        pcs.append({'V': V, 'F': F, 'UV': UV, 'region': REG['eye'], 'bone': 'eye_' + L, 'mat': 1})
+        d = (side * sg + fd * .3).normalized()   # the turret: a cone of skin standing well out from the side of the head, the pupil in a pinhole
+        V, F, UV = piece_sphere(c, .0085, d, UP)
+        pcs.append({'V': V, 'F': F, 'UV': UV, 'region': REG['eye'], 'bone': 'eye_' + L, 'mat': 1, 'anchor': c, 'seat': (d, .0085, .62), 'socket': 'head'})
         bones.append(('eye_' + L, c, c + side * sg * .01, 'head'))
     HK = ('head', 'snout', 'nose')
 
