@@ -117,7 +117,7 @@ import { progressMeter, soundMaster, MusicLock } from './lib/core.js';
   });
 
   /* furniture footprints [x0, z0, x1, z1] for walking; replaced by the col_* boxes in room.glb */
-  var SOLID = [[.45, .12, 2.95, 1.06], [3.5, .06, 5.85, 2.5], [0, 2.0, .34, 3.3], [6.1, 3.75, 6.7, 4.95], [2.99, .12, 3.43, .6], [1.24, 1.42, 1.86, 2.04], [.11, 3.61, .45, 3.95], [6.05, 3.4, 6.35, 3.7], [0, 4.04, .3, 4.9], [5.68, 3.33, 5.92, 3.57], [6.13, 2.63, 6.57, 3.07], [6.0, .15, 6.55, .65], [6.12, .86, 6.56, 1.3], [6.42, 1.5, 6.7, 2.0], [.14, 4.98, 1.1, 5.66], [6.05, 5.2, 6.6, 5.62], [6.2, 5.6, 6.5, 5.8]];
+  var SOLID = [[.45, .12, 2.95, 1.06], [3.5, .06, 5.85, 2.5], [0, 2.0, .34, 3.3], [6.1, 3.75, 6.7, 4.95], [2.99, .12, 3.43, .6], [1.24, 1.42, 1.86, 2.04], [.11, 3.61, .45, 3.95], [3.85, 5.4, 4.15, 5.7], [0, 4.04, .3, 4.9], [2.83, 5.5, 3.07, 5.74], [3.23, 5.3, 3.67, 5.74], [6.0, .15, 6.55, .65], [6.36, 3.11, 6.7, 3.73], [6.43, 2.73, 6.7, 3.13], [.14, 4.98, 1.1, 5.66], [6.05, 5.2, 6.6, 5.62], [6.2, 5.6, 6.5, 5.8]];
   var OCC = [];   // the same boxes in 3D, used to hide dots that furniture is in front of
 
   /* ------------------------------------------------------------ baked light: four layers per area of the room.
@@ -505,7 +505,7 @@ import { progressMeter, soundMaster, MusicLock } from './lib/core.js';
     fragmentShader: 'uniform float uA; void main() { gl_FragColor = vec4(.035, .028, .022, uA); }'
   });
   var dimQuad = new Mesh(new PlaneGeometry(2, 2), dimMat); dimQuad.frustumCulled = false; dimQuad.renderOrder = 15; dimQuad.visible = false; scene.add(dimQuad);
-  var DOOR_MAX = 105 * Math.PI / 180;   // checked against the floor lamp and the sneaker boxes: both clear at 110 degrees
+  var DOOR_MAX = 105 * Math.PI / 180;   // both doors clear at 110 degrees (checked after the walkway move, which put the guitar and the amp beside the closet): the left door's edge reaches x 5.55, z 3.57 and never passes its hinge line (x 6.09), and the amp and guitar stand behind that line (x 6.36 and up); the right door stops 7 cm short of the sneaker boxes. The floor lamp, hamper and ball are by the room door now.
   function setupUse() {
     var node = function (n) { var o = model.getObjectByName(n); if (o) { o.matrixAutoUpdate = true; } return o; };
     ['L', 'R'].forEach(function (k) {
@@ -714,11 +714,18 @@ import { progressMeter, soundMaster, MusicLock } from './lib/core.js';
       c.want = show;
       if (U.kind === 'door' && c.open !== U.open) { c.open = U.open; c.el.setAttribute('aria-label', (U.open ? 'Close' : 'Open') + ' the closet, ' + (U.key === 'doorL' ? 'left' : 'right') + ' door'); c.el.firstChild.textContent = c.el.verb + ' to ' + (U.open ? 'close' : 'open'); }   // only when it changes, not every frame
     }
-    // two chips that would overlap (the guitar and the record player stand close together): the farther one moves up above the nearer one
+    // chips that would overlap (the guitar stands beside the closet and near the record player): the door chips stay on their doors,
+    // and each toy's chip, nearest first, moves up above any chip it would cover, so they stack
+    var placed = chips.filter(function (c) { return c.want && c.U.kind === 'door'; });
     var on2 = chips.filter(function (c) { return c.want && c.U.kind !== 'door'; }).sort(function (a, b) { return a.od - b.od; });
-    for (i = 1; i < on2.length; i++) for (var j = 0; j < i; j++) {
-      var A2 = on2[j], B2 = on2[i], wA = A2.el.offsetWidth || 120, wB = B2.el.offsetWidth || 120;
-      if (Math.abs(A2.x - B2.x) < (wA + wB) / 2 + 6 && Math.abs(A2.y - B2.y) < 44) B2.y = A2.y - 46;
+    for (i = 0; i < on2.length; i++) {
+      var B2 = on2[i], wB = B2.el.offsetWidth || 120;
+      for (var pass = 0; pass < 4; pass++) {
+        var hit = null;
+        for (var j = 0; j < placed.length; j++) { var A2 = placed[j], wA = A2.el.offsetWidth || 120; if (Math.abs(A2.x - B2.x) < (wA + wB) / 2 + 6 && Math.abs(A2.y - B2.y) < 44) hit = A2; }
+        if (!hit) break; B2.y = hit.y - 46;
+      }
+      placed.push(B2);
     }
     for (i = 0; i < chips.length; i++) {
       c = chips[i]; var show2 = c.want;
