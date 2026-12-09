@@ -62,11 +62,13 @@ for (const prof of devs) {
       ok(`[${prof}] a new sw.js version deletes the old cache`, k.length === 1 && k[0] === "room-test", k); await u2.p.close();
       // as a real deploy does: the model version and room.js's own ?v= both change (pages and JS are HTTP-cached for 10 minutes)
       const rv = /room\.js\?v=\d+/.exec(fs.readFileSync(path.join(ROOT, "index.html"), "utf8"))[0];
-      undo.push(edit("assets/js/room.js", "?v=7", "?v=99"), edit("index.html", "?v=7", "?v=99"), edit("index.html", rv, rv + "99"));
+      // the current model version (it was written in here as ?v=7, which broke the check once the model moved on)
+      const mv = "?v=" + /var MV = '\?v=(\d+)'/.exec(fs.readFileSync(path.join(ROOT, "tools/room-site/room.src.js"), "utf8"))[1];
+      undo.push(edit("assets/js/room.js", mv, "?v=99"), edit("index.html", mv, "?v=99"), edit("index.html", rv, rv + "99"));
       swNet = []; const u3 = await visit(ctx, prof, "?u=99"); await wait(3000);
       ok(`[${prof}] a new model version is fetched from the network, not the stored old one`, swNet.concat(u3.net).some(u => /\.glb\?v=99/.test(u)), swNet.concat(u3.net).filter(u => /\.glb/.test(u)));
       const st = await cacheState(u3.p), all = Object.values(st).flatMap(v => v.urls);
-      ok(`[${prof}] storing the new model version drops the old one`, all.some(u => /\.glb\?v=99/.test(u)) && !all.some(u => /\.glb\?v=7/.test(u)), all.filter(u => /\.glb/.test(u)));
+      ok(`[${prof}] storing the new model version drops the old one`, all.some(u => /\.glb\?v=99/.test(u)) && !all.some(u => u.includes(".glb" + mv)), all.filter(u => /\.glb/.test(u)));
       await u3.p.close();
     } finally { undo.reverse().forEach(f => f()); }
   }
