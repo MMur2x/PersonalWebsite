@@ -27,7 +27,7 @@ await Promise.all([MeshoptEncoder.ready, MeshoptDecoder.ready, MeshoptSimplifier
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS)
   .registerDependencies({ "meshopt.encoder": MeshoptEncoder, "meshopt.decoder": MeshoptDecoder });
 
-async function ktx(buf, { srgb, normal, max }) {
+async function ktx(buf, { srgb, normal, max, mips = true }) {   // mips: false for lightmaps (the site samples level 0 only)
   let img = sharp(buf); const m = await img.metadata();
   // fit inside max, then snap both sides to a multiple of 4 (compressed GPU formats reject anything else)
   const k = Math.min(1, max / Math.max(m.width, m.height));
@@ -37,7 +37,7 @@ async function ktx(buf, { srgb, normal, max }) {
   const px = new Uint8Array(data);
   const opts = normal
     ? { isUASTC: true, isNormalMap: true, enableRDO: true, rdoQualityLevel: 3, needSupercompression: true, generateMipmap: true, isSetKTX2SRGBTransferFunc: false }
-    : { isUASTC: false, qualityLevel: srgb ? 128 : 160, compressionLevel: 2, generateMipmap: true, isSetKTX2SRGBTransferFunc: srgb };
+    : { isUASTC: false, qualityLevel: srgb ? 128 : 160, compressionLevel: 2, generateMipmap: mips, isSetKTX2SRGBTransferFunc: srgb };
   const out = await encodeToKTX2(px, { ...opts, imageDecoder: async () => ({ data: px, width: info.width, height: info.height }) });
   return { out, w: info.width, h: info.height };
 }
@@ -143,7 +143,7 @@ if (LM_IN) {
   const man = JSON.parse(fs.readFileSync(path.join(LM_IN, "manifest.json")));
   for (const [g, layers] of Object.entries(man.groups)) for (const [l, e] of Object.entries(layers)) {
     const dst = path.join(LM_OUT, e.file.replace(".png", ".ktx2"));
-    if (!fs.existsSync(dst)) fs.writeFileSync(dst, (await ktx(fs.readFileSync(path.join(LM_IN, e.file)), { srgb: false, normal: false, max: SIZE.lightmap })).out);
+    if (!fs.existsSync(dst)) fs.writeFileSync(dst, (await ktx(fs.readFileSync(path.join(LM_IN, e.file)), { srgb: false, normal: false, max: SIZE.lightmap, mips: false })).out);
     e.file = path.basename(dst); e.size = Math.min(e.size, SIZE.lightmap); e.bytes = fs.statSync(dst).size; total += e.bytes;
   }
   man.glb = { [PROFILE]: fs.statSync(OUT).size };   // for the loading bar (room.js), with each lightmap's bytes

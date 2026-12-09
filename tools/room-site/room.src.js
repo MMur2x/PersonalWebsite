@@ -57,7 +57,7 @@ import { progressMeter, soundMaster, MusicLock } from './lib/core.js';
   var MOBILE = /[?&]room=mobile/.test(q) || (!/[?&]room=desktop/.test(q) && ((coarse && small) || (navigator.deviceMemory || 8) <= 4 || renderer.capabilities.maxTextureSize < 4096));
   var PROFILE = MOBILE ? 'mobile' : 'desktop', BASE = 'assets/models/';
   var PREMIX = +((/[?&]pm=(\d+)/.exec(q) || [])[1]) || (MOBILE ? 512 : 1024);   // lightmap pre-mix size (?pm= to compare)
-  var MV = '?v=10';   // model version: bump whenever room*.glb or the lightmaps are rebuilt, so caches never mix old and new
+  var MV = '?v=11';   // model version: bump whenever room*.glb or the lightmaps are rebuilt, so caches never mix old and new
   var GLB = BASE + (MOBILE ? 'room-mobile.glb' : 'room.glb') + MV, LMDIR = BASE + 'lightmaps/' + PROFILE + '/';
   if (/[?&]debug/.test(q)) { var pre = Array.prototype.map.call(document.querySelectorAll('link[rel="preload"][as="fetch"]'), function (l) { return l.getAttribute('href'); });   // index.html starts these downloads early
     if (pre.length && pre.indexOf(GLB) < 0) console.warn('room: index.html preloads ' + pre[0] + ' but the room loads ' + GLB + ': keep the two in step'); }
