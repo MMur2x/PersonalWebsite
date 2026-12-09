@@ -34,7 +34,7 @@
     var q = location.search, c = navigator.connection || {};
     if (!window.WebGLRenderingContext || /[?&]hold/.test(q) || (!/[?&]room=load/.test(q) && (c.saveData === true || /^(slow-2g|2g)$/.test(c.effectiveType || '') || (c.effectiveType === '3g' && c.downlink > 0 && c.downlink < .7)))) return;
     var m = /[?&]room=mobile/.test(q) || (!/[?&]room=desktop/.test(q) && ((matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 820) || (navigator.deviceMemory || 8) <= 4));
-    ['assets/models/' + (m ? 'room-mobile.glb' : 'room.glb') + '?v=9', 'assets/models/lightmaps/' + (m ? 'mobile' : 'desktop') + '/manifest.json?v=9', 'assets/vendor/basis/basis_transcoder.js', 'assets/vendor/basis/basis_transcoder.wasm'].forEach(function (u) {
+    ['assets/models/' + (m ? 'room-mobile.glb' : 'room.glb') + '?v=10', 'assets/models/lightmaps/' + (m ? 'mobile' : 'desktop') + '/manifest.json?v=10', 'assets/vendor/basis/basis_transcoder.js', 'assets/vendor/basis/basis_transcoder.wasm'].forEach(function (u) {
       var l = document.createElement('link'); l.rel = 'preload'; l.as = 'fetch'; l.crossOrigin = 'anonymous'; l.href = u; l.setAttribute('fetchpriority', 'low'); document.head.appendChild(l);
     });
   } catch (e) {}
@@ -579,7 +579,7 @@
 <p class="sr-only" id="rewardLive" aria-live="polite"></p>
 
 
-<script src="assets/js/room.js?v=226" defer></script>
+<script src="assets/js/room.js?v=227" defer></script>
 <script src="assets/js/found.js?v=1" defer></script>
 <script src="assets/js/site.js?v=216" defer></script>
 </body>

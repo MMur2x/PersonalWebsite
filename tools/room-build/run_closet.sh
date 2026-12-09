@@ -17,8 +17,11 @@ if [ "$step" = edit ] || [ "$step" = all ]; then
 fi
 if [ "$step" = bake ] || [ "$step" = all ]; then
   mkdir -p "$OLD"
-  for k in alb rough metal nrm orm; do [ -f "$A/bake/closet_$k.png" ] && mv "$A/bake/closet_$k.png" "$OLD/"; done
-  for L in night practical desklamp day; do [ -f "$A/bake/closet_lm_$L.exr" ] && mv "$A/bake/closet_lm_$L.exr" "$OLD/"; done
+  # the first run keeps the pre-closet files in $OLD; later runs park the previous closet bake in bake_closet_prev/ so the
+  # baseline is never overwritten
+  P="$OLD"; [ -f "$OLD/closet_lm_night.exr" ] && P="$A/bake/bake_closet_prev" && mkdir -p "$P"
+  for k in alb rough metal nrm orm; do [ -f "$A/bake/closet_$k.png" ] && mv -f "$A/bake/closet_$k.png" "$P/"; done
+  for L in night practical desklamp day; do [ -f "$A/bake/closet_lm_$L.exr" ] && mv -f "$A/bake/closet_lm_$L.exr" "$P/"; done
   echo "CLOSET_BAKE_START $(date +%H:%M:%S)" >> "$A/bake/bake_log.txt"
   for st in mat night practical desklamp day; do
     idle "$B" -b "$A/mayne-room_bake.blend" --python "$H/bake_all.py" -- "$OUT" $st closet >> "$A/bake/blender_stdout.txt" 2>&1 || echo "FAILED $st closet" >> "$A/bake/bake_log.txt"
@@ -33,6 +36,7 @@ if [ "$step" = export ] || [ "$step" = all ]; then
   idle "$B" -b --factory-startup --python "$H/lm_convert.py" -- "$OUT" "$X/lm_png" > "$X/lm_log.txt" 2>&1
   cd "$H" && for t in desktop mobile; do
     g=room.glb; [ $t = mobile ] && g=room-mobile.glb
+    rm -rf "$X/lm_$t"   # compress.mjs keeps a lightmap that already exists, so start clean
     idle node compress.mjs $t "$X/room_raw.glb" "$X/$g" "$X/lm_png" "$X/lm_$t" > "$X/compress_$t.txt" 2>&1
   done
   ls -la "$X"

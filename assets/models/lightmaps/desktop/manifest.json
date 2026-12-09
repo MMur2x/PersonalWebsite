@@ -95,31 +95,31 @@
   "closet": {
    "day": {
     "file": "closet_lm_day.ktx2",
-    "scale": 0.649596,
-    "clipped": 0.00398,
+    "scale": 0.658219,
+    "clipped": 0.00411,
     "size": 1024,
-    "bytes": 197965
+    "bytes": 202034
    },
    "desklamp": {
     "file": "closet_lm_desklamp.ktx2",
-    "scale": 0.005554,
-    "clipped": 0.0033,
+    "scale": 0.006202,
+    "clipped": 0.00341,
     "size": 512,
-    "bytes": 65850
+    "bytes": 65994
    },
    "night": {
     "file": "closet_lm_night.ktx2",
-    "scale": 0.04215,
-    "clipped": 0.00373,
+    "scale": 0.041558,
+    "clipped": 0.00386,
     "size": 1024,
-    "bytes": 207182
+    "bytes": 211357
    },
    "practical": {
     "file": "closet_lm_practical.ktx2",
-    "scale": 0.156895,
-    "clipped": 0.0041,
+    "scale": 0.147912,
+    "clipped": 0.00422,
     "size": 1024,
-    "bytes": 218284
+    "bytes": 221363
    }
   },
   "desk": {
@@ -440,6 +440,6 @@
   }
  },
  "glb": {
-  "desktop": 8164652
+  "desktop": 8166672
  }
 }

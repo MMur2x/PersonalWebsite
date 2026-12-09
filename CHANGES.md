@@ -174,15 +174,15 @@ shoes were one rough pair of sneakers.
 
 | | Before | After |
 |---|---|---|
-| `room.glb` | 7.76 MB | 8.16 MB |
+| `room.glb` | 7.76 MB | 8.17 MB |
 | `room-mobile.glb` | 4.39 MB | 4.80 MB |
 | Draw calls (whole model) | 156 | 156 |
-| Triangles (whole model) | 226,879 | 253,907 |
-| `closet_interior` triangles, in the page | 2,714 | 29,742 |
-| Closet lightmaps, desktop | 4 × ~57 KB | 198 + 66 + 207 + 218 KB |
-| Closet lightmaps, phone | — | 64 + 66 + 66 + 69 KB |
+| Triangles (whole model) | 226,879 | 253,979 |
+| `closet_interior` triangles, in the page | 2,714 | 29,814 |
+| Closet lightmaps, desktop | 4 × ~57 KB | 202 + 66 + 211 + 221 KB |
+| Closet lightmaps, phone | — | 65 + 66 + 67 + 70 KB |
 
-- The modelled 53.5k triangles become 29.7k after `compress.mjs`'s simplification.
+- The modelled 53.5k triangles become 29.8k after `compress.mjs`'s simplification.
 - The closet lightmaps still load only when you come to the closet.
 
 **Files.**
@@ -190,7 +190,7 @@ shoes were one rough pair of sneakers.
   `export` steps, Blender at Idle priority).
 - `mr_step5.py` (closet 1024 px), `bench/closet-check.mjs` (new).
 - `assets/models/room*.glb`, `assets/models/lightmaps/*/closet_*` and `manifest.json`.
-- The model version `?v=9` in `room.src.js` and `index.html`; `PLAY_V` 5.
+- The model version `?v=10` in `room.src.js` and `index.html`; `PLAY_V` 5.
 - `docs/closet-research.md`, `docs/skills-research.md` (new).
 
 **Verify.** `node bench/closet-check.mjs <url> tmp/closet --tag=after [--phone] [--frames]` checks:
@@ -200,6 +200,19 @@ shoes were one rough pair of sneakers.
 - no console errors.
 
 It also takes night and day screenshots of the rail, shelf, floor and shoes.
+
+**Fixed after the first push (v9 → v10).**
+- On the live site, the top folded item of each shelf stack showed pure black, and the hanger necks showed as dark blocks.
+- Cause: 37 closed parts were built inside out (two stack tops, 16 hanger parts, hooks, eyelets, laces, two boot welts),
+  and Cycles bakes an inside-out surface black.
+  - `folded()` chose its flip from a pole-cap face with no area, so the choice was unreliable.
+  - Other parts were simply wound the wrong way.
+- Fix: `closet_parts.outward()` now makes every closed part wind one way and face out. It is checked by signed volume,
+  and 0 parts are inside out now. The closet group was re-baked.
+- `run_closet.sh export` now clears its lightmap output first, because `compress.mjs` keeps any lightmap that already
+  exists.
+- `run_closet.sh bake` now keeps the pre-closet files in `bake_before_closet/` and parks a later closet bake in
+  `bake_closet_prev/`.
 
 ---
 

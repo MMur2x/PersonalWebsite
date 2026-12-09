@@ -46,6 +46,34 @@ def cap(bm, ring, mi, smooth=True, center=None):
         if f: out.append(f)
     return out
 
+def signed_volume(faces):
+    """6x the signed volume enclosed by closed faces: negative means they face inwards"""
+    v = 0.0
+    for f in faces:
+        vs = [l.vert.co for l in f.loops]
+        for i in range(1, len(vs) - 1): v += vs[0].dot(vs[i].cross(vs[i + 1]))
+    return v
+
+def outward(bm, faces):
+    """make every closed piece among `faces` wind consistently and face outwards (Cycles bakes an inside-out piece
+    black). Open pieces (garment shells with open hems, insoles) are left as built. Returns (closed pieces, flipped)."""
+    pool = set(faces); seen = set(); n = flipped = 0
+    for f0 in faces:
+        if f0 in seen: continue
+        isl = []; stack = [f0]; seen.add(f0)
+        while stack:
+            g = stack.pop(); isl.append(g)
+            for e in g.edges:
+                for h in e.link_faces:
+                    if h in pool and h not in seen: seen.add(h); stack.append(h)
+        if not all(sum(1 for h in e.link_faces if h in pool) == 2 for g in isl for e in g.edges): continue
+        n += 1
+        bmesh.ops.recalc_face_normals(bm, faces=isl)
+        if signed_volume(isl) < 0:
+            for g in isl: g.normal_flip()
+            flipped += 1
+    return n, flipped
+
 def orient(faces, test_face, want):
     """flip every face of a piece if its test face does not point along `want` (pieces are built with one winding)"""
     if test_face is None or not faces: return
@@ -482,9 +510,7 @@ def folded(bm, c, size, h, yaw, mi, seed, front=(-1, 0)):
     R, fs = grid(bm, rows, mi, closed=True)
     # close the poles
     fs += cap(bm, R[0], mi, center=Mx @ Vector((0, 0, 0))); fs += cap(bm, R[-1], mi, center=Mx @ Vector((0, 0, h * 1.08)))
-    top = fs[-NU // 2]
-    if top.normal.z < 0:
-        for f in fs: f.normal_flip()
+    # (the pole caps have no area, so their normals can't say which way is out: build_all's outward() orients the slab)
     return fs
 
 # ---------------------------------------------------------------------------------------------------------- shoes
@@ -783,6 +809,7 @@ def _extent(build):
     tmp.free(); return min(ys), max(ys)
 
 def build_all(bm, I, log=print):
+    before = set(bm.faces)
     """everything new in the closet, placed; returns [(item name, faces)]"""
     items = []
     rnd = random.Random(7)
@@ -826,4 +853,6 @@ def build_all(bm, I, log=print):
         for side, dy, yaw, back in ((1, .058, yr, 0.0), (-1, -.058, yl, .012)):
             Mw = Matrix.Translation((6.650 - back, yc + dy, .05)) @ Matrix.Rotation(math.pi + yaw, 4, 'Z')
             items.append(('%s %s shoe' % (kind, 'right' if side > 0 else 'left'), shoe(bm, kind, Mw, I, mats, mirror=side < 0)))
+    n, fl = outward(bm, [f for f in bm.faces if f not in before])
+    log('closed pieces oriented outwards: %d (%d were inside out)' % (n, fl))
     return items
