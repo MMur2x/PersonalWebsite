@@ -29,7 +29,8 @@ export function launch({ window, at00 = false, gpu = false, autoplay = false, aw
   if (gpu) a.push("--ignore-gpu-blocklist");
   if (autoplay) a.push("--autoplay-policy=no-user-gesture-required");
   if (awake) a.push(...AWAKE);
-  return puppeteer.launch({ executablePath: EDGE, headless: false, ...o, args: [...a, ...args] });
+  // HEADLESS=1 in the environment runs every check without a window (nothing pops up on the screen)
+  return puppeteer.launch({ executablePath: EDGE, headless: !!process.env.HEADLESS, ...o, args: [...a, ...args, ...(process.env.HEADLESS ? ["--use-angle=d3d11", "--enable-gpu"] : [])] });
 }
 
 /** A page at a size: a SIZES name or { width, height, touch, landscape }. Touch sizes are emulated as a phone (isMobile, hasTouch)

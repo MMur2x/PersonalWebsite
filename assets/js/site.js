@@ -203,12 +203,13 @@
     window: { kicker: 'Out the window', title: 'Thanks for stopping by.', org: 'Framingham, Massachusetts', body: '<p>You’ve made it through the whole room, and I’m grateful you took the time. If something here sparked a question, an idea or just a hello, I’d be glad to hear from you.</p><p>For my latest updates, see LinkedIn.</p>', keys: [{ label: 'Email me', href: 'mailto:maynemurray@gmail.com', ink: true }, { label: 'LinkedIn', href: 'https://www.linkedin.com/in/mayne-murray/', ext: true }, { label: 'GitHub', href: 'https://github.com/MMur2x', ext: true }] },
     /* the pinboard: it opens on an overview (what the four have in common, and each one by name), then one project per page.
        Previous and Next go round overview, 1, 2, 3, 4; the count ("2 of 4") is of the projects, so the overview has none.
-       Each pinned card is a dot of its own (pin1-pin4) that opens its project on the same pages. */
+       The board is one object with one dot. While its drawer is open (and only then) its four pinned cards are buttons in the
+       room (.boardcard, placed by room.js): each jumps straight to its project. The overview tags each project you have read
+       "Viewed" (this visit only); the board itself is the one spot that counts towards "found". */
     projects: { kicker: 'On the pinboard', title: 'Projects', overview: true, pages: function () { return $$('.tab').length || 4; }, page: function (n) {
       var t = $$('.tab')[n], b = t && $('b', t), m = t && $('.mono', t);
       return { title: b ? b.textContent : 'Project ' + (n + 1), org: m ? m.textContent : '', body: proj(n)(), show: n };
     }, intro: '<p>These are my personal projects, and in each one I chose the whole stack myself. There’s one of each kind: a browser extension, a mobile app, this 3D site and a command-line tool.</p><p>Pick one to read about it, or go through them with Next.</p>' },
-    pin1: { pin: 0 }, pin2: { pin: 1 }, pin3: { pin: 2 }, pin4: { pin: 3 },
     bag: { kicker: 'Packed for campus · Spring 2025', title: 'Data Management Intern', org: 'University of Massachusetts Lowell · Lowell, MA', body: function () { return job('#exp-uml')() + '<p><b>Also on campus</b></p>' + card(5)(); }, keys: [K.work('#exp-uml')] }
   };
   var drawer = $('#drawer'), dKick = $('#drawerKicker'), dTitle = $('#drawerTitle'), dOrg = $('#drawerOrg'), dBody = $('#drawerBody'), dKeys = $('#drawerKeys'), lastSpot = null, hideT = null;
@@ -232,7 +233,7 @@
   }
   paintFound();
   // back/forward can restore this page from memory with the old progress still in it: start over then too
-  window.addEventListener('pageshow', function (e) { if (e.persisted) { found.reset(); paintFound(); hideReward(true); } });
+  window.addEventListener('pageshow', function (e) { if (e.persisted) { found.reset(); projSeen = {}; paintFound(); hideReward(true); } });
   if (foundBtn) foundBtn.addEventListener('click', function () {
     var n = found.count;
     if (n >= total) { showReward(); return; }
@@ -271,12 +272,14 @@
      hotspot to the next and then closing still returns to where the first was opened. dismissDrawer() (the close button, Esc,
      a click outside the drawer) restores it; closing because you scrolled away, followed a link in the drawer or left walk mode
      does not. Walking: room.js keeps your place and heading while the camera is at the object (Room.blur puts you back). */
-  var drawerFrom = null;
+  var drawerFrom = null, drawerKey = null, projSeen = {};   // projSeen: the projects read on the pinboard this visit (memory only)
   function openDrawer(key, src, from) {
     var d = DETAIL[key]; if (!d || !drawer) return;
+    drawerKey = key; if (window.Room && window.Room.board) window.Room.board(key === 'projects');   // the board's cards are targets only while its own drawer is open
+    drawer.classList.toggle('is-board', key === 'projects');   // on a phone its sheet is shorter, so the board shows above it
     if (drawer.hidden || !drawerFrom) drawerFrom = from || null;
     clearTimeout(hideT); lastSpot = src || lastSpot || null;
-    if (d.pin !== undefined) fillPage(DETAIL.projects, d.pin); else if (d.pages) fillPage(d, d.overview ? -1 : 0); else fill(d.kicker, d.title, d.org, typeof d.body === 'function' ? d.body() : d.body, d.keys);
+    if (d.pages) fillPage(d, d.overview ? -1 : 0); else fill(d.kicker, d.title, d.org, typeof d.body === 'function' ? d.body() : d.body, d.keys);
     drawer.hidden = false; void drawer.offsetWidth; drawer.classList.add('is-open'); drawer.scrollTop = 0; root.classList.add('drawer-open');
     $('#drawerClose').focus({ preventScroll: true });
     if (!d.skip) { var r = found.mark(key); if (r.newly) { paintFound(true); if (r.complete) foundAll(); } }
@@ -292,15 +295,16 @@
       for (var j = 0; j < len; j++) (function (j) {
         var t = $$('.tab')[j], b = t && $('b', t), m = t && $('.mono', t), li = document.createElement('li'), btn = document.createElement('button');
         btn.type = 'button'; btn.className = 'pinlist__item';
-        btn.innerHTML = '<span class="pinlist__n" aria-hidden="true">' + (j + 1) + '</span><span><b></b><small></small></span>';
+        btn.innerHTML = '<span class="pinlist__n" aria-hidden="true">' + (j + 1) + '</span><span class="pinlist__txt"><b></b><small></small></span>' + (projSeen[j] ? '<span class="pinlist__seen">Viewed</span>' : '');
         $('b', btn).textContent = b ? b.textContent : 'Project ' + (j + 1); $('small', btn).textContent = m ? m.textContent : '';
+        if (projSeen[j]) btn.setAttribute('aria-label', (j + 1) + '. ' + btn.querySelector('b').textContent + ', ' + btn.querySelector('small').textContent + ', viewed');
         btn.addEventListener('click', function () { fillPage(d, j); var f = $('button', dKeys); if (f) f.focus({ preventScroll: true }); drawer.scrollTop = 0; });
         li.appendChild(btn); list.appendChild(li);
       })(j);
       dBody.appendChild(list);
       return;
     }
-    var pg = d.page(i);
+    var pg = d.page(i); if (d === DETAIL.projects) projSeen[i] = 1;
     fill(d.kicker + ' · ' + (i + 1) + ' of ' + len, pg.title, pg.org, pg.body, turn.concat([K.show(pg.show)]), go);
   }
   function fill(kicker, title, org, body, keys, onPage) {
@@ -323,6 +327,7 @@
   }
   function closeDrawer(quiet) {
     if (window.Room && window.Room.blur) window.Room.blur(); focusStop = -1;
+    if (window.Room && window.Room.board) window.Room.board(false); drawerKey = null;
     if (!drawer || drawer.hidden) return; drawer.classList.remove('is-open'); root.classList.remove('drawer-open');
     hideT = setTimeout(function () { drawer.hidden = true; }, calm ? 0 : 420);
     if (!quiet && lastSpot && lastSpot.classList.contains('is-on')) lastSpot.focus({ preventScroll: true }); lastSpot = null;
@@ -345,6 +350,12 @@
       window.Room.focus(key);
     }
     openDrawer(key, s, from);
+  }); });
+  // the pinboard's cards (only on screen while the Projects drawer is open): straight to that project's page
+  $$('.boardcard').forEach(function (b) { b.addEventListener('click', function (e) {
+    e.stopPropagation(); if (!drawer || drawer.hidden || drawerKey !== 'projects') return;
+    fillPage(DETAIL.projects, +b.getAttribute('data-card')); drawer.scrollTop = 0;
+    var f = $('button', dKeys); if (f) f.focus({ preventScroll: true });
   }); });
   if (drawer) {
     $('#drawerClose').addEventListener('click', dismissDrawer);

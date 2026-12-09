@@ -42,7 +42,7 @@
 <link rel="preload" href="assets/images/room-still.webp" as="image" type="image/webp" media="(min-aspect-ratio: 801/1000)" fetchpriority="high">
 <link rel="preload" href="assets/images/room-still-portrait.webp" as="image" type="image/webp" media="(max-aspect-ratio: 4/5)" fetchpriority="high">
 <link rel="preload" href="assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/css/site.css?v=216">
+<link rel="stylesheet" href="assets/css/site.css?v=217">
 </head>
 <body>
 <!-- The room. It is fixed behind the whole page and never leaves the screen. -->
@@ -162,11 +162,6 @@
   <button class="spot" type="button" data-spot="calendar" tabindex="-1" aria-label="Calendar"><i></i><span aria-hidden="true">Calendar</span></button>
   <button class="spot" type="button" data-spot="qr" tabindex="-1" aria-label="QR poster"><i></i><span aria-hidden="true">QR poster</span></button>
   <button class="spot" type="button" data-spot="projects" tabindex="-1" aria-label="Projects"><i></i><span aria-hidden="true">Projects</span></button>
-  <!-- the four cards pinned on the board, one dot each (red, blue, amber and green pins): each opens its own project -->
-  <button class="spot spot--pin" type="button" data-spot="pin1" tabindex="-1" aria-label="Pinned card: Homework Tracker"><i></i><span aria-hidden="true">Homework Tracker</span></button>
-  <button class="spot spot--pin" type="button" data-spot="pin2" tabindex="-1" aria-label="Pinned card: Crypto app"><i></i><span aria-hidden="true">Crypto app</span></button>
-  <button class="spot spot--pin" type="button" data-spot="pin3" tabindex="-1" aria-label="Pinned card: This Portfolio"><i></i><span aria-hidden="true">This Portfolio</span></button>
-  <button class="spot spot--pin" type="button" data-spot="pin4" tabindex="-1" aria-label="Pinned card: QR Code Generator"><i></i><span aria-hidden="true">QR Code</span></button>
   <button class="spot" type="button" data-spot="books" tabindex="-1" aria-label="Books"><i></i><span aria-hidden="true">Books</span></button>
   <button class="spot" type="button" data-spot="diploma" tabindex="-1" aria-label="Diploma"><i></i><span aria-hidden="true">Diploma</span></button>
   <button class="spot" type="button" data-spot="cap" tabindex="-1" aria-label="Grad cap"><i></i><span aria-hidden="true">Grad cap</span></button>
@@ -190,6 +185,14 @@
   <p class="drawer__org" id="drawerOrg"></p>
   <div class="drawer__body" id="drawerBody"></div>
   <div class="drawer__keys" id="drawerKeys"></div>
+</div>
+<!-- The four cards pinned on the Projects board. Only while its drawer is open (room.js lays each one over its card, and Tab
+     comes here from the drawer): each opens its project in the drawer. Closed, the board is one object with one dot. -->
+<div class="boardcards" id="boardCards">
+  <button class="boardcard" type="button" data-card="0" tabindex="-1" aria-label="Pinned card 1: Homework Tracker"></button>
+  <button class="boardcard" type="button" data-card="1" tabindex="-1" aria-label="Pinned card 2: Crypto app"></button>
+  <button class="boardcard" type="button" data-card="2" tabindex="-1" aria-label="Pinned card 3: This Portfolio"></button>
+  <button class="boardcard" type="button" data-card="3" tabindex="-1" aria-label="Pinned card 4: QR Code Generator"></button>
 </div>
 
 <!-- Fixed controls -->
@@ -405,7 +408,7 @@
           <p>The site you’re on: my bedroom, modelled in Blender and drawn live with three.js. Its lighting is baked into four layers (night, the lamps, the desk lamp and daylight) that blend in real time as a day and night cycle passes outside the window. Textures are KTX2 and the geometry is meshopt-compressed to keep the download small.</p>
           <ul class="points points--tight">
             <li>Scroll for a guided tour, or walk the room yourself, where the walls and furniture stop you as they would in person.</li>
-            <li>23 things to find, each opening its story in a drawer, and a counter that keeps track of what you’ve seen.</li>
+            <li>19 things to find, each opening its story in a drawer, and a counter that keeps track of what you’ve seen.</li>
             <li>Three toys: a Rubik’s cube you can turn, a guitar rhythm game, and a record player with a crate of public-domain and CC0 recordings.</li>
             <li>Without WebGL or JavaScript you get a still of the room and every section. On Save-Data or a slow connection it shows the still first and loads the room when you ask.</li>
             <li>The resolution adapts to how fast the device draws, so it stays smooth on laptops and phones.</li>
@@ -576,8 +579,8 @@
 <p class="sr-only" id="rewardLive" aria-live="polite"></p>
 
 
-<script src="assets/js/room.js?v=222" defer></script>
+<script src="assets/js/room.js?v=224" defer></script>
 <script src="assets/js/found.js?v=1" defer></script>
-<script src="assets/js/site.js?v=214" defer></script>
+<script src="assets/js/site.js?v=215" defer></script>
 </body>
 </html>

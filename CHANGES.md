@@ -1,3 +1,38 @@
+# Changes on pets since `before-pets`
+
+Made on top of tag `before-pets`. "Undo change" resets the pets branch to that tag (and restores
+`art-source/backup_before-pets/mayne-room.blend`). Checks ran headless in Edge (`HEADLESS=1`, see `bench/lib.mjs`) against
+the local test server on 127.0.0.1; screenshots are in `tmp/board/` and `tmp/pets/` and are not committed.
+
+## P1. The pinboard is one object until it is opened
+
+**Before.** The Projects board had five dots (the board, and one per pinned card), and each card counted as a spot of its
+own: the found total was 23.
+
+**Now.**
+- Closed, the board has one dot and the cards can't be picked separately. Pointing at the board gives it the toys' grey
+  glow (it is a "use" target, `board`, like the doors), and clicking the board or its dot opens the Projects overview.
+- While that drawer is open (only then), the four cards are buttons of their own (`.boardcard` in `index.html`, straight after
+  the drawer, so Tab goes from the drawer to the cards). Each is laid over its card every frame: its area runs to the middle
+  of the gap towards the next card and 3 cm past the outer edges, never under 44 × 44 px, and never under the drawer.
+  Pointing at one (or focusing it) lays a faint grey glow over that card only, with a pointer cursor; clicking it (or Enter)
+  opens that project's page. A card behind furniture, off screen or under the drawer has no button.
+- The overview tags projects you have opened "Viewed" (the same dark tag as the dots'), for this visit only.
+- The camera stands a little closer while the drawer is open (on a phone the board sits higher, above a drawer cut to half
+  the screen) and goes back when it closes; closing it hides the card buttons.
+- The found counter counts the board once: **23 before, 19 now** (README updated).
+- Works on the tour and while walking, with a mouse, touch and the keyboard.
+- Fixed on the way: after clicking a button that stops its click (a chip, a card), moving the mouse could count as a drag
+  until the next click, so nothing glowed on hover. A move with no button held is never a drag now.
+
+**Files.** `tools/room-site/room.src.js` (the board as a use target, `buildCards`/`placeCards`, `Room.board`), `assets/js/site.js`
+(`openDrawer`/`closeDrawer` tell the room, the card buttons, the "Viewed" tags), `index.html`, `assets/css/site.css`,
+`tools/room-site/test/core.test.mjs`, `tools/room-build/bench/board-check.mjs` (new), `bench/play-check.mjs` (the board is a use target).
+
+**Verify.** `node bench/board-check.mjs <url> tmp/board` (desktop, 24 checks) and `... --phone` (22 checks).
+
+---
+
 # Changes on dev-tidy since `before-tweaks`
 
 Thirteen fixes to the existing site, made on top of tag `before-tweaks` (ae039bd). "Undo change" resets dev-tidy to

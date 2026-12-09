@@ -10,7 +10,7 @@ import {
   WebGLRenderer, Scene, PerspectiveCamera, Vector3, Vector4, Box3, Color, DataTexture, RGBAFormat,
   UnsignedByteType, LinearFilter, NoColorSpace, RGBFormat, MeshBasicMaterial, FrontSide, OrthographicCamera, WebGLRenderTarget, HalfFloatType, PlaneGeometry, AgXToneMapping, SRGBColorSpace, ShaderChunk, Mesh, SphereGeometry,
   ShaderMaterial, BackSide, Object3D, MathUtils, CustomBlending, OneFactor, OneMinusSrcAlphaFactor,
-  Raycaster, Vector2, Quaternion, Matrix4, Group, BufferGeometry, BufferAttribute, MeshMatcapMaterial, CanvasTexture, SrcAlphaFactor
+  Raycaster, Vector2, Quaternion, Matrix4, Group, BufferGeometry, BufferAttribute, MeshMatcapMaterial, CanvasTexture, SrcAlphaFactor, AdditiveBlending
 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
@@ -90,23 +90,29 @@ import { progressMeter, soundMaster, MusicLock } from './lib/core.js';
   /* hotspots: name: [x, y, z, stops where it is offered (the last one is its home), viewing distance, (optional) the direction
      to look at it from: [dx, dz] away from the object, for things you see side-on from the tour], (optional) a view of its own.
      x, y, z are replaced by the spot_<name> markers in room.glb once it has loaded. */
-  // (optional, last) where opening it looks instead: [x, y, z, distance]. The board and its four pins share one view of the
-  // whole board, so the other pins stay in sight (and in reach) beside the drawer.
-  var BOARD = [.03, 1.58, 1.05, 1.55];
+  // (optional, last) where opening it looks instead: [x, y, z, distance]. The pinboard opens on a view of the whole board, a
+  // little closer than the other objects' (1.3 m), so its four cards are big enough to read and pick beside the drawer.
+  var BOARD = [.03, 1.58, 1.05, 1.3];
   var SPOT = {
     monitor: [1.66, 1.225, .33, [0, 1], 1.45], laptop: [2.45, 1.02, .56, [1], 1.05], paper: [.73, .82, .83, [1], .95], lamp: [.92, 1.3, .32, [1], 1.15],
     calendar: [.71, 1.8, .02, [1], 1.35], qr: [2.58, 1.83, .02, [1], 1.35], books: [.3, .72, 2.62, [0, 2], 1.35], diploma: [.05, 1.61, 3.06, [2], 1.1], cap: [.17, 2.0, 2.41, [2], 1.15],
     frames: [.04, 2.05, 4.2, [0], 1.6], f0: [.04, 1.6, 3.72, [3], 1.15], f1: [.04, 1.6, 4.22, [3], 1.15], f2: [.04, 1.6, 4.72, [3], 1.15], f3: [.04, 2.28, 3.97, [3], 1.15], f4: [.04, 2.28, 4.47, [3], 1.15],
     portrait: [3.21, .69, .24, [4], 1.0], phone: [3.2, .52, .49, [4], .95], window: [4.55, 1.92, -.06, [0, 4], 2.0], bag: [3.95, .82, 2.22, [4], 1.2],
-    projects: [.03, 1.83, 1.05, [1, 2], 1.3, [1, .22], BOARD],   // the pinboard on the left wall, beside the desk (its dot on the top of the frame, between the top two pins, clear of the shelf stop's note card)
-    // the four pinned cards on it (spot_pin1-4 in the model, on each card): red Homework Tracker, blue Crypto, amber This Portfolio, green QR
-    pin1: [.03, 1.715, 1.31, [2], 1.0, [1, .22], BOARD], pin2: [.03, 1.712, .79, [2], 1.0, [1, .22], BOARD], pin3: [.03, 1.445, 1.30, [2], 1.0, [1, .22], BOARD], pin4: [.03, 1.448, .80, [2], 1.0, [1, .22], BOARD]   // offered at the shelf stop, where the board faces you (at the desk it is at the edge, behind the note)
+    projects: [.03, 1.83, 1.05, [1, 2], 1.3, [1, .22], BOARD]   // the pinboard on the left wall, beside the desk (its dot on the top of the frame, between the top two pins, clear of the shelf stop's note card)
   };
-  var PINS = ['pin1', 'pin2', 'pin3', 'pin4'];
+  /* the four cards pinned on the board (red Homework Tracker, blue Crypto, amber This Portfolio, green QR): one object with one
+     dot until the Projects drawer is open; then, and only then, each card is a button of its own (index.html .boardcard) laid
+     over the card, with a soft grey glow on hover like the toys. Centres from spot_pin1-4 in room.glb (on each card); the cards
+     are 40.4 x 23.4 cm, 11.6 cm apart across and 3.8 cm up and down. */
+  // where else the board's dot may sit when its own place (spot_projects, the top of the frame) is off screen or under a note:
+  // the frame's top left corner, its left edge, its top right corner
+  var BOARD_ALT = [[.03, 1.84, 1.45], [.03, 1.58, 1.52], [.03, 1.84, .65]];
+  var CARDS = [[.018, 1.715, 1.31], [.018, 1.712, .79], [.018, 1.445, 1.30], [.018, 1.448, .80]], CARD_HW = .202, CARD_HH = .117, CARD_MID = [1.579, 1.05];
   function stationEye(stop) { return camAt(Math.min(1, STOPS[stop] + .03))[0]; }
   function inRoom(e) { e[0] = clamp(e[0], .45, W - .45); e[2] = clamp(e[2], .45, D - .4); return e; }
   function focusPose(key) { // stand a comfortable distance from the object, on the line back to where you were standing
     var s = SPOT[key], a = s[6] || s, se = stationEye(s[3][s[3].length - 1]), dx = s[5] ? s[5][0] : se[0] - a[0], dz = s[5] ? s[5][1] : se[2] - a[2], l = Math.hypot(dx, dz) || 1, d = s[6] ? s[6][3] : s[4];
+    if (key === 'projects' && VW / Math.max(1, VH) < .9) d *= 1.35;   // a phone: the whole board fits across the screen, above the drawer
     return [inRoom([a[0] + dx / l * d, clamp(a[1] + .42, 1.18, 1.66), a[2] + dz / l * d]), [a[0], a[1], a[2]]];
   }
   var spots = $$('[data-spot]').map(function (el) { var k = el.getAttribute('data-spot'), s = SPOT[k]; return s ? { el: el, key: k, p: s } : null; }).filter(Boolean);
@@ -398,16 +404,12 @@ import { progressMeter, soundMaster, MusicLock } from './lib/core.js';
     }
     model.updateMatrixWorld(true);
     model.traverse(function (o) {
-      if (/^spot_/.test(o.name)) { var k = o.name.slice(5), w = new Vector3(); o.getWorldPosition(w); if (SPOT[k]) { SPOT[k][0] = w.x; SPOT[k][1] = w.y; SPOT[k][2] = w.z; } }
+      if (/^spot_/.test(o.name)) { var k = o.name.slice(5), w = new Vector3(), pk = /^pin([1-4])$/.exec(k); o.getWorldPosition(w); if (SPOT[k]) { SPOT[k][0] = w.x; SPOT[k][1] = w.y; SPOT[k][2] = w.z; } if (pk) { CARDS[pk[1] - 1][1] = w.y; CARDS[pk[1] - 1][2] = w.z; } }
       if (/^col_/.test(o.name) && o.isMesh) { var b = new Box3().setFromObject(o); solids.push([b.min.x, b.min.z, b.max.x, b.max.z]); OCC.push([b.min.x, b.min.y, b.min.z, b.max.x, b.max.y, b.max.z]); o.visible = false; return; }
       if (!o.isMesh) return;
       o.matrixAutoUpdate = false;
       var p = o, g; while (p && (g = p.userData.lm_group) === undefined) p = p.parent;   // multi-material objects keep the tag on their parent
       var hot = null; p = o; while (p) { if (SPOT[p.name]) { hot = p.name; break; } p = p.parent; }
-      if (hot === 'projects') {   // the pins are parts of the board's mesh (one primitive each, under 4 cm): each glows for its own card's dot
-        o.updateWorldMatrix(true, false); var pb = new Box3().setFromObject(o), ps = pb.getSize(new Vector3());
-        if (Math.max(ps.x, ps.y, ps.z) < .04) { var pc = pb.getCenter(new Vector3()), pd = 1e9; PINS.forEach(function (k) { var s = SPOT[k], dd = Math.hypot(s[1] - pc.y, s[2] - pc.z); if (dd < pd) { pd = dd; hot = k; } }); }
-      }
       var useK = null; p = o; while (p) { if (USE_NODES[p.name]) { useK = USE_NODES[p.name]; break; } p = p.parent; }   // the closet doors, the cube, the guitar
       var a = o.geometry.attributes, kind = a._lm_night ? 'vtx' : (man[g] ? 'lm' : 'amb');
       if (kind === 'vtx') [['aLmN', '_lm_night'], ['aLmP', '_lm_practical'], ['aLmL', '_lm_desklamp'], ['aLmD', '_lm_day']].forEach(function (x) { if (a[x[1]]) { o.geometry.setAttribute(x[0], a[x[1]]); o.geometry.deleteAttribute(x[1]); } });
@@ -496,7 +498,8 @@ import { progressMeter, soundMaster, MusicLock } from './lib/core.js';
      the camera moves at most every 150 ms, never every frame. The doors also work from the tour; the cube and the guitar
      start only while you walk around. While a game is open every walking control is off; leaving it puts them back. */
   var USE_NODES = { closet_door_L: 'doorL', closet_door_L_in: 'doorL', closet_door_R: 'doorR', closet_door_R_in: 'doorR', rubik: 'cube', guitar: 'guitar',
-    record_player: 'records', record_player_platter: 'records', record_player_disc: 'records', record_player_label: 'records', record_player_arm: 'records', records: 'records' };   // records: the turntable and the crate of records beside it
+    record_player: 'records', record_player_platter: 'records', record_player_disc: 'records', record_player_label: 'records', record_player_arm: 'records', records: 'records',   // records: the turntable and the crate of records beside it
+    projects: 'board' };   // the pinboard: pointing at it glows it grey like the toys, and clicking it opens its drawer (the same as its dot)
   var USE_RANGE = 3.0, TOUR_RANGE = 6.5, HIT_PX = { touch: 34, mouse: 22 }, useMats = {}, uses = {}, useList = [], hoverU = null, playing = null, hooks = {}, playView = null, playDim = 0, playDimTo = 0;
   var ray = new Raycaster(), ndc = new Vector2(), ptr = null, ptrDown = null, lastPick = 0;
   var dimMat = new ShaderMaterial({   // the room dims behind a game: a full-screen quad drawn after the room and before the game's own objects
@@ -517,7 +520,8 @@ import { progressMeter, soundMaster, MusicLock } from './lib/core.js';
       var sign = Math.sin(a0 + .5) < Math.sin(a0) ? 1 : -1;
       uses['door' + k] = { key: 'door' + k, kind: 'door', node: d, inn: inn, hinge: [hp.x, hp.z], len: len, a0: a0, sign: sign, a: 0, from: 0, to: 0, t: 1, dur: 1, open: false, meshes: [] };
     });
-    var cube = node('rubik'), gtr = node('guitar');
+    var cube = node('rubik'), gtr = node('guitar'), brd = model.getObjectByName('projects');
+    if (brd) uses.board = { key: 'board', kind: 'board', node: brd, meshes: [] };
     if (cube) uses.cube = { key: 'cube', kind: 'cube', node: cube, meshes: [] };
     if (gtr) uses.guitar = { key: 'guitar', kind: 'guitar', node: gtr, meshes: [] };
     var rp = node('record_player');
@@ -535,7 +539,7 @@ import { progressMeter, soundMaster, MusicLock } from './lib/core.js';
     }
     closetInside = model.getObjectByName('closet_interior') || model.getObjectByName('closet_static'); closetFront = model.getObjectByName('closet_front');
     doorVis();
-    buildChips();
+    buildChips(); buildCards();
   }
   var closetInside = null, closetFront = null;
   function doorVis() {   // the inside of the closet is drawn only while a door is open; the panel behind the doors only while both are shut
@@ -618,6 +622,7 @@ import { progressMeter, soundMaster, MusicLock } from './lib/core.js';
   function canUse(U) {
     if (!ready || playing || document.body.classList.contains('dim') || document.querySelector('dialog[open]')) return false;
     if (U.kind === 'door') return !focus;
+    if (U.kind === 'board') return !focus && !boardOpen;   // the pinboard: from the tour too, until its drawer is open (then its cards are the targets)
     return free && !focus;   // the cube and the guitar: walking only
   }
   function pickAt(x, y) {
@@ -637,7 +642,7 @@ import { progressMeter, soundMaster, MusicLock } from './lib/core.js';
   function pickNear(x, y, kind) {
     var rad = HIT_PX[kind || (touchNow ? 'touch' : 'mouse')], best = null, bd = rad, o = camera.position;
     for (var i = 0; i < useList.length; i++) {
-      var U = useList[i]; if (U.kind === 'door' || !U.center || !canUse(U)) continue;
+      var U = useList[i]; if (U.kind === 'door' || U.kind === 'board' || !U.center || !canUse(U)) continue;
       tmp.copy(U.center).project(camera); if (tmp.z > 1 || tmp.z < -1) continue;
       var d = Math.hypot((tmp.x * .5 + .5) * VW - x, (1 - (tmp.y * .5 + .5)) * VH - y); if (d >= bd) continue;
       var dv = [U.center.x - o.x, U.center.y - o.y, U.center.z - o.z], l = Math.hypot(dv[0], dv[1], dv[2]) || 1;
@@ -662,8 +667,8 @@ import { progressMeter, soundMaster, MusicLock } from './lib/core.js';
   function repick() { if (ptr) setHover(onRoom(document.elementFromPoint(ptr[0], ptr[1])) ? pickAt(ptr[0], ptr[1]) : null); }
   window.addEventListener('pointermove', function (e) {
     if (e.pointerType === 'touch') return; ptr = [e.clientX, e.clientY];
-    if (!ptrDown || Math.hypot(e.clientX - ptrDown[0], e.clientY - ptrDown[1]) < 6) setHover(onRoom(e.target) ? pickAt(e.clientX, e.clientY) : null); else setHover(null);
-  }, { passive: true });
+    if (!ptrDown || !e.buttons || Math.hypot(e.clientX - ptrDown[0], e.clientY - ptrDown[1]) < 6) setHover(onRoom(e.target) ? pickAt(e.clientX, e.clientY) : null); else setHover(null);
+  }, { passive: true });   // a move with no button held is never a drag (ptrDown can outlive a press whose click a button stopped)
   window.addEventListener('pointerdown', function (e) {
     ptrDown = [e.clientX, e.clientY, performance.now()]; touchNow = e.pointerType === 'touch';
     if (touchNow) { clearTimeout(pressT); setHover(onRoom(e.target) ? pickAt(e.clientX, e.clientY) : null); }   // a finger on something you can use: it lights up while pressed
@@ -679,6 +684,7 @@ import { progressMeter, soundMaster, MusicLock } from './lib/core.js';
   function use(U) {
     if (!U || !canUse(U)) return false;
     if (U.kind === 'door') return toggleDoor(U);
+    if (U.kind === 'board') { var bs = $('.spot[data-spot="projects"]'); if (!bs) return false; setHover(null); bs.click(); return true; }   // site.js opens the Projects drawer, as from its dot
     startPlay(U); return true;
   }
 
@@ -691,6 +697,7 @@ import { progressMeter, soundMaster, MusicLock } from './lib/core.js';
     if (hud && hud.parentNode) hud.parentNode.insertBefore(chipBox, hud.nextSibling); else document.body.appendChild(chipBox);
     var verb = window.matchMedia('(hover: none) and (pointer: coarse)').matches ? 'Tap' : 'Click';
     useList.forEach(function (U) {
+      if (U.kind === 'board') return;   // the board has its hotspot dot instead of a chip
       var b = document.createElement('button'); b.type = 'button'; b.tabIndex = -1;
       if (U.kind === 'door') { b.className = 'playchip playchip--door'; b.innerHTML = '<span aria-hidden="true">' + verb + ' to open</span>'; b.setAttribute('aria-label', 'Open the closet, ' + (U.key === 'doorL' ? 'left' : 'right') + ' door'); b.verb = verb; }
       else { b.className = 'playchip'; b.innerHTML = '<span aria-hidden="true">' + verb + ' to play</span>'; b.setAttribute('aria-label', U.kind === 'cube' ? 'Play with the Rubik’s cube' : U.kind === 'records' ? 'Play the record player' : 'Play the guitar'); }
@@ -736,6 +743,61 @@ import { progressMeter, soundMaster, MusicLock } from './lib/core.js';
   }
   function doorMid(d) { var t = doorTip(d, d.a); return tmp2.set((d.hinge[0] + t[0]) / 2, 1.05, (d.hinge[1] + t[1]) / 2); }
   var tmp2 = new Vector3();
+
+  /* the pinboard's cards while its drawer is open (Room.board(true) from site.js): each card's button (.boardcard, straight after
+     the drawer in index.html, so Tab goes from the drawer to the cards) is laid over the card on screen. Its hit area runs to the
+     middle of the gap towards the next card and 3 cm past the card's outer edges, never under 44 x 44 px; a card under the
+     drawer, off screen or behind furniture has no button. Pointing at a card (or Tab to it) lays a soft grey glow over it, the
+     same as the toys' (a thin additive plane just in front of the card, so the pins in front of it stay sharp; about +0.09 in
+     screen brightness, after tone mapping, which is what the toys' glow adds to a mid-tone). */
+  var boardOpen = false, cardEls = [], cardFx = [], cardHot = -1, drawerBox = null;
+  function cardHover(n) {
+    if (n === cardHot) return; cardHot = n;
+    for (var i = 0; i < cardFx.length; i++) cardFx[i].visible = i === n;
+    kick();
+  }
+  function buildCards() {
+    cardEls = $$('.boardcard');
+    cardEls.forEach(function (b, n) {
+      b.addEventListener('pointerenter', function () { cardHover(n); }); b.addEventListener('pointerleave', function () { if (cardHot === n) cardHover(-1); });
+      b.addEventListener('focus', function () { cardHover(n); }); b.addEventListener('blur', function () { if (cardHot === n) cardHover(-1); });
+    });
+    CARDS.forEach(function (c) {
+      var m = new Mesh(new PlaneGeometry(CARD_HW * 2, CARD_HH * 2), new MeshBasicMaterial({ color: new Color(.0085, .0085, .0085), transparent: true, blending: AdditiveBlending, depthWrite: false, toneMapped: false }));
+      m.rotation.y = Math.PI / 2; m.position.set(c[0] + .0015, c[1], c[2]); m.visible = false; m.renderOrder = 6; m.matrixAutoUpdate = false; m.updateMatrix(); scene.add(m); cardFx.push(m);
+    });
+  }
+  var cq = new Vector3();
+  function placeCards() {
+    if (!cardEls.length) return;
+    var on = boardOpen && ready && !playing && settled, vw = VW, vh = VH;
+    for (var n = 0; n < cardEls.length; n++) {
+      var b = cardEls[n], c = CARDS[n], show = false, x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+      if (on) {
+        var lowY = c[1] < CARD_MID[0], lowZ = c[2] < CARD_MID[1];
+        var ya = lowY ? c[1] - CARD_HH - .03 : CARD_MID[0], yb = lowY ? CARD_MID[0] : c[1] + CARD_HH + .03;
+        var za = lowZ ? c[2] - CARD_HW - .03 : CARD_MID[1], zb = lowZ ? CARD_MID[1] : c[2] + CARD_HW + .03, front = true;
+        for (var k = 0; k < 4; k++) {
+          cq.set(c[0], k < 2 ? ya : yb, k % 2 ? zb : za).project(camera); if (cq.z > 1 || cq.z < -1) { front = false; break; }
+          var sx2 = (cq.x * .5 + .5) * vw, sy2 = (1 - (cq.y * .5 + .5)) * vh; x0 = Math.min(x0, sx2); x1 = Math.max(x1, sx2); y0 = Math.min(y0, sy2); y1 = Math.max(y1, sy2);
+        }
+        cq.set(c[0], c[1], c[2]).project(camera);
+        var cx = (cq.x * .5 + .5) * vw, cy = (1 - (cq.y * .5 + .5)) * vh;
+        var under = drawerBox && cx > drawerBox.left && cx < drawerBox.right && cy > drawerBox.top && cy < drawerBox.bottom;
+        show = front && !under && cx > 8 && cx < vw - 8 && cy > 8 && cy < vh - 8 && inSight(eye, tmp2.set(c[0] + .02, c[1], c[2]));
+        if (show) {
+          if (x1 - x0 < 44) { x0 = cx - 22; x1 = cx + 22; } if (y1 - y0 < 44) { y0 = cy - 22; y1 = cy + 22; }
+          if (drawerBox && drawerBox.width) {   // never under the drawer: cut the side that runs in under it
+            if (drawerBox.left > cx) x1 = Math.min(x1, drawerBox.left - 2); else if (drawerBox.top > cy) y1 = Math.min(y1, drawerBox.top - 2);
+          }
+          var st = 'translate3d(' + x0.toFixed(1) + 'px,' + y0.toFixed(1) + 'px,0)', sz = (x1 - x0).toFixed(1) + ',' + (y1 - y0).toFixed(1);
+          if (b.tf !== st) { b.tf = st; b.style.transform = st; }
+          if (b.sz !== sz) { b.sz = sz; b.style.width = (x1 - x0).toFixed(1) + 'px'; b.style.height = (y1 - y0).toFixed(1) + 'px'; }
+        }
+      }
+      if (b.shown !== show) { b.shown = show; b.classList.toggle('is-on', show); b.tabIndex = show ? 0 : -1; if (!show && document.activeElement === b) b.blur(); if (!show && cardHot === n) cardHover(-1); }
+    }
+  }
 
   /* the games: loaded the first time you start one (assets/js/play-cube.js, play-guitar.js) */
   var PLAY_V = '4';
@@ -859,6 +921,7 @@ import { progressMeter, soundMaster, MusicLock } from './lib/core.js';
     // walking hides the tour's notes, page dots and arrow (site.css, .exploring): their boxes stay in the layout but cover nothing
     // (they hid the dots of whatever sat behind the last stop's note, such as half of the pinboard's pins)
     if (ready) $$(COVER).forEach(function (el) { if (free && el.closest('.layers, #steps, #chev')) return; var b = el.getBoundingClientRect(); if (b.width && b.height) cover.push(b); });
+    drawerBox = null; if (boardOpen) { var dEl = document.getElementById('drawer'); if (dEl && !dEl.hidden) drawerBox = dEl.getBoundingClientRect(); }   // the cards never sit under the drawer
     if (needPick) { needPick = false; repick(); }   // what is under the pointer, now that the camera has moved (elementFromPoint is a read too)
   }
   function progress() { return film ? clamp(scrollTop / Math.max(1, filmH - VH), 0, 1) : 0; }
@@ -952,11 +1015,11 @@ import { progressMeter, soundMaster, MusicLock } from './lib/core.js';
     turned = Math.abs(look.x - lastLook[0]) + Math.abs(look.y - lastLook[1]) + Math.abs(look.z - lastLook[2]); lastLook[0] = look.x; lastLook[1] = look.y; lastLook[2] = look.z;
     camera.position.copy(eye); camera.lookAt(look);
     camera.fov = aspect < .9 ? 74 : aspect < 1.3 ? 62 : 52; camera.aspect = aspect; camera.updateProjectionMatrix();
-    var kx = aspect > 1.15 ? -.24 * fAmt : 0, ky = aspect < .9 ? .3 * (pShown > .12 || focus ? 1 : .5) * Math.max(par, fAmt) : 0;   // slide the picture on screen to leave room for the copy
+    var kx = aspect > 1.15 ? -.24 * fAmt : 0, ky = aspect < .9 ? (focus === 'projects' && boardOpen ? .44 : .3) * (pShown > .12 || focus ? 1 : .5) * Math.max(par, fAmt) : 0;   // the board on a phone sits higher, above the shorter drawer   // slide the picture on screen to leave room for the copy
     if (kx || ky) { camera.projectionMatrix.elements[8] -= kx; camera.projectionMatrix.elements[9] -= ky; camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert(); }
     camera.updateMatrixWorld();
     shadeMat.uniforms.uMob.value = VW <= 980 ? 1 : 0; shadeMat.uniforms.uScrim.value = par;
-    if (hi !== hiShown) { if (hiShown && hiMats[hiShown]) hiMats[hiShown].forEach(function (m) { m.userData.uHi.value = 0; }); if (hi && hiMats[hi]) { var hv = PINS.indexOf(hi) >= 0 ? 2.5 : 1; hiMats[hi].forEach(function (m) { m.userData.uHi.value = hv; }); } hiShown = hi; }   // a pin is 1.5 cm across: it lights up more than a whole object does (from 3 up, the coloured pins wash out to pastel)
+    if (hi !== hiShown) { if (hiShown && hiMats[hiShown]) hiMats[hiShown].forEach(function (m) { m.userData.uHi.value = hoverU && hoverU.mats.indexOf(m) >= 0 ? -2.2 : 0; }); if (hi && hiMats[hi]) hiMats[hi].forEach(function (m) { m.userData.uHi.value = 1; }); hiShown = hi; }
 
     renderer.render(scene, camera);
 
@@ -965,13 +1028,21 @@ import { progressMeter, soundMaster, MusicLock } from './lib/core.js';
     var moving = !free && moved > dt * 1.8, dim = document.body.classList.contains('dim') || !!playing, vw = VW, vh = VH;   // cover: read in readDom()
     todPause(dim || document.hidden);
     for (i = 0; i < spots.length; i++) {
-      var s = spots[i], P = s.p, ox = P[0] - eye.x, oy = P[1] - eye.y, oz = P[2] - eye.z, od = Math.hypot(ox, oy, oz);
-      tmp.set(P[0], P[1], P[2]).project(camera);
-      var qv = tmp.z < 1 && tmp.z > -1 ? [(tmp.x * .5 + .5) * vw, (1 - (tmp.y * .5 + .5)) * vh] : null;
-      // every dot you could see is offered, wherever you are: near ones big, far ones small. Only furniture in the way hides one.
-      var seen = qv && od < 7 && (od < .5 || !blocked([eye.x, eye.y, eye.z], [ox / od, oy / od, oz / od], od - .4, P));
-      var show = settled && !dim && !moving && seen && qv[0] > 24 && qv[0] < vw - 24 && qv[1] > 76 && qv[1] < vh * (aspect < .9 && stop > 0 && !focus && !free ? .6 : 1) - 44;
-      for (var cc = 0; show && cc < cover.length; cc++) { var cb = cover[cc]; if (qv[0] > cb.left - 16 && qv[0] < cb.right + 16 && qv[1] > cb.top - 16 && qv[1] < cb.bottom + 16) show = false; }
+      // the board's dot has a few places on the frame (ALT): the first one on screen and clear of the notes is used (the last
+      // one used is tried first, so it does not hop about), so the board keeps its one dot when half of it is in view
+      var s = spots[i], cand = s.key === 'projects' ? [s.p].concat(BOARD_ALT) : null, ci = 0, nC = cand ? cand.length : 1, P, ox, oy, oz, od, qv, show;
+      for (var tries = 0; tries < nC; tries++) {
+        ci = cand ? (tries === 0 ? (s.ai || 0) : (tries <= (s.ai || 0) ? tries - 1 : tries)) : 0; P = cand ? cand[ci] : s.p;
+        ox = P[0] - eye.x; oy = P[1] - eye.y; oz = P[2] - eye.z; od = Math.hypot(ox, oy, oz);
+        tmp.set(P[0], P[1], P[2]).project(camera);
+        qv = tmp.z < 1 && tmp.z > -1 ? [(tmp.x * .5 + .5) * vw, (1 - (tmp.y * .5 + .5)) * vh] : null;
+        // every dot you could see is offered, wherever you are: near ones big, far ones small. Only furniture in the way hides one.
+        var seen = qv && od < 7 && (od < .5 || !blocked([eye.x, eye.y, eye.z], [ox / od, oy / od, oz / od], od - .4, P));
+        show = settled && !dim && !moving && seen && !(boardOpen && s.key === 'projects') &&   // the board's dot steps aside while its cards are the targets
+          qv[0] > 24 && qv[0] < vw - 24 && qv[1] > 76 && qv[1] < vh * (aspect < .9 && stop > 0 && !focus && !free ? .6 : 1) - 44;
+        for (var cc = 0; show && cc < cover.length; cc++) { var cb = cover[cc]; if (qv[0] > cb.left - 16 && qv[0] < cb.right + 16 && qv[1] > cb.top - 16 && qv[1] < cb.bottom + 16) show = false; }
+        if (show) { if (cand) s.ai = ci; break; }
+      }
       // a dot is moved and sized only while it shows or fades out (~0.4 s), and only when that changes: writing all twenty every
       // frame made the browser restyle them (and restart their size transition) on every frame
       s.fade = show ? 26 : Math.max(0, (s.fade || 0) - 1);
@@ -988,25 +1059,13 @@ import { progressMeter, soundMaster, MusicLock } from './lib/core.js';
     for (i = 0; i < fr.length; i++) for (var j2 = i + 1; j2 < fr.length; j2++) sep = Math.min(sep, Math.hypot(fr[i].qv[0] - fr[j2].qv[0], fr[i].qv[1] - fr[j2].qv[1]));
     var split = fr.length > 0 && (fmin <= 2.8 || (fmin <= 4.2 && sep >= 44));
     if (split) { if (fw) fw.want = false; } else fr.forEach(function (x) { x.want = false; });
-    // the pinboard: the board's dot from afar; the four pin dots join it once all five sit at least 44 px apart on screen
-    // (from across the room they bunch into a cluster too tight to tap, so only the board's dot shows)
-    var pb = [];
-    for (i = 0; i < spots.length; i++) { s = spots[i]; if ((s.key === 'projects' || PINS.indexOf(s.key) >= 0) && s.want) pb.push(s); }
-    var psep = 999;
-    for (i = 0; i < pb.length; i++) for (j2 = i + 1; j2 < pb.length; j2++) psep = Math.min(psep, Math.hypot(pb[i].qv[0] - pb[j2].qv[0], pb[i].qv[1] - pb[j2].qv[1]));
-    if (psep < 44) {
-      var keep = null;   // the board's dot, or (when that one is hidden, e.g. under a card) the nearest pin, so the board keeps a dot
-      pb.forEach(function (x) { if (x.key === 'projects') keep = x; });
-      if (!keep) pb.forEach(function (x) { if (!keep || x.od < keep.od) keep = x; });
-      pb.forEach(function (x) { if (x !== keep) x.want = false; });
-    }
     // two dots on top of each other cannot both be tapped: show the nearer one; the other appears once you are close enough for them to separate
     for (i = 0; i < spots.length; i++) {
       var A = spots[i]; if (!A.want) continue;
       for (var j = 0; j < spots.length; j++) { var B = spots[j]; if (j !== i && B.want && B.od < A.od && Math.hypot(A.qv[0] - B.qv[0], A.qv[1] - B.qv[1]) < 34) { A.want = false; break; } }
     }
     for (i = 0; i < spots.length; i++) { s = spots[i]; if (s.shown !== s.want) { s.shown = s.want; s.el.classList.toggle('is-on', !!s.want); s.el.tabIndex = s.want ? 0 : -1; } }
-    placeChips();
+    placeChips(); placeCards();
     // frame timing: struggling? draw fewer pixels. Room.bench() reads the same numbers.
     frames.push(dt * 1000); if (frames.length > (bench ? 4000 : 240)) frames.shift();
     // only while the camera moves: a changing sky alone (dawn, dusk) never lowers the resolution
@@ -1064,6 +1123,7 @@ import { progressMeter, soundMaster, MusicLock } from './lib/core.js';
     uses: uses, pickAt: function (x, y) { var U = pickAt(x, y); return U ? U.key : null; }, use: function (k) { return use(uses[k]); }, hover: function () { return hoverU ? hoverU.key : null; },
     walker: function () { return { pos: fpos.slice(), yaw: yaw, pitch: pitch, free: free, keys: Object.keys(keys).filter(function (k) { return keys[k]; }), joy: joy.slice() }; },
     lazy: function () { return { asked: !!lazyP, done: lazyDone }; },
+    cards: function () { return cardEls.map(function (b, n) { var r = b.getBoundingClientRect(); return { on: !!b.shown, hot: cardHot === n, glow: !!(cardFx[n] && cardFx[n].visible), x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height }; }); }, boardOpen: function () { return boardOpen; },
     place: function (x, z, yw, pt) { fpos[0] = x; fpos[2] = z; if (yw !== undefined) yaw = yw; if (pt !== undefined) pitch = pt; collide(fpos); kick(); }, collide: function (x, z) { return collide([x, EYE, z]); },
     pixelRatio: function () { return renderer.getPixelRatio(); }, packed: PACKED,
     sound: function () { return { on: SND.on, made: SND.made, gain: SND.made ? SND.output().gain.value : null }; }, layers: function () { return { need: layerNeed.slice(), got: layerGot.slice() }; }, focusPose: focusPose };
@@ -1071,6 +1131,8 @@ import { progressMeter, soundMaster, MusicLock } from './lib/core.js';
     lamp: function () { lampOn = !lampOn; kick(); return lampOn; },
     goTo: function (stop) { var max = film.offsetHeight - window.innerHeight; window.scrollTo({ top: STOPS[stop] * max, behavior: calm ? 'auto' : 'smooth' }); },
     focus: function (key) { if (SPOT[key]) { focus = key; kick(); } },
+    // the Projects drawer is open (site.js): its four cards become buttons of their own; false hides them again
+    board: function (v) { boardOpen = !!v; if (!boardOpen) cardHover(-1); dirty = true; kick(); },
     // closing the drawer: back to where you were. Walking, the place and heading you had when you clicked (fpos, yaw and pitch
     // are left alone while the camera is at the object), so the camera eases back there and the walk bar and stick return with it
     blur: function () { focus = null; kick(); },

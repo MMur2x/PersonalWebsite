@@ -7,15 +7,24 @@ import { foundTracker, progressMeter, soundMaster } from '../lib/core.js';
 const html = readFileSync(new URL('../../../index.html', import.meta.url), 'utf8');
 const site = readFileSync(new URL('../../../assets/js/site.js', import.meta.url), 'utf8');
 
-test('the found total is the number of spots on the page (not a fixed 18), and Projects is one of them', () => {
+test('the found total is the number of spots on the page (not a fixed number), and the Projects board is ONE of them', () => {
   const spots = [...html.matchAll(/data-spot="([a-z0-9]+)"/g)].map(m => m[1]);
   const counted = [...new Set(spots)].filter(k => k !== 'frames');   // the wall's far-off dot only points at the five frames
   assert.ok(counted.includes('projects'));
-  for (const k of ['pin1', 'pin2', 'pin3', 'pin4']) assert.ok(counted.includes(k), 'each pinned card on the board counts: ' + k);
-  assert.equal(counted.length, 23);   // 19, plus the four pinned cards
-  const f = foundTracker(counted); assert.equal(f.total, 23);
-  assert.ok(!/foundT">18</.test(html), 'the page does not hard-code the old total');
+  for (const k of ['pin1', 'pin2', 'pin3', 'pin4']) assert.ok(!counted.includes(k), 'the pinned cards are not spots of their own: ' + k);
+  assert.equal(counted.length, 19);   // back to 19: the board counts once, its cards are not separate spots
+  const f = foundTracker(counted); assert.equal(f.total, 19);
+  assert.ok(!/foundT">(18|23)</.test(html), 'the page does not hard-code an old total');
+  assert.ok(/<li>19 things to find/.test(html), 'the This Portfolio card says 19');
   assert.ok(/window\.MRFound/.test(site) && /\(spotKeys\)/.test(site), 'site.js builds its tracker from the spots');
+});
+test('the pinboard: four card buttons after the drawer, out of the tab order until room.js shows them; no pin entries in DETAIL', () => {
+  const cards = [...html.matchAll(/<button class="boardcard" type="button" data-card="(\d)" tabindex="-1" aria-label="([^"]+)"/g)];
+  assert.deepEqual(cards.map(m => +m[1]), [0, 1, 2, 3]);
+  cards.forEach(m => assert.match(m[2], /^Pinned card \d: /));
+  assert.ok(html.indexOf('id="boardCards"') > html.indexOf('id="drawer"') && html.indexOf('id="boardCards"') < html.indexOf('id="dock"'), 'Tab goes from the drawer to the cards');
+  assert.ok(!/pin1: \{ pin:/.test(site), 'no per-pin drawer entries');
+  assert.ok(/Room\.board\(key === 'projects'\)/.test(site) && /Room\.board\(false\)/.test(site), 'cards on only while the Projects drawer is open');
 });
 test('finding everything: the reward fires once, on the last new spot; repeats and unknown spots do nothing', () => {
   const f = foundTracker(['a', 'b', 'c']);

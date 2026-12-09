@@ -491,6 +491,9 @@ body.dim .layers, body.dim .spots, body.dim .steps { opacity: 0; pointer-events:
 .pinlist__item:focus-visible { outline: 3px solid #5546ea; outline-offset: 2px; }
 .pinlist__item b { display: block; font-size: 1.02rem; color: #17120d; } .pinlist__item small { display: block; font-size: .82rem; color: #4a3f33; }
 .pinlist__n { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: #94541d; color: #fffaf0; font-weight: 800; font-size: .9rem; }
+.pinlist__txt { flex: 1; min-width: 0; }
+/* a project you have read on the pinboard this visit (the same tag the dots wear once viewed) */
+.pinlist__seen { flex: none; align-self: center; padding: 2px 8px; border-radius: 6px; background: rgba(28, 22, 20, .92); border: 1px solid rgba(229, 72, 77, .75); color: #ffd9da; font-size: .72rem; font-weight: 650; letter-spacing: .02em; line-height: 1.4; white-space: nowrap; }
 .drawer__body b { color: #17120d; }
 .drawer__body .stack { padding: 0; }
 .drawer__keys { display: flex; flex-wrap: wrap; gap: 10px; margin-top: auto; padding-top: 10px; }
@@ -621,6 +624,7 @@ body.dim .layers, body.dim .spots, body.dim .steps { opacity: 0; pointer-events:
 @media (max-width: 640px) {
   .spot span, .steps { display: none; }
   .drawer { left: 8px; right: 8px; width: auto; top: auto; bottom: 8px; max-height: 76vh; border-radius: 24px; padding: 24px 20px 18px; transform: translateY(calc(100% + 30px)); }
+  .drawer.is-board { max-height: min(50vh, 50dvh); }   /* the pinboard: a shorter sheet, the board and its cards above it */
   .note p { font-size: .92rem; line-height: 1.5; }
   .note h2 { font-size: 1.6rem; }
 }
@@ -843,6 +847,14 @@ body.dim .found { background: rgba(22, 19, 16, .94); }
 .playchip:focus-visible > span { box-shadow: 0 0 0 3px var(--focus), 0 10px 26px -10px rgba(0, 0, 0, .85); }
 @media (hover: none) and (pointer: coarse) { .playchip > span { min-height: 46px; font-size: .95rem; } }
 .room-hover, .room-hover body, .room-hover .lookpad { cursor: pointer; }
+/* the pinboard's four cards while the Projects drawer is open: room.js lays each button over its card (the room draws the grey
+   glow on hover). Invisible but for the focus ring; hidden from everyone (and out of the tab order) while the drawer is shut. */
+.boardcards { position: fixed; inset: 0; z-index: 4; pointer-events: none; }
+.boardcard { position: absolute; left: 0; top: 0; width: 44px; height: 44px; margin: 0; padding: 0; border: 0; border-radius: 12px; background: none; cursor: pointer; visibility: hidden; pointer-events: none; -webkit-tap-highlight-color: transparent; }
+.boardcard.is-on { visibility: visible; pointer-events: auto; }
+.boardcard:focus { outline: none; }
+.boardcard:focus-visible { box-shadow: 0 0 0 3px var(--focus), 0 0 0 6px rgba(20, 17, 14, .55); }
+.playing .boardcards, .exploring.playing .boardcards { visibility: hidden; }
 html.playing { overflow: hidden; }
 .playing .lookpad, .playing .hud, .playing .stick, .playing .spots, .playing .plays, .playing .dock, .playing .steps, .playing .chev, .playing .rail, .playing .walknote { opacity: 0 !important; visibility: hidden; pointer-events: none !important; }
 .playing .nav { opacity: 0; pointer-events: none; transition: opacity .3s; }
