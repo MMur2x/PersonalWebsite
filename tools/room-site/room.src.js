@@ -946,12 +946,20 @@ import { makeSfx } from './lib/sfx.js';
      frame. Now every frame reads everything it needs here, once, at its start, and after that only writes. */
   var VW = window.innerWidth, VH = window.innerHeight, filmH = 0, scrollTop = 0, cover = [], needPick = false;
   var COVER = '.fx.is-live .note__card, .fx.is-live.note, .fx.is-live.layer__copy, #steps, #chev, #dock > *, .rail a, .hud:not([hidden]), .stick:not([hidden])';
+  /* every element COVER could ever match (the same selector without its state parts), found once and again only after the
+     page's elements change. Querying the whole page for COVER every frame was ~18% of the main thread while walking on a
+     phone profile (CPU profile, threejs-performance skill). Each frame still checks the live state with matches(COVER), in
+     the same document order, so the boxes are exactly what the full query gave. */
+  var COVER_ANY = '.fx .note__card, .fx.note, .fx.layer__copy, #steps, #chev, #dock > *, .rail a, .hud, .stick', coverList = null;
+  var coverMO = window.MutationObserver ? new MutationObserver(function () { coverList = null; }) : null;
+  if (coverMO) coverMO.observe(document.body, { childList: true, subtree: true });
+  function coverEls() { if (!coverList || !coverMO) coverList = $$(COVER_ANY); return coverList; }
   function readDom() {
     VW = window.innerWidth; VH = window.innerHeight; filmH = film ? film.offsetHeight : 0; scrollTop = window.pageYOffset;
     cover.length = 0;   // the paper notes, hero cards and on-screen controls: dots never sit on top of them (a dot under the page dots could not be clicked)
     // walking hides the tour's notes, page dots and arrow (site.css, .exploring): their boxes stay in the layout but cover nothing
     // (they hid the dots of whatever sat behind the last stop's note, such as half of the pinboard's pins)
-    if (ready) $$(COVER).forEach(function (el) { if (free && el.closest('.layers, #steps, #chev')) return; var b = el.getBoundingClientRect(); if (b.width && b.height) cover.push(b); });
+    if (ready) coverEls().forEach(function (el) { if (!el.matches(COVER) || (free && el.closest('.layers, #steps, #chev'))) return; var b = el.getBoundingClientRect(); if (b.width && b.height) cover.push(b); });
     drawerBox = null; if (boardOpen) { var dEl = document.getElementById('drawer'); if (dEl && !dEl.hidden) drawerBox = dEl.getBoundingClientRect(); }   // the cards never sit under the drawer
     if (needPick) { needPick = false; repick(); }   // what is under the pointer, now that the camera has moved (elementFromPoint is a read too)
   }
