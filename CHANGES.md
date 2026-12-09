@@ -1,3 +1,76 @@
+# Changes on skills-round since `before-skills`
+
+Made on top of tag `before-skills`, with the skills listed in `tools/SKILLS.md`. "Undo change" resets skills-round to that
+tag (and restores `art-source/mayne-room.before-skills.blend`). Everything here is an addition or a change you can't see;
+nothing that exists was removed or replaced. Changes that would replace something are proposals only (see the end).
+Measurements are in `tmp/skills-before/` and `tmp/skills-after/` (not committed). Before and after were run on the same
+local server (127.0.0.1) back to back.
+
+## Numbers
+
+| | before | after |
+|---|---|---|
+| Bytes before the first frame, desktop | 10.03 MB (lightmaps 2.035) | 9.42 MB (lightmaps 1.485) |
+| Bytes before the first frame, phone | 5.30 MB (lightmaps 0.748) | 5.13 MB (lightmaps 0.585) |
+| All lightmaps on disk (116 files) | 10.35 MB | 7.74 MB |
+| Walk, mid-range phone profile (4x slower CPU), 20 s | 38.0 fps, 449 frames over 33 ms, worst 83 ms | 40.7 fps, 394 over 33 ms, worst 83 ms |
+| Walk, desktop | 60 fps, 0 over 33 ms | 60 fps, 0 over 33 ms |
+| Draw calls / triangles (room.glb) | 156 / 253,979 | unchanged |
+| Lighthouse mobile (perf / a11y / bp / seo) | 38-41 / 100 / 100 / 100 | 38 / 100 / 100 / 100 |
+| Lighthouse desktop | 39 (local), 88 (live) | 43 (local) |
+
+Lighthouse's performance score moves 3-5 points between identical runs here, so it is unchanged within noise. The 2 s
+"first interactive view on 4G" target is not reachable while the room needs 5-9 MB of 3D before its first frame; the
+page itself (text, nav, the still image) is up in about 1.2-2.5 s on Lighthouse's slow-4G phone.
+
+## S1. Lightmaps without mip levels (threejs-asset-pipeline skill)
+
+The site only ever samples level 0 of a lightmap (`loadLM`: linear filter, no mipmaps), but every KTX2 file carried a full
+mip chain. `tools/room-build/lm-strip-mips.mjs` drops the unused levels in place and checks that level 0 is byte-for-byte
+the same; `compress.mjs` no longer makes them for lightmaps. 25% smaller, the same picture (still-diff: only the clock's
+second hand differs). Model and lightmaps `?v=11`.
+
+## S2. Walking: no whole-page query every frame (threejs-performance skill)
+
+A CPU profile while walking showed ~18% of the main thread in one `querySelectorAll` (the boxes the dots must not sit on),
+run every frame. The candidate elements are now found once (again only when the page's elements change) and each frame
+checks their live state, giving exactly the same boxes. `room.js?v=230`.
+
+## S3. Sounds where there were none (game-audio skill)
+
+Off by default and only through the existing Sound button. One shared AudioContext, made on the first sound after a tap,
+never while sound is off. New, synthesized (no files): a soft click per cube turn (not while scrambling), the pinboard
+drawer opening and closing, a tick when picking a pet, a purr when Osiris is clicked, and a chime when the guitar's
+multiplier goes up. `tools/room-site/lib/sfx.js`, `test/sfx.test.mjs` (sound off makes no context; every sound stops
+itself; peak level .08 or less). Existing sounds (door creak, record thump and crackle, guitar hit and miss) unchanged.
+
+## S4. Search and sharing (seo-schema skill, audit only)
+
+`og:site_name`, `og:locale`, a `robots.txt`, the sitemap's date, and a description on the 404 page. No JSON-LD was added.
+seo-schema recommends one `@graph` with WebSite, ProfilePage (whose main entity would be a Person), an ImageObject for
+`og-room.jpg`, and optionally SoftwareSourceCode. The Person part was left out as asked. Note: crawlers read
+`robots.txt` only at the host root (`mmur2x.github.io/robots.txt`, the other repo); this one documents intent.
+
+## S5. CI (github-ci skill)
+
+`.github/workflows/check.yml`: on every push and pull request, `npm ci`, `npm test` and `npm run build` in
+`tools/room-site`, then it fails if the committed build output differs from the fresh build. No deploy step, read-only
+token, actions pinned by commit. First run passed.
+
+## S6. Checks
+
+- `qa/export-check.mjs` (export-pipeline skill): a new room GLB against the current one (names, scales, positions, stray
+  empties, triangles within 10%, no new inside-out parts).
+- `bench/walk20.mjs`: the 20-second walk frame-time sample (desktop and mid-range phone profiles).
+- `qa/sw-check.mjs` had `?v=7` written in, so its update checks had stopped running; it now reads the current version
+  (17 of 17 pass).
+- All on this branch: npm test 63 of 63, clickthrough 64/64, play-check 40/40, records-check 55/55, exit-check 8/8,
+  pets-check 41/41, sw-check 17/17, mf-phone same as before, a11y and colour audits same as before.
+
+## Proposals (not on the site; each needs a "yes")
+
+Built beside the real ones in `art-source/proposals/` and the `Proposal_Cloth` collection; see the report for the list.
+
 # Changes on pets since `before-pets`
 
 Made on top of tag `before-pets`. "Undo change" resets the pets branch to that tag (and restores
