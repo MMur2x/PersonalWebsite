@@ -351,13 +351,15 @@
               </div>
             </div>
           </figure>
-          <figure class="face">
-            <div class="device device--window device--self">
+          <figure class="face" data-screens>
+            <div class="device device--window">
               <div class="device__bar"><i></i><i></i><i></i><span class="mono">mmur2x.github.io</span></div>
-              <div class="device__screen device__screen--self" role="img" aria-label="A miniature of this page">
-                <span class="self__word" aria-hidden="true">Murray</span>
-                <span class="self__orb" aria-hidden="true"></span>
-                <span class="self__line self__line--1" aria-hidden="true"></span><span class="self__line self__line--2" aria-hidden="true"></span><span class="self__btn" aria-hidden="true"></span>
+              <div class="device__screen device__screen--fit device__screen--wide">
+                <img src="assets/images/projects/this-portfolio/01-first-load.webp" alt="The site's first view: the bedroom at night lit by fairy lights and the desk lamp, with the heading Mayne’s Room, a short introduction and a Scroll down to walk in note, and small green dots on the things you can open" data-cap="First load. The room at night, with the page's introduction over it; the green dots mark the things you can open." loading="lazy" width="960" height="540">
+                <img src="assets/images/projects/this-portfolio/02-walk-mode.webp" alt="Walk mode: the room seen from beside the bed at standing height, the walk bar at the top listing the keys, a sticky note naming the things to play with, and the dock reading Walking" data-cap="Walk mode. WASD or the arrow keys (a joystick on a phone), with collision against the furniture." loading="lazy" width="960" height="540">
+                <img src="assets/images/projects/this-portfolio/03-hotspot-drawer.webp" alt="The pinboard close up with four pinned project cards, and a drawer open at the right showing the Homework Tracker project, 1 of 4, with Previous and Next buttons" data-cap="A hotspot's drawer. Each pinned card on the board opens its project; Previous and Next go round the four." loading="lazy" width="960" height="540">
+                <img src="assets/images/projects/this-portfolio/04-guitar-game.webp" alt="The guitar rhythm game: three coloured lanes slide down past a hit line labelled A, S and D, with a score of 800, a times two multiplier and 13 in a row, the guitar leaning on the wall beside it" data-cap="The guitar. A rhythm game of public-domain tunes, played with the keyboard or by tapping the lanes." loading="lazy" width="960" height="540">
+                <img src="assets/images/projects/this-portfolio/05-record-player.webp" alt="The record player close up with Clair de lune on the platter and a Now Playing panel: the record's cover, a progress bar, pause, volume, 33 or 45 speed and a crackle switch" data-cap="The record player. Public-domain and CC0 recordings from the crate, with a tonearm you can drag." loading="lazy" width="960" height="540">
               </div>
             </div>
           </figure>
@@ -398,15 +400,18 @@
           <p class="fine">Sample screens. Some values shown are placeholders.</p>
         </div>
         <div class="pp" id="pp-2" role="tabpanel" aria-labelledby="tab-2">
-          <h3>This Portfolio</h3>
-          <p class="pp__when mono">Summer 2025, rebuilt in 3D in 2026</p>
-          <p>The site you’re on: a bedroom I modelled in Blender, with its lighting baked into four layers (night, lamps, desk lamp and day) that are blended live as a day and night cycle passes outside. It runs on three.js, with KTX2 textures and meshopt-compressed geometry.</p>
+          <h3>This Portfolio: a room you can walk through</h3>
+          <p class="pp__when mono">Summer 2025 to present, in 3D since 2026</p>
+          <p>The site you’re on: my bedroom, modelled in Blender and drawn live with three.js. Its lighting is baked into four layers (night, the lamps, the desk lamp and daylight) that blend in real time as a day and night cycle passes outside the window. Textures are KTX2 and the geometry is meshopt-compressed to keep the download small.</p>
           <ul class="points points--tight">
-            <li>Scroll for a guided tour, or switch to walk mode and move around the room yourself.</li>
-            <li>A guitar rhythm game, a record player with a crate of public-domain records, a Rubik’s cube you can turn, and closet doors that open.</li>
+            <li>Scroll for a guided tour, or walk the room yourself, where the walls and furniture stop you as they would in person.</li>
+            <li>23 things to find, each opening its story in a drawer, and a counter that keeps track of what you’ve seen.</li>
+            <li>Three toys: a Rubik’s cube you can turn, a guitar rhythm game, and a record player with a crate of public-domain and CC0 recordings.</li>
+            <li>Without WebGL or JavaScript you get a still of the room and every section. On Save-Data or a slow connection it shows the still first and loads the room when you ask.</li>
             <li>The resolution adapts to how fast the device draws, so it stays smooth on laptops and phones.</li>
           </ul>
           <ul class="stack"><li>three.js</li><li>Blender</li><li>JavaScript</li><li>KTX2</li><li>GitHub Pages</li></ul>
+          <div class="screens" data-for="2"><button class="iconbtn" type="button" data-step="-1" aria-label="Previous screenshot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><span class="screens__dots"></span><button class="iconbtn iconbtn--ink" type="button" data-step="1" aria-label="Next screenshot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button><p class="screens__cap" aria-live="polite"></p></div>
           <a class="key key--sm" href="https://github.com/MMur2x/PersonalWebsite" target="_blank" rel="noopener">View the source</a>
         </div>
         <div class="pp" id="pp-3" role="tabpanel" aria-labelledby="tab-3">

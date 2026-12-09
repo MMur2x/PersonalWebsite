@@ -277,7 +277,7 @@ function makeUI() {
     <div class="recui__panel howcard" data-p="how" role="group" aria-labelledby="rHowH">
       <h2 id="rHowH">How to use the record player</h2>
       <ul class="howcard__list">
-        <li><b>Pick a record</b> from the crate. Every one is in the public domain, the music and the recording.</li>
+        <li><b>Pick a record</b> from the crate. Every one is free to share, the music and the recording: public-domain and CC0 recordings.</li>
         <li><b>Play</b> drops the needle. <b>Pause</b> lifts it, and the platter slows to a stop.</li>
         <li><b>Drag the tonearm</b> across the record, or the progress bar, to move through the music: the outer edge is the start, the middle is the end.</li>
         <li><b>33 / 45</b> changes the speed: 45 plays faster and higher, like a real turntable.</li>
@@ -364,7 +364,7 @@ function choose(i, auto) {   // a sleeve was chosen (or the next record started 
 function started() { emit(true); }
 function paintCrate() {
   const unlocked = !env.locked(), shown = visibleRecords(RECORDS, unlocked), locked = RECORDS.filter(r => r.bonus && !unlocked);
-  ui.root.querySelector('[data-count]').textContent = shown.length + ' records, all in the public domain. Choose one to play.';
+  ui.root.querySelector('[data-count]').textContent = shown.length + ' records, all public-domain or CC0 recordings. Choose one to play.';
   ui.crate.innerHTML = shown.map(i => { const r = RECORDS[i];
     return `<li><button type="button" class="recui__sleeve" data-rec="${i}" aria-current="${deck.idx === i}"><canvas aria-hidden="true"></canvas><b>${r.title}</b><small>${r.composer}, ${yearText(r)}</small><small>${r.performer}</small><small>${fmtTime(r.seconds)}${r.bonus ? ' &middot; bonus' : ''}</small></button></li>`; }).join('')
     + locked.map(() => `<li class="recui__locked" data-locked>${LOCK}<b>Bonus record (locked)</b><span>Find everything in the room to unlock</span></li>`).join('');
