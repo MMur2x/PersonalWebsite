@@ -124,3 +124,15 @@ Debug switches (URL query):
 Things you can use (play v1): the closet doors (click, tap or Enter; also from the tour), the Rubik's cube and the guitar (walk mode only). Game code loads on first use: `assets/js/play-cube.js` and `play-guitar.js`, built from `tools/room-site/play/` by `npm run build`, which first turns the song transcriptions (`play/songs.src.js`) into chart files (`play/charts/*.json`). Unit tests: `npm test` in `tools/room-site`. In the browser: `node bench/play-check.mjs <url> [shotsDir] [--phone]` (doors, cube, guitar, Esc, the found counter, console errors), `node bench/daynight.mjs <url>` (dawn and dusk), `node bench/download.mjs <url>` (bytes by kind). With `?debug`, `__room.setClock(h)` runs the sky from hour `h` and `__room.stats()` counts re-mixes.
 
 No-WebGL / no-JavaScript fallback: `assets/images/room-still.webp` and `room-still-portrait.webp` are stills rendered from the live room at night (no interface): 22:30 with the desk lamp on, walk mode standing where the tour's first view stands, 1600 x 900 and 720 x 1599 webp. Re-render them if the room changes. The link-preview picture `assets/images/og-room.jpg` comes from `node bench/og-image.mjs http://127.0.0.1:8800/PersonalWebsite/index.html ../../assets/images/og-room.jpg --cam=4.9,1.9,4.95,2.9,0.45,0.2` (from the room door, the desk, window, bed and record player in view).
+
+Lightmaps without mips (skills round): the site samples each lightmap at full size only, so `compress.mjs` writes new
+ones without mip levels, and `node lm-strip-mips.mjs <dir> [...]` removes them from files already made (level 0 kept
+byte for byte; it also updates the manifest's byte counts; safe to run twice). Bump `MV` in `room.src.js` and the
+preloads in `index.html` afterwards.
+
+Proposals that are not on the site (skills round): `bash run_proposal.sh edit|bake|export|all` builds a cloth-draped
+closet (`proposal_cloth.py`: each garment simulated as cloth with a graded pin along the hanger, its small parts
+following through a Surface Deform) and a dip in the duvet under the pet, in `art-source/proposals/` with its own bake
+folder `art-source/bake_proposal_cloth/` and export in `tmp/proposals/export/`. Only vertex positions change, so the
+triangle counts and both UV layouts stay exactly the same. The real blends, `art-source/bake/` and `assets/` are never
+touched; applying it is a copy of the exported files into `assets/models/` once approved.
