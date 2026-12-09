@@ -16,3 +16,6 @@ node_modules/
 
 # Working material: screenshots, reference captures, scratch output (never committed)
 tmp/
+
+# local MCP server settings for this machine: never committed
+.mcp.json
