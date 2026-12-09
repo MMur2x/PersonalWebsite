@@ -328,6 +328,8 @@ function paintTag() {
   tag.querySelector('[data-hint]').setAttribute('aria-label', hintText(touchOnly()) + ' Now: ' + describe(pet) + ', named ' + pet.name);   // starts with the visible text (WCAG 2.5.3)
 }
 // after the room has placed its own chips: over the pet, never on top of another chip or dot (it moves up, or hides)
+// where a fading card will end up (a stop's note fades in just as the picker closes): the end of its opacity transition, else now
+const endOpacity = e => { const a = e.getAnimations ? e.getAnimations().find(a => a.transitionProperty === 'opacity' && a.playState === 'running') : null; if (a) { const k = a.effect.getKeyframes(); return +k[k.length - 1].opacity; } return +getComputedStyle(e).opacity; };
 function placeTag() {
   if (!tag || !shown) return;
   const st = ctx.state(), editing = tag.editing && tag.editing();
@@ -341,12 +343,22 @@ function placeTag() {
   if (on && !editing) {
     const w = tag.offsetWidth ? tag.firstChild.offsetWidth : 220, h = tag.firstChild.offsetHeight || 96;
     x = Math.max(w / 2 + 10, Math.min(st.VW - w / 2 - 10, x));   // near an edge (a phone): slide in rather than hide
-    const others = [...document.querySelectorAll('.playchip.is-on > span, .spot.is-on, .boardcard.is-on, .layer__copy')].filter(e => !e.classList.contains('layer__copy') || +getComputedStyle(e).opacity > .2).map(e => e.getBoundingClientRect()).filter(r => r.width);
-    for (let pass = 0; pass < 4; pass++) {
-      const r = { l: x - w / 2, r: x + w / 2, t: y - h, b: y }, hit = others.find(o => o.right > r.l - 6 && o.left < r.r + 6 && o.bottom > r.t - 6 && o.top < r.b + 6);
-      if (!hit) break; y = hit.top - 8;
-    }
-    if (y - h < 70) on = false;
+    const others = [...document.querySelectorAll('.playchip.is-on > span, .spot.is-on, .boardcard.is-on, .layer__copy, #dock > *, #steps, #chev, .hud:not([hidden]), .stick:not([hidden])')].filter(e => !e.classList.contains('layer__copy') || endOpacity(e) > .2).map(e => e.getBoundingClientRect()).filter(r => r.width);
+    const hitAt = (xx, yy) => others.find(o => o.right > xx - w / 2 - 6 && o.left < xx + w / 2 + 6 && o.bottom > yy - h - 6 && o.top < yy + 6);
+    const fits = (xx, yy) => yy - h >= 70 && yy <= st.VH - 10 && xx - w / 2 >= 10 && xx + w / 2 <= st.VW - 10 && !hitAt(xx, yy);
+    const x0 = x, y0 = y;
+    // a side place it already has stays while it is clear and still above the pet, so the tag does not jump about as the view settles
+    const L = tag.alt, keep = L && tag.on && L[0] - x0 < 200 && x0 - L[0] < 200 && L[1] <= y0 + 8 && fits(L[0], L[1]);
+    if (keep) { x = L[0]; y = L[1]; }
+    else for (let pass = 0; pass < 4; pass++) { const hit = hitAt(x, y); if (!hit) break; y = hit.top - 8; }
+    if (!keep && !fits(x, y)) {
+      // no clear place straight above (a phone at the bed stop: the stop's note card and a dot sit where the tag would go):
+      // the nearest clear place above the pet, a little to either side, else hide
+      let t = null;
+      for (let dy = 0; !t && dy <= y0 - 70 - h; dy += 6) for (let k = 0; k <= 32; k++) { const cx = x0 + (k % 2 ? -1 : 1) * Math.ceil(k / 2) * 12; if (fits(cx, y0 - dy)) { t = [cx, y0 - dy]; break; } }
+      if (t) { x = t[0]; y = t[1]; } else on = false;
+      tag.alt = t;
+    } else if (!keep) tag.alt = null;
   }
   const held = tag.on && (tag.matches(':hover') || tag.contains(document.activeElement));   // the tour's view drifts with the mouse: hold the tag still while you are on it
   if (on && !held) { const tf = 'translate3d(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px,0)'; if (tag.tf !== tf) { tag.tf = tf; tag.style.transform = tf; } }

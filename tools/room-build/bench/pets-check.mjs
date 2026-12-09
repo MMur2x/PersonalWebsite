@@ -29,6 +29,10 @@ await openRoom(p, url, { revealed: true });
 const { ok, summary } = checks();
 const shot = async n => { if (shots) await p.screenshot({ path: shots + "/" + n + "-" + tag + ".png" }); };
 const { ev, tap, click, press, until, visible } = driver(p, { touch });
+// a person taps the tag once it has settled: it fades in, and moves off a dot that fades in under it a moment later
+const tagStill = async () => { let last = "", since = Date.now(); const t0 = Date.now();
+  while (Date.now() - t0 < 8000) { const k = await ev(() => { const t = document.querySelector(".pettag"); return t.classList.contains("is-on") && getComputedStyle(t).opacity === "1" ? t.style.transform : ""; });
+    if (k !== last) { last = k; since = Date.now(); } else if (k && Date.now() - since >= 900) return; await wait(100); } };
 const S = () => ev(() => window.__mrPlay && __mrPlay.pets && __mrPlay.pets.state());
 
 /* ---- load */
@@ -96,7 +100,7 @@ if (!touch) {
 
 /* ---- the picker: the hint opens it */
 await until(() => __mrPlay.pets.state().tag, 6000);
-await click(".pettag [data-hint]");
+await tagStill(); await click(".pettag [data-hint]");
 await until(() => Room.playing() === "pets" && document.querySelector(".petui"), 15000); await wait(calmM ? 500 : 1800);
 st = await S();
 const U = await ev(() => { const d = document.querySelector(".petui"), r = d.querySelector(".petui__panel").getBoundingClientRect(); return { role: d.getAttribute("role"), modal: d.getAttribute("aria-modal"), tabs: [...d.querySelectorAll('[role="tab"]')].map(t => t.textContent), sel: (d.querySelector('[role="tab"][aria-selected="true"]') || {}).textContent, focus: document.activeElement && document.activeElement.getAttribute("data-tab"), desc: d.querySelector("[data-desc]").textContent, tagHidden: !document.querySelector(".pettag").classList.contains("is-on"), panel: { top: r.top, bottom: r.bottom, h: innerHeight, w: r.width, vw: innerWidth }, small: [...d.querySelectorAll("button")].filter(x => { const q = x.getBoundingClientRect(); return q.width && (q.height < 44 || q.width < 44); }).length }; });
@@ -130,13 +134,13 @@ for (const [sp, model] of [["chameleon", "chameleon"], ["snake", "snake"], ["ham
   await click('.petui [data-tab="' + sp + '"]');
   await until(m => __mrPlay.pets.state().model === m && !__mrPlay.pets.state().loading, 20000, 100, model); await wait(1000);
   st = await S(); ok("the " + sp + " tab: its own model and options, the name kept", st.model === model && st.pet.name === "Biscuit", st.pet);
-  if (sp !== "hamster") { await press("Escape"); await until(() => !Room.playing(), 6000); await wait(800); fe = await faceErr(); ok("the " + sp + " faces you too", fe.doorway <= 35 && fe.bedStop <= 35, fe); await click(".pettag [data-hint]"); await until(() => !!document.querySelector(".petui"), 10000); await wait(600); }
+  if (sp !== "hamster") { await press("Escape"); await until(() => !Room.playing(), 6000); await wait(800); fe = await faceErr(); ok("the " + sp + " faces you too", fe.doorway <= 35 && fe.bedStop <= 35, fe); await tagStill(); await click(".pettag [data-hint]"); await until(() => !!document.querySelector(".petui"), 10000); await wait(600); }
   await shot(sp);
 }
 ok("the hamster has the four patterns", await ev(() => [...document.querySelectorAll('.petui [data-k="pattern"]')].map(b => b.textContent).join()) === "None,Banded,Dominant spot,Roan");
 // Back to Osiris, then Done
 await press("Escape"); await until(() => !Room.playing(), 6000); await wait(600); await ev(() => { __petLog.events.length = 0; });
-await click(".pettag [data-hint]"); await until(() => !!document.querySelector(".petui"), 10000); await wait(600);
+await tagStill(); await click(".pettag [data-hint]"); await until(() => !!document.querySelector(".petui"), 10000); await wait(600);
 await click('.petui [data-a="osiris"]');
 await until(() => __mrPlay.pets.state().model === "cat_adult", 10000); await wait(400);
 st = await S(); ok("Back to Osiris: the grey cat again, named Osiris", st.pet.species === "cat" && st.pet.color === "grey" && st.pet.pattern === "none" && st.pet.name === "Osiris", st.pet);
@@ -147,7 +151,7 @@ ok("Done closes it; 'room:pet' says the species only (snake)", !(await ev(() => 
 ok("the choice stays for the visit: the snake is on the bed, the tag says 'My snake: Osiris'", (await S()).model === "snake" && await ev(() => document.querySelector(".pettag__txt").textContent) === "My snake: Osiris");
 // Esc closes, no event when the species did not change
 await until(() => __mrPlay.pets.state().tag, 6000);
-await click(".pettag [data-hint]"); await until(() => !!document.querySelector(".petui"), 10000); await wait(500);
+await tagStill(); await click(".pettag [data-hint]"); await until(() => !!document.querySelector(".petui"), 10000); await wait(500);
 await click('.petui [data-k="color"][data-v="corn"]'); await wait(300);
 await press("Escape"); await until(() => !Room.playing(), 6000);
 log = await ev(() => __petLog.events);

@@ -130,6 +130,13 @@ p95 16.9 ms). With the record player spinning, also 16.65 ms (60.1 fps). Both ar
   flagged the hint's accessible name (it now starts with its visible text); its other findings were there before.
 - Screenshots: `tmp/pets/*-desk.png`, `*-phone.png`, and `all-<model>-<colour>.png` for each animal.
 
+**Fixed afterwards (phone).** At 390 × 844, after you closed the picker, the bed stop's note card and a dot sat where the
+tag goes, so the tag hid and "Tap to change pets!" was gone until you moved. Now the tag takes the nearest clear place
+above the pet, a little to either side. It keeps that place while it stays clear, so it doesn't jump as the view settles. It
+also steers clear of the bottom bar (found counter, Walk, sound), the step dots and the down arrow. A dot that fades in
+under the tag about half a second after the picker closes still moves it once. `pets-check` now taps the tag after it
+has settled, as a person would: phone 39/39 twice, desktop 41/41.
+
 ---
 
 # Changes on dev-tidy since `before-tweaks`

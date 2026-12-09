@@ -19,3 +19,6 @@ tmp/
 
 # local MCP server settings for this machine: never committed
 .mcp.json
+
+# local Claude Code settings for this machine: never committed
+.claude/settings.local.json
