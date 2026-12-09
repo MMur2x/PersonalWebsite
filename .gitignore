@@ -22,3 +22,4 @@ tmp/
 
 # local Claude Code settings for this machine: never committed
 .claude/settings.local.json
+__pycache__/

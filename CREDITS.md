@@ -62,6 +62,10 @@ The pets on the bed (models, rigs, animations, fur and scale textures) are made 
 `tools/room-build/` (`pets_build.py`, `pets_species.py`): no downloaded models, textures or scans. Their colours and markings
 follow the sources listed in `docs/pets-research.md`. The purr, sigh and squeak are synthesised in the browser.
 
+## Closet clothes and shoes
+
+Modelled by script for this site (`tools/room-build/closet_parts.py`). Their fabric and leather textures are procedural (made in Blender and baked), so no third-party textures or models are used. The sizes follow the sources listed in `docs/closet-research.md`.
+
 ## Privacy
 
 The site sets no cookies and stores nothing in your browser. Optional visit counting uses GoatCounter (no cookies, no personal data, respects Do Not Track); it is switched off. See README.md, "Privacy".

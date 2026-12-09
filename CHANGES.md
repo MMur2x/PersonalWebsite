@@ -137,6 +137,70 @@ also steers clear of the bottom bar (found counter, Walk, sound), the step dots 
 under the tag about half a second after the picker closes still moves it once. `pets-check` now taps the tag after it
 has settled, as a person would: phone 39/39 twice, desktop 41/41.
 
+## P3. The closet's clothes and shoes (Blender)
+
+Made on top of tag `before-closet` (bd4cc73). "Undo change" resets pets to that tag and restores
+`art-source/backup_before-closet/` (both blends) and the closet atlases and EXRs moved to
+`art-source/bake/bake_before_closet/`. The box on the shelf and the orange shoebox are kept as they were. Only the closet group was
+re-baked (atlas and all four lightmap layers).
+
+**Before.** The rail held eight thick, blocky garments on wire hangers, the shelf stacks were sharp-edged boxes, and the
+shoes were one rough pair of sneakers.
+
+**Now** (built by `tools/room-build/closet_parts.py`, applied by `room_closet_edits.py`; research and sources in
+`docs/closet-research.md`).
+- **Seven garments on slim velvet hangers.** All the hangers are the same 42.5 cm model, and every hook opens the same way.
+  - The garments, left to right: two button-up shirts (placket, buttons, point collar), a crewneck, a denim jacket (pockets
+    and seams), a bomber (rib collar, cuffs and hem, zip), a hoodie (hood, strings, kangaroo pocket) and a long-sleeve tee.
+  - Chinos hang folded over the last hanger's bar.
+  - Each garment is a thin drape (2–4 mm at its edges) with 3–5 folds that deepen towards the hem, and sleeves that hang at
+    the sides.
+  - Warm palette: oxford blue, cream, rust, olive, sand, denim, charcoal.
+  - 2.9–3.6k triangles per garment before the site's usual mesh simplification.
+- **Softer folded stacks** on the shelf and floor: rounded fold edges, a slight crown and a layer groove.
+- **Three pairs of shoes,** heels to the back, set at a slight angle and standing flush on the floor, clear of both doors:
+  - white leather low-tops;
+  - high-top basketball sneakers (gum sole, burgundy overlays);
+  - brown leather boots (welt, lug sole, toe cap, pull tab).
+  - Every shoe is a true left or right, with a rounded toe box, a real sole thickness with tread, a tongue, eyelets,
+    crossed laces and a padded collar.
+  - 3.4–4.1k triangles per shoe.
+- **Fabric** is procedural colour, roughness and bump (twill, jersey, knit rib, leather grain), baked into the closet atlas.
+  No downloaded textures. The site draws no normal maps, so the weave shows as colour and the folds through the baked light.
+- **Texture sizes.** The closet atlas and lightmaps go from 512 to 1024 px (desktop; the phone keeps 512). When packing,
+  shoes get 2× the texel density, clothes 1.2× and bare panels 0.55×.
+
+**Numbers.**
+
+| | Before | After |
+|---|---|---|
+| `room.glb` | 7.76 MB | 8.16 MB |
+| `room-mobile.glb` | 4.39 MB | 4.80 MB |
+| Draw calls (whole model) | 156 | 156 |
+| Triangles (whole model) | 226,879 | 253,907 |
+| `closet_interior` triangles, in the page | 2,714 | 29,742 |
+| Closet lightmaps, desktop | 4 × ~57 KB | 198 + 66 + 207 + 218 KB |
+| Closet lightmaps, phone | — | 64 + 66 + 66 + 69 KB |
+
+- The modelled 53.5k triangles become 29.7k after `compress.mjs`'s simplification.
+- The closet lightmaps still load only when you come to the closet.
+
+**Files.**
+- `tools/room-build/closet_parts.py` (new), `room_closet_edits.py` (new), `run_closet.sh` (new: `edit`, `bake` and
+  `export` steps, Blender at Idle priority).
+- `mr_step5.py` (closet 1024 px), `bench/closet-check.mjs` (new).
+- `assets/models/room*.glb`, `assets/models/lightmaps/*/closet_*` and `manifest.json`.
+- The model version `?v=9` in `room.src.js` and `index.html`; `PLAY_V` 5.
+- `docs/closet-research.md`, `docs/skills-research.md` (new).
+
+**Verify.** `node bench/closet-check.mjs <url> tmp/closet --tag=after [--phone] [--frames]` checks:
+- no closet lightmaps in the first download, and all four load at the closet;
+- both doors open to 105°;
+- the interior shows only while a door is open;
+- no console errors.
+
+It also takes night and day screenshots of the rail, shelf, floor and shoes.
+
 ---
 
 # Changes on dev-tidy since `before-tweaks`

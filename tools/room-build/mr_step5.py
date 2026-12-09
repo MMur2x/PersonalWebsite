@@ -3,9 +3,9 @@ import bpy, bmesh, math, json
 
 ATLAS = {'floor': 2048, 'walls': 2048, 'desk': 2048, 'deskwall': 1024, 'bed': 2048, 'window': 2048,
          'leftwall': 2048, 'books': 2048, 'libbooks': 2048, 'rightwall': 2048, 'frontwall': 2048,
-         'center': 2048, 'outdoor': 1024, 'closet': 512, 'pinboard': 1024}
+         'center': 2048, 'outdoor': 1024, 'closet': 1024, 'pinboard': 1024}
 LM_SIZE = 1024
-LM_SIZES = {'closet': 512, 'pinboard': 512}   # play-v1: the closet interior is small and mostly in shadow; v5: the projects pinboard
+LM_SIZES = {'closet': 1024, 'pinboard': 512}   # play-v1: the closet interior (512 until closet v2: slim clothes and shoes need the texels); v5: the projects pinboard
 DESKWALL = {'calendar', 'calendar_nail', 'qr', 'qr_tape', 'cork_board', 'note_ship', 'note_leet', 'note_k8s', 'note_todo',
             'note_monitor', 'pin', 'clock', 'clock_hand_hour', 'clock_hand_minute', 'clock_hand_second', 'clock_hub', 'fairy_hook'}
 WINDOW = {'window', 'curtain_rod', 'curtain_L', 'curtain_R', 'nightstand', 'portrait', 'phone', 'floating_shelf', 'shelf_succulent'}
