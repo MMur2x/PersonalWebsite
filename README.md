@@ -43,6 +43,11 @@ Off until you press the speaker in the dock, start a guitar song or play a recor
 | Drawer text | `DETAIL` in `assets/js/site.js` | What each object says. Most of it is lifted from the detail sections lower on the page, so edit the text there. |
 | Details | `.after` in `index.html` | Experience (one paper card per role), projects, skills (a sphere of tags you can turn; on a phone a plain list of 44 px tags), about and contact. They slide up over the dimmed room. |
 
+- **The pet on the bed:** Osiris, a grey short-haired cat with green eyes, sleeps curled up on the bed facing you (every animal turns its face towards the doorway, where a visit starts, and the bed stop; never the window): breathing, now and then an ear twitch or the tip of his tail (with reduced motion, only a slow breath). Pointing at him (or at his tag) wakes him: he lifts his head, opens his eyes, blinks, and settles back when you move away. He is not a hotspot (the found total doesn't count him) and doesn't block walking.
+  - Over him a cream tag reads "My cat: Osiris", with a 44 px pencil ("Rename your pet"): type a name of up to 20 letters, numbers, spaces, hyphens and apostrophes; Enter or clicking away saves, Esc cancels, an empty name puts the last one back. "Click to change pets!" ("Tap…" on a touch screen) sits under it. The tag follows the chips' rules (never on another chip, a dot or the tour's card) and hides while a drawer, a toy or the picker is open.
+  - Clicking the pet or that line opens the picker, styled like the guitar's menu: the room dims and the camera looks at the pet, who wakes and looks at you. Tabs Cat · Dog · Chameleon · Snake · Hamster, then that animal's options (age, coat, colour swatches with names, pattern), all shown live; "Back to Osiris" and "Done". The name stays when you change animal. Tab, the arrow keys within a group, Enter and Esc work (Esc in the name box cancels the edit first). On a phone it is a bottom sheet with the pet above it.
+  - Each animal is its own small model in `assets/models/pets/` (one per species and age, and per coat for dogs; 170–225 KB each), downloaded the first time it is chosen (with a spinner). The service worker keeps one only after it has been loaded once. Choices last for the visit only. With the site's sound on, a new cat purrs, a dog sighs and a hamster squeaks.
+
 ## Things you will want to edit
 
 - **Tour path:** `CAM` in `room.src.js`. Each row is `[p, where you stand, what you look at]`. `STOPS` are the values of `p` that the nav, dots and chevron jump to.
@@ -60,6 +65,7 @@ Off until you press the speaker in the dock, start a guitar song or play a recor
   - The "Walk around" buttons are amber keys with a sweeping sheen and a pulsing glow (`.key--walk` and `.sheen` in `site.css`). They keep going while the landing page or the dock is in view, pause when hidden, and stop once walk mode has been used.
   - Type is Inter (SIL Open Font License), self-hosted in `assets/fonts/`.
 - **Résumé:** replace `assets/docs/mayne-murray-resume.pdf`.
+- **The pets:** colours, patterns, eye colours and labels are `SPECIES` in `tools/room-site/play/pets-core.js` (sources in `docs/pets-research.md`); where the pet lies is `BED` at the top of `play/pets.js`, and `FACE` is the point every pet turns its face to (between the doorway and the bed stop). The models are made by script in Blender: `tools/room-build/pets_build.py` and `pets_species.py`, run headless with `pets_run.py` (it saves `art-source/pets.blend`), then `node tools/room-build/pets_compress.mjs <raw.glb> <out.glb>`; bump `MODEL_V` in `pets.js` when a model changes.
 
 ## Fallbacks and performance
 
@@ -92,7 +98,7 @@ Then open http://localhost:8000.
 
 There are no cookies and nothing is stored in the browser: the found counter, game scores, settings and the sound switch all live in memory and are gone when you leave.
 
-Visit counting with [GoatCounter](https://www.goatcounter.com/) is built in but **off**. To switch it on, set `var GOATCOUNTER = ''` at the top of `assets/js/site.js` to your GoatCounter code (for `https://<code>.goatcounter.com`). When on, it loads `gc.zgo.at/count.js` asynchronously, never counts localhost or `?debug`, and does nothing for visitors with Do Not Track switched on. GoatCounter keeps no personal data and sets no cookies. Besides page views it counts a few events: walk mode entered, résumé opened, résumé PDF downloaded, everything found, a guitar song started, a record played, and clicks on the email, LinkedIn and GitHub links.
+Visit counting with [GoatCounter](https://www.goatcounter.com/) is built in but **off**. To switch it on, set `var GOATCOUNTER = ''` at the top of `assets/js/site.js` to your GoatCounter code (for `https://<code>.goatcounter.com`). When on, it loads `gc.zgo.at/count.js` asynchronously, never counts localhost or `?debug`, and does nothing for visitors with Do Not Track switched on. GoatCounter keeps no personal data and sets no cookies. Besides page views it counts a few events: walk mode entered, résumé opened, résumé PDF downloaded, everything found, a guitar song started, a record played, a new pet chosen ("Pet changed: cat": the species only, never its name), and clicks on the email, LinkedIn and GitHub links. A pet's name is never sent or stored anywhere.
 
 ### The time outside
 

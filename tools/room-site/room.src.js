@@ -10,7 +10,8 @@ import {
   WebGLRenderer, Scene, PerspectiveCamera, Vector3, Vector4, Box3, Color, DataTexture, RGBAFormat,
   UnsignedByteType, LinearFilter, NoColorSpace, RGBFormat, MeshBasicMaterial, FrontSide, OrthographicCamera, WebGLRenderTarget, HalfFloatType, PlaneGeometry, AgXToneMapping, SRGBColorSpace, ShaderChunk, Mesh, SphereGeometry,
   ShaderMaterial, BackSide, Object3D, MathUtils, CustomBlending, OneFactor, OneMinusSrcAlphaFactor,
-  Raycaster, Vector2, Quaternion, Matrix4, Group, BufferGeometry, BufferAttribute, MeshMatcapMaterial, CanvasTexture, SrcAlphaFactor, AdditiveBlending
+  Raycaster, Vector2, Quaternion, Matrix4, Group, BufferGeometry, BufferAttribute, MeshMatcapMaterial, CanvasTexture, SrcAlphaFactor, AdditiveBlending,
+  MeshStandardMaterial, AnimationMixer, LoopOnce, LoopRepeat
 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
@@ -623,6 +624,7 @@ import { progressMeter, soundMaster, MusicLock } from './lib/core.js';
     if (!ready || playing || document.body.classList.contains('dim') || document.querySelector('dialog[open]')) return false;
     if (U.kind === 'door') return !focus;
     if (U.kind === 'board') return !focus && !boardOpen;   // the pinboard: from the tour too, until its drawer is open (then its cards are the targets)
+    if (U.kind === 'pets') return settled && !focus && !boardOpen && !!U.meshes.length;   // the pet on the bed: from the tour and while walking
     return free && !focus;   // the cube and the guitar: walking only
   }
   function pickAt(x, y) {
@@ -633,7 +635,7 @@ import { progressMeter, soundMaster, MusicLock } from './lib/core.js';
       var U = useList[i]; if (!canUse(U)) continue;
       var hit = ray.intersectObjects(U.meshes, false)[0]; if (hit && (!best || hit.distance < best.d)) best = { U: U, d: hit.distance, p: hit.point };
     }
-    if (!best || best.d > (free ? USE_RANGE : TOUR_RANGE)) return pickNear(x, y);
+    if (!best || best.d > (best.U.range || (free ? USE_RANGE : TOUR_RANGE))) return pickNear(x, y);
     var o = camera.position, dv = [best.p.x - o.x, best.p.y - o.y, best.p.z - o.z], l = Math.hypot(dv[0], dv[1], dv[2]) || 1;
     if (blocked([o.x, o.y, o.z], [dv[0] / l, dv[1] / l, dv[2] / l], l - .05, [best.p.x, best.p.y, best.p.z])) return pickNear(x, y);
     return best.U;
@@ -646,7 +648,7 @@ import { progressMeter, soundMaster, MusicLock } from './lib/core.js';
       tmp.copy(U.center).project(camera); if (tmp.z > 1 || tmp.z < -1) continue;
       var d = Math.hypot((tmp.x * .5 + .5) * VW - x, (1 - (tmp.y * .5 + .5)) * VH - y); if (d >= bd) continue;
       var dv = [U.center.x - o.x, U.center.y - o.y, U.center.z - o.z], l = Math.hypot(dv[0], dv[1], dv[2]) || 1;
-      if (l > (free ? USE_RANGE : TOUR_RANGE) || (l > .5 && !inSight(o, U.center) && !inSight(o, U.top))) continue;
+      if (l > (U.range || (free ? USE_RANGE : TOUR_RANGE)) || (l > .5 && !inSight(o, U.center) && !inSight(o, U.top))) continue;
       best = U; bd = d;
     }
     return best;
@@ -655,9 +657,9 @@ import { progressMeter, soundMaster, MusicLock } from './lib/core.js';
   var touchNow = false, pressT = 0;
   function setHover(U) {
     if (U === hoverU) return;
-    if (hoverU) hoverU.mats.forEach(function (m) { m.userData.uHi.value = 0; });
+    if (hoverU) { hoverU.mats.forEach(function (m) { m.userData.uHi.value = 0; }); if (hoverU.onHover) hoverU.onHover(false); }
     if (U && U.kind === 'door') loadLazy();
-    hoverU = U; if (U) U.mats.forEach(function (m) { m.userData.uHi.value = -2.2; });   // a soft grey glow (the hotspots glow warm)
+    hoverU = U; if (U) { U.mats.forEach(function (m) { m.userData.uHi.value = -2.2; }); if (U.onHover) U.onHover(true); }   // a soft grey glow (the hotspots glow warm)
     if (chips) chips.forEach(function (c) { c.el.classList.toggle('is-hot', c.U === U); });
     root.classList.toggle('room-hover', !!U); kick();
   }
@@ -697,7 +699,7 @@ import { progressMeter, soundMaster, MusicLock } from './lib/core.js';
     if (hud && hud.parentNode) hud.parentNode.insertBefore(chipBox, hud.nextSibling); else document.body.appendChild(chipBox);
     var verb = window.matchMedia('(hover: none) and (pointer: coarse)').matches ? 'Tap' : 'Click';
     useList.forEach(function (U) {
-      if (U.kind === 'board') return;   // the board has its hotspot dot instead of a chip
+      if (U.kind === 'board' || U.kind === 'pets') return;   // the board has its hotspot dot instead of a chip, the pet its name tag
       var b = document.createElement('button'); b.type = 'button'; b.tabIndex = -1;
       if (U.kind === 'door') { b.className = 'playchip playchip--door'; b.innerHTML = '<span aria-hidden="true">' + verb + ' to open</span>'; b.setAttribute('aria-label', 'Open the closet, ' + (U.key === 'doorL' ? 'left' : 'right') + ' door'); b.verb = verb; }
       else { b.className = 'playchip'; b.innerHTML = '<span aria-hidden="true">' + verb + ' to play</span>'; b.setAttribute('aria-label', U.kind === 'cube' ? 'Play with the Rubik’s cube' : U.kind === 'records' ? 'Play the record player' : 'Play the guitar'); }
@@ -855,6 +857,32 @@ import { progressMeter, soundMaster, MusicLock } from './lib/core.js';
     else if (playFrom && playFrom.focus && document.contains(playFrom)) playFrom.focus({ preventScroll: true });
     kick();
   }
+  /* the pet on the bed (play/pets.js -> assets/js/play-pets.js): loaded once the room's first view is on, after everything the
+     first view needs. It is a use target (kind 'pets') that the pointer can light up and click like a toy, but it is not a
+     hotspot and does not count as found; clicking it opens its picker the way a toy opens (startPlay), so the picker has the
+     toys' camera view, dim layer and keyboard. Its per-frame hook runs only while it is on screen. */
+  var petPlace = null, petsAsked = false;
+  function startPets() {
+    if (petsAsked || !ready) return; petsAsked = true;
+    loadPlay('pets').then(function (mod) {
+      mod.init({
+        T: { Group: Group, Mesh: Mesh, SphereGeometry: SphereGeometry, PlaneGeometry: PlaneGeometry, MeshBasicMaterial: MeshBasicMaterial, MeshStandardMaterial: MeshStandardMaterial,
+             CanvasTexture: CanvasTexture, SRGBColorSpace: SRGBColorSpace, Color: Color, Vector2: Vector2, Vector3: Vector3, Quaternion: Quaternion, Box3: Box3,
+             AnimationMixer: AnimationMixer, LoopOnce: LoopOnce, LoopRepeat: LoopRepeat },
+        scene: scene, camera: camera, calm: calm, gltf: gltfLoader, kick: function () { dirty = true; kick(); },
+        audio: audio, out: function () { return SND.output(); }, sound: function () { return SND.on; },
+        light: function () { return clamp(.18 + .6 * on[2] + .35 * on[3] + .9 * dayAmt, .15, 1.15); },
+        register: function (U) { uses[U.key] = U; useList.push(U); return U; },
+        use: function () { return use(uses.pet); },
+        usable: function () { return !!uses.pet && canUse(uses.pet); },
+        inSight: function (P) { return inSight(eye, P); },
+        hook: function (f) { hooks.petIdle = f; kick(); },
+        onPlace: function (f) { petPlace = f; },
+        state: function () { return { visible: visible, settled: settled, dim: document.body.classList.contains('dim') || root.classList.contains('drawer-open'), playing: playing, focus: focus, free: free, VW: VW, VH: VH, hot: hoverU === uses.pet }; }
+      });
+    }, function (e) { if (window.console) console.warn('Mayne\'s Room:', e.message); });
+  }
+  document.addEventListener('room:settled', function () { setTimeout(startPets, 400); });
   var playCam = 0;   // camera easing towards / away from a game's view
   function playMoving() { return Math.abs(playCam - (playView ? 1 : 0)) > .002; }
 
@@ -1065,7 +1093,7 @@ import { progressMeter, soundMaster, MusicLock } from './lib/core.js';
       for (var j = 0; j < spots.length; j++) { var B = spots[j]; if (j !== i && B.want && B.od < A.od && Math.hypot(A.qv[0] - B.qv[0], A.qv[1] - B.qv[1]) < 34) { A.want = false; break; } }
     }
     for (i = 0; i < spots.length; i++) { s = spots[i]; if (s.shown !== s.want) { s.shown = s.want; s.el.classList.toggle('is-on', !!s.want); s.el.tabIndex = s.want ? 0 : -1; } }
-    placeChips(); placeCards();
+    placeChips(); placeCards(); if (petPlace) petPlace();
     // frame timing: struggling? draw fewer pixels. Room.bench() reads the same numbers.
     frames.push(dt * 1000); if (frames.length > (bench ? 4000 : 240)) frames.shift();
     // only while the camera moves: a changing sky alone (dawn, dusk) never lowers the resolution

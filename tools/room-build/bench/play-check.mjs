@@ -18,7 +18,7 @@ const found = () => ev(() => document.getElementById("foundN").textContent + " o
 const W = await ev(() => [innerWidth, innerHeight]), mid = [W[0] / 2, W[1] / 2];
 
 ok("found counter starts at 0 of 19", (await found()) === "0 of 19", await found());
-ok("all usable things found in room.glb (doors, pinboard, cube, guitar, record player)", (await ev(() => Object.keys(__room.uses).sort().join())) === "board,cube,doorL,doorR,guitar,records", await ev(() => Object.keys(__room.uses)));
+ok("all usable things found in room.glb (doors, pinboard, cube, guitar, record player; the pet comes from its own GLB)", (await ev(() => Object.keys(__room.uses).filter(k => k !== "pet").sort().join())) === "board,cube,doorL,doorR,guitar,records", await ev(() => Object.keys(__room.uses)));
 ok("doors closed at load: inside hidden, front panel shown", await ev(() => { const s = __room.scene, i = s.getObjectByName("closet_interior"), f = s.getObjectByName("closet_front"); return i && !i.visible && f && f.visible && __room.uses.doorL.a === 0; }));
 
 const lmCount = () => ev(() => performance.getEntriesByType("resource").filter(e => /closet_lm_/.test(e.name)).length);

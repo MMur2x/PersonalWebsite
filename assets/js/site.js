@@ -38,6 +38,7 @@
   }, true);
   document.addEventListener('room:song', function (e) { track('guitar-song', 'Guitar song started: ' + ((e.detail && e.detail.title) || '')); });
   document.addEventListener('room:record', function (e) { if (e.detail && e.detail.started && e.detail.title) track('record-played', 'Record played: ' + e.detail.title); });
+  document.addEventListener('room:pet', function (e) { var k = e.detail && e.detail.species; if (/^(cat|dog|chameleon|snake|hamster)$/.test(k || '')) track('pet-changed', 'Pet changed: ' + k); });   // the species only, never the name
 
   /* ------------------------------------------------------------ ready: the one signal every informational overlay waits on.
      The page is ready once the "Switching on the lights" bar has finished and the room's first view is on screen (room.js

@@ -56,6 +56,12 @@ The record player by the bed plays seven real recordings (the seventh, The Enter
 
 No piece here is one of the guitar game's tunes. Clair de lune is a brass arrangement because no solo-piano recording of it on Commons is public domain or CC0 as a recording (the ones checked are CC BY or CC BY-SA).
 
+## The pets
+
+The pets on the bed (models, rigs, animations, fur and scale textures) are made from scratch by the scripts in
+`tools/room-build/` (`pets_build.py`, `pets_species.py`): no downloaded models, textures or scans. Their colours and markings
+follow the sources listed in `docs/pets-research.md`. The purr, sigh and squeak are synthesised in the browser.
+
 ## Privacy
 
 The site sets no cookies and stores nothing in your browser. Optional visit counting uses GoatCounter (no cookies, no personal data, respects Do Not Track); it is switched off. See README.md, "Privacy".

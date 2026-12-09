@@ -31,6 +31,105 @@ own: the found total was 23.
 
 **Verify.** `node bench/board-check.mjs <url> tmp/board` (desktop, 24 checks) and `... --phone` (22 checks).
 
+## P2. A pet on the bed: Osiris, and a picker for others
+
+**Now.**
+- **Osiris** sleeps curled up on the bed, towards the pillows, where the backpack doesn't hide him from the bed stop. Every animal turns on its own until its face points at `FACE`, between the doorway (where a visit starts) and the bed stop. It never faces the window: within 16–21° of both views, which the check measures. He is an adult grey short-haired male cat with green eyes, made and
+  rigged in Blender by script.
+  - The model has a short-coat detail texture and normal map (KTX2), with ambient occlusion baked into the vertex colours.
+  - His clips are breathe, ear twitch, tail-tip flick, lift (head) and eyes (lids). He breathes all the time, and an ear or
+    the tail tip moves every 4 to 12 seconds. With reduced motion there is only a slower, shallower breath.
+  - Pointing at him (or at his tag) wakes him: the head lifts, the eyes open, he blinks now and then, and he settles back to
+    sleep when you move away. While the picker is open he stays awake and turns his head to the camera.
+  - He is lit from the room's own brightness (`ctx.light()`: the lamps and the time of day), with a soft contact shadow
+    under him.
+  - He is not a hotspot (the found total stays 19), adds no collision box, and his model loads only after the room's
+    first view (`room:settled` + 400 ms).
+  - The pet draws only while it is on screen, at about 30 fps.
+- **The tag:**
+  - A cream chip reads "My cat: Osiris", with a 44 × 44 pencil labelled "Rename your pet". Under it: "Click to change
+    pets!" ("Tap…" on touch).
+  - Names are up to 20 letters (any alphabet), numbers, spaces, hyphens and apostrophes; other characters are dropped as you
+    type. Enter or blur saves, Esc cancels, and an empty name puts the last one back.
+  - The name is only ever set as text, and is never sent or stored.
+  - The tag never sits on a chip, a dot or the tour's card. Near the edge of a phone screen it slides inward instead of
+    hiding. It hides while a drawer, a toy or the picker is open, and it holds still while you point at it (the tour's view
+    drifts with the mouse).
+  - Clicking the pet or the hint opens the picker; a drag that starts on the pet still turns the view.
+- **The picker** is styled like the guitar's menu.
+  - Opening it dims the room (`ctx.dim(.45)`), moves the camera to the foot of the bed (`ctx.view`) and hides the tour's card.
+  - Tabs: Cat · Dog · Chameleon · Snake · Hamster. Each animal's options (age, coat, colour swatches with names, pattern) show
+    live.
+  - "Back to Osiris" restores the grey cat and his name; "Done" closes. The name is kept across animals.
+  - Keyboard: Tab, the arrow keys within a group (which choose as they move), Enter and Esc. Esc in the name box cancels the
+    edit first.
+  - On a phone it is a bottom sheet, with the pet in view above it.
+  - A new animal loads with a spinner. On closing, if the species changed, a `room:pet` event fires with the species only;
+    `site.js` sends it to GoatCounter as "Pet changed: <species>".
+  - With the site's sound on, a new cat purrs, a dog sighs and a hamster squeaks (synthesised, through the master sound).
+- **The other animals** follow `docs/pets-research.md` (colours, markings, eye colours and how each one sleeps, with sources
+  and the places the brief differs from breed standards):
+  - **Cat:** kitten or adult; black, orange, grey, brown or white; no pattern, one spot, stripes or spots.
+  - **Dog:** puppy or adult, short or long hair; black, grey, white, blonde or brown; spots all over or none. A curled
+    "donut" sleeper with drop ears; the long coat has a plumed tail and fringes.
+  - **Chameleon:** veiled green (with a tall casque), Nosy Be blue or Ambilobe red. It sits on a twig with its tail in a
+    spiral; eyes on turrets that swivel now and then.
+  - **Snake:** dark green, corn orange-red or ball python brown; spotted or plain. Loosely coiled, with no eyelids and a
+    forked tongue that flicks.
+  - **Hamster:** golden, cream or black; none, banded, dominant spot or roan. A round ball with twitching whiskers.
+- **Models:**
+  - There is one rigged mesh per species and age (and per coat for dogs). Colours and patterns are drawn by the site's shader
+    from each model's `_BODY` attribute (along the body, round it, which part), so changing one needs no new download.
+  - Choices last for the visit only. The service worker keeps a pet's GLB only after it has loaded once (the existing
+    `models/…?v=` cache-first rule).
+
+| GLB (KTX2 + meshopt) | bytes |
+|---|---|
+| cat_adult (Osiris) | 211,660 |
+| cat_kitten | 200,200 |
+| dog_adult | 215,224 |
+| dog_adult_long | 221,928 |
+| dog_puppy | 214,864 |
+| dog_puppy_long | 222,688 |
+| chameleon | 194,308 |
+| snake | 192,964 |
+| hamster | 173,072 |
+
+**Frame time** (`Room.bench(4)`, desktop, Intel Iris Xe): at the bed with Osiris on screen, 16.65 ms average (60.1 fps,
+p95 16.9 ms). With the record player spinning, also 16.65 ms (60.1 fps). Both are held at the display's 60 Hz.
+
+**How the models are made.**
+- The Blender MCP stopped answering early on, so the models are built by headless Blender instead:
+  - `tools/room-build/pets_run.py` runs `pets_build.py` (the shared recipe) and `pets_species.py` (one spec per animal).
+  - It writes `art-source/pets.blend` and `art-source/pets/*_raw.glb`.
+  - `pets_compress.mjs` then resamples the animations and drops channels that never move. It encodes the textures to KTX2,
+    quantizes the vertices and applies meshopt.
+- The recipe:
+  - a metaball skeleton made into a voxel-remeshed mesh, cut flat where it lies on the duvet;
+  - ears, eyes and lids added as pieces, and an armature built from the same graph;
+  - field-based weights, with a breath bone shared by the torso;
+  - AO ray-cast into the vertex colours, and procedural fur, scale and skin maps.
+- The open `art-source/mayne-room.blend` is untouched.
+
+**Files.**
+- `tools/room-site/play/pets-core.js` (pure: species, options, names, summary) and `play/pets.js` (model, shader, tag,
+  picker, sound), built to `assets/js/play-pets.js`.
+- `tools/room-site/room.src.js`: the pet as a use target that works from the tour and while walking (`range`, `onHover`),
+  `startPets`, and the context handed to the module.
+- `tools/room-site/package.json` (build), `assets/js/site.js` (the event), `assets/models/pets/*.glb`.
+- `tools/room-build/pets_build.py`, `pets_species.py`, `pets_run.py`, `pets_compress.mjs`.
+- `docs/pets-research.md`, `tools/room-site/test/pets.test.mjs`, `tools/room-build/bench/pets-check.mjs`.
+- README and CREDITS.
+
+**Verify.**
+- `npm test` in `tools/room-site` (pets.test.mjs: 10 tests).
+- `node bench/pets-check.mjs <url> tmp/pets`: desktop 41 checks, `--phone` 39, `--calm` (adds reduced motion), and
+  `--frames` (adds the frame-time comparison). It now includes the facing checks.
+- Regression after the pets: play-check 40/40 (the pet is its own use target), exit-check 8/8, mf-check all passed,
+  records-check 55/55, board-check 24/24 and 22/22. mf-phone lists only the overlaps that were already there. The a11y audit
+  flagged the hint's accessible name (it now starts with its visible text); its other findings were there before.
+- Screenshots: `tmp/pets/*-desk.png`, `*-phone.png`, and `all-<model>-<colour>.png` for each animal.
+
 ---
 
 # Changes on dev-tidy since `before-tweaks`
