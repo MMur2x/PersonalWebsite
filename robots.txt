@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://mmur2x.github.io/PersonalWebsite/sitemap.xml
