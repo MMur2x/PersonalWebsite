@@ -269,7 +269,7 @@ html:not(.js) [data-reveal] { opacity: 1; transform: none; }
 .shots__dots { display: flex; align-items: center; gap: 6px; }
 .shots__dot { width: 9px; height: 9px; border-radius: 99px; background: var(--ink-3); opacity: .5; cursor: pointer; transition: width .3s var(--ease), opacity .3s, background .3s; }
 .shots__dot.is-on { width: 26px; background: var(--accent); opacity: 1; }
-.shots__cap { width: 100%; max-width: 560px; height: 3em; text-align: center; font-size: .84rem; line-height: 1.5; color: var(--ink-2);
+.shots__cap { width: 100%; max-width: 560px; height: 3em; text-align: center; font-size: .875rem; line-height: 1.5; color: var(--ink-2);
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
 .shots--note .shots__cap { height: auto; font-size: .76rem; font-weight: 650; letter-spacing: .09em; text-transform: uppercase; }
 .shots__thumbs { display: flex; gap: 8px; max-width: 100%; overflow-x: auto; padding: 5px; scrollbar-width: none; overscroll-behavior-x: contain; }
@@ -1216,7 +1216,7 @@ body.dim .nav { background: rgba(30, 26, 22, .97); -webkit-backdrop-filter: blur
   #projects .show :focus, #projects .pp h3, #show { scroll-margin-top: 12px; }
   #projects .show__panels :focus, #projects .show__mid :focus, #projects .show__nav :focus { scroll-margin-top: 72px; }   /* clear of the chooser too */
 }
-@media (max-width: 640px) { .shots { --th: 48px; } }
+@media (max-width: 640px) { .shots { --th: 48px; } .shots__cap { font-size: 1rem; } }
 
 /* the bar: 48 px (plus the phone's safe area), the full width, two equal buttons */
 @media (max-width: 980px) {
@@ -1286,6 +1286,7 @@ body.dim .nav { background: rgba(30, 26, 22, .97); -webkit-backdrop-filter: blur
 }
 @media (max-width: 480px) {
   .has-here .nav__brand span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .has-here .nav__brand { min-width: 44px; justify-content: center; }
   .has-here .nav { gap: 8px; }
 }
 @media (max-width: 640px) {   /* in the room the arrow button floats above the dock: the panel stops above it there */

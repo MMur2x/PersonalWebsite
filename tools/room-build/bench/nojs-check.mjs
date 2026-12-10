@@ -16,7 +16,9 @@ for (const vp of [{ width: 1440, height: 900, name: "desktop" }, { width: 390, h
     const vis = el => { if (!el) return false; const cs = getComputedStyle(el); if (cs.display === "none" || cs.visibility === "hidden" || +cs.opacity < .5) return false; let e = el.parentElement; while (e) { const c = getComputedStyle(e); if (c.display === "none" || c.visibility === "hidden" || +c.opacity < .5) return false; e = e.parentElement; } const rc = el.getBoundingClientRect(); return rc.width > 0 && rc.height > 0; };
     const out = {};
     for (const id of ["work", "projects", "skills", "about", "contact"]) {
-      const s = document.getElementById(id), texts = [...s.querySelectorAll("h2, h3, p, li, dd, .tag")].filter(x => x.textContent.trim());
+      const s = document.getElementById(id), texts = [...s.querySelectorAll("h2, h3, p, li, dd, .tag")].filter(x => x.textContent.trim() && !x.closest("nav, .lead-index"));
+      // (not the in-page indexes, the roles beside Experience and the leadership 01-06: they repeat the cards' own titles and
+      // dates, and are left out without JS, where their buttons would do nothing, and on narrow screens)
       const hidden = texts.filter(x => !vis(x)).map(x => x.textContent.trim().slice(0, 40));
       out[id] = { n: texts.length, hidden: hidden.slice(0, 5), nHidden: hidden.length };
     }

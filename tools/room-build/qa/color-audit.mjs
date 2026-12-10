@@ -47,6 +47,14 @@ const BGS = { "bg": C("bg"), "panel over the night room": panelOn(room.night), "
 const rows = [];
 for (const [bn, bg] of Object.entries(BGS)) for (const t of ["ink", "ink-2", "ink-3", "accent"]) rows.push([t, bn, C(t), bg]);
 rows.push(["on-accent", "accent", C("on-accent"), C("accent")], ["key-ink", "key", C("key-ink"), C("key")], ["focus ring (non-text)", "bg", C("focus"), C("bg")], ["focus ring (non-text)", "panel over a bright day wall", C("focus"), panelOn(room.day)]);
+// the leadership cards' accents (the string lights' colours): as text on the card, on the role pill (14% tint of the card) and on
+// the index row (16% tint), in the dark theme the site uses and in the light theme's tokens (on --bg, which its cards use)
+const lightTok = tok(block(":root")), mixc = (a, b, t) => [0, 1, 2].map(i => a[i] * t + b[i] * (1 - t)).concat(1);
+for (const k of ["amber", "rose", "teal", "violet", "green"]) {
+  const d = parse(dark["acc-" + k]), l = parse(lightTok["acc-" + k]), dc = parse(dark.card), lc = parse(lightTok.bg);
+  rows.push([`acc-${k} (dark)`, "leadership card", d, dc], [`acc-${k} (dark)`, "its role pill", d, mixc(d, dc, .14)], [`acc-${k} (dark)`, "its index row", d, mixc(d, dc, .16)]);
+  rows.push([`acc-${k} (light)`, "light card", l, lc], [`acc-${k} (light)`, "its role pill", l, mixc(l, lc, .14)]);
+}
 console.log("TEXT / BACKGROUND PAIRS (dark 'Lamplight' theme, the one the site uses)\n  pair".padEnd(64) + "WCAG   APCA Lc   verdict");
 for (const [t, bn, fg, bg] of rows) {
   const w = wcag(fg, bg), a = apca(fg, bg), nonText = /non-text/.test(t), need = nonText ? 3 : 4.5;
