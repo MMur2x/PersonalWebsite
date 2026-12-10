@@ -33,6 +33,9 @@
   --room-bg: #0c0a08;
   --glow: #eeb26a;
   --warm: #ffd98a;
+  /* the string lights' colours (amber, rose, teal, violet, green), dark enough to read as text on the light theme */
+  --acc-amber: #8a5310; --acc-rose: #a3305f; --acc-teal: #0f6b63; --acc-violet: #5a3fc0; --acc-green: #2e6a22;
+  --card: color-mix(in srgb, var(--bg) 88%, var(--accent) 0%);
 }
 :root[data-theme="dark"] {
   /* Lamplight: a warm, dim room. Paper whites, wood browns, one amber accent. */
@@ -52,6 +55,9 @@
   --shadow: 0 30px 60px -30px rgba(0, 0, 0, .8), 0 2px 6px -2px rgba(0, 0, 0, .5);
   --focus: #f6cf9a;
   color-scheme: dark;
+  /* ...and light enough to read on the dark cards (see qa/color-audit) */
+  --acc-amber: #eeb26a; --acc-rose: #f2a5c6; --acc-teal: #74d3c7; --acc-violet: #bba7f7; --acc-green: #a2d992;
+  --card: #221d18;
 }
 
 /* ---------------------------------------------------------------- base */
@@ -306,7 +312,7 @@ html:not(.js) .tag { margin: 4px; position: static; transform: none; cursor: aut
 .deck__card { grid-area: 1 / 1; display: flex; flex-direction: column; gap: 8px; min-height: 290px; transform-origin: 50% 100%; background: color-mix(in srgb, var(--bg) 88%, var(--accent) 0%);
   transform: translate3d(0, calc(var(--k) * -15px), calc(var(--k) * -70px)) rotate(calc(var(--k) * var(--lean, 1) * 1.3deg)); opacity: calc(1 - var(--k) * .2); z-index: calc(10 - var(--k));
   transition: transform .7s cubic-bezier(.3, 1.2, .4, 1), opacity .5s; }
-:root[data-theme="dark"] .deck__card { background: #221d18; }
+:root[data-theme="dark"] .deck__card { background: var(--card); }
 .deck__card:nth-child(even) { --lean: -1; }
 .deck__card.is-leaving { transform: translate3d(118%, -8%, 60px) rotate(16deg); opacity: 0; }
 .deck__card.is-entering { transform: translate3d(-118%, -8%, 60px) rotate(-16deg); opacity: 0; transition: none; }
@@ -321,8 +327,8 @@ html:not(.js) .tag { margin: 4px; position: static; transform: none; cursor: aut
    rather than stretched. The number never sits under text: titles stop short of it. */
 @media (min-width: 861px) {
   .about { align-items: stretch; }
-  .deck-wrap { display: flex; flex-direction: column; }
-  .deck { flex: 1; grid-template-rows: minmax(290px, 1fr); }
+  .deck-wrap { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr auto; }
+  .deck { grid-template-rows: minmax(290px, 1fr); }
 }
 .deck { counter-reset: deckcard; }
 .deck__card { --pad: clamp(26px, 3.4vw, 46px); counter-increment: deckcard; gap: 12px; padding: var(--pad) clamp(24px, 3.4vw, 48px); overflow: hidden; }
@@ -330,7 +336,7 @@ html:not(.js) .tag { margin: 4px; position: static; transform: none; cursor: aut
 .deck__card > :last-child { margin-bottom: auto; }
 .deck__card::after { content: counter(deckcard, decimal-leading-zero) / ""; position: absolute; top: calc(var(--pad) - 12px); right: clamp(22px, 3vw, 44px); font-size: 2.6rem; font-weight: 800; letter-spacing: -.04em; line-height: 1; color: var(--accent); opacity: .28; pointer-events: none; }
 .deck__card h3 { font-size: clamp(1.6rem, 2.3vw, 2.1rem); line-height: 1.15; margin-top: 2px; max-width: calc(100% - 3.4rem); }
-.deck__card .card__org { font-size: 1.1rem; padding-bottom: 16px; margin-bottom: 4px; border-bottom: 1px solid var(--line); }
+.deck__card .card__org { font-size: 1rem; }
 .deck__card > p:not(.card__org) { font-size: 1.14rem; line-height: 1.75; max-width: 46ch; }
 .deck__card .points--tight { gap: 14px; padding-left: 22px; font-size: 1.1rem; line-height: 1.6; }
 .deck__card .points--tight li::marker { color: var(--accent); }
@@ -1088,3 +1094,47 @@ html:not(.js) .skills { grid-template-columns: minmax(0, 1fr); }
   .show__nav { grid-column: 2; top: calc(var(--stick) + var(--mid-h, 640px) + 14px); margin-top: calc(var(--mid-h, 640px) + 14px); }
   .show__panels { grid-column: 3; grid-row: 1; }
 }
+
+/* ---------------------------------------------------------------- About & leadership: a colour per card, an index of the six
+   Each card takes one of the string lights' colours (01 amber, 02 rose, 03 teal, 04 violet, 05 green, 06 amber): a 4 px bar
+   down its left edge, its number in a soft gradient of it, the role as a pill in it, and its row in the index tinted with it.
+   The date is a small pill. The card on top glows warm; the deck leans a little toward the pointer, or when focus is inside it
+   (not with reduced motion). The index is a list beside the deck on a wide screen and a row of chips above it otherwise. */
+.deck__card:nth-child(6n + 1), .lead-index li:nth-child(6n + 1) { --acc: var(--acc-amber); }
+.deck__card:nth-child(6n + 2), .lead-index li:nth-child(6n + 2) { --acc: var(--acc-rose); }
+.deck__card:nth-child(6n + 3), .lead-index li:nth-child(6n + 3) { --acc: var(--acc-teal); }
+.deck__card:nth-child(6n + 4), .lead-index li:nth-child(6n + 4) { --acc: var(--acc-violet); }
+.deck__card:nth-child(6n + 5), .lead-index li:nth-child(6n + 5) { --acc: var(--acc-green); }
+.deck__card:nth-child(6n + 6), .lead-index li:nth-child(6n + 6) { --acc: var(--acc-amber); }
+.deck__card::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--acc); pointer-events: none; }
+.deck__card::after { color: transparent; opacity: .7; background: linear-gradient(160deg, var(--acc) 10%, color-mix(in srgb, var(--acc) 12%, transparent) 95%); -webkit-background-clip: text; background-clip: text; }
+.deck__card .card__org { align-self: flex-start; padding: 5px 14px; border-radius: 16px; line-height: 1.4; color: var(--acc);
+  background: color-mix(in srgb, var(--acc) 14%, var(--card)); border: 1px solid color-mix(in srgb, var(--acc) 42%, transparent); }
+.deck__card > .mono:first-child { align-self: flex-start; padding: 4px 11px; border-radius: 999px; border: 1px solid var(--line); background: color-mix(in srgb, var(--ink) 5%, transparent); color: var(--ink-2); letter-spacing: .07em; }
+.deck__card[aria-hidden="false"] { box-shadow: var(--shadow), 0 28px 80px -30px color-mix(in srgb, var(--acc) 70%, transparent), 0 0 0 1px color-mix(in srgb, var(--acc) 22%, transparent); }
+.deck { touch-action: pan-y; }
+.deck-wrap, .about__me { min-width: 0; }
+.deck:focus-within { --rx: .8deg; --ry: -1.6deg; }
+@media (prefers-reduced-motion: reduce) { .deck:focus-within { --rx: 0deg; --ry: 0deg; } }
+
+.lead-index { list-style: none; margin: 0 0 4px; padding: 4px 2px 8px; display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; overscroll-behavior-x: contain;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 12px, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, transparent 0, #000 12px, #000 calc(100% - 28px), transparent); }
+.lead-index::-webkit-scrollbar { display: none; }
+.lead-index li { flex: none; scroll-snap-align: start; }
+.lead__tab { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px 0 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel);
+  color: var(--ink-2); font: inherit; font-size: .9rem; text-align: left; white-space: nowrap; cursor: pointer; transition: background .2s, border-color .2s, color .2s; }
+.lead__tab:hover { color: var(--ink); border-color: color-mix(in srgb, var(--acc) 45%, transparent); }
+.lead__n { font-weight: 800; font-size: .82rem; letter-spacing: -.01em; color: var(--acc); }
+.lead__name { font-weight: 700; color: var(--ink); }
+.lead__when { font-size: .8rem; color: var(--ink-2); }
+.lead__tab[aria-current="true"] { background: color-mix(in srgb, var(--acc) 16%, var(--card)); border-color: color-mix(in srgb, var(--acc) 60%, transparent); }
+.lead__tab:focus-visible { outline: 2.5px solid var(--focus); outline-offset: 2px; }
+@media (min-width: 1100px) {   /* a wide screen: the list stands beside the deck, as tall as it */
+  .deck-wrap { grid-template-columns: minmax(178px, .4fr) minmax(0, 1fr); grid-template-rows: 1fr auto; column-gap: 18px; }
+  .lead-index { grid-column: 1; grid-row: 1 / span 2; flex-direction: column; justify-content: center; gap: 6px; margin: 44px 0 0; padding: 0; overflow: visible; -webkit-mask-image: none; mask-image: none; }
+  .deck, .deck__nav { grid-column: 2; }
+  .lead__tab { display: grid; grid-template-columns: 2.1em 1fr; align-items: center; gap: 0 6px; width: 100%; min-height: 56px; padding: 8px 12px; border-radius: 14px; white-space: normal; border-left: 3px solid color-mix(in srgb, var(--acc) 55%, transparent); }
+  .lead__n { grid-row: span 2; font-size: 1.05rem; }
+  .lead__name { line-height: 1.25; } .lead__when { line-height: 1.3; }
+}
+html:not(.js) .lead-index { display: none; }

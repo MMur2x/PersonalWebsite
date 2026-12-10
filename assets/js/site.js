@@ -722,7 +722,7 @@
   /* ------------------------------------------------------------ leadership deck */
   (function deck() {
     var d = $('#deck'); if (!d) return;
-    var cards = $$('.deck__card', d), order = cards.map(function (_, i) { return i; }), countEl = $('#deckCount'), top = 0;
+    var cards = $$('.deck__card', d), order = cards.map(function (_, i) { return i; }), countEl = $('#deckCount'), top = 0, tabsI = $$('.lead__tab');
     function lay() {
       order.forEach(function (ci, k) {
         var c = cards[ci]; c.style.setProperty('--k', Math.min(k, 4)); c.style.zIndex = 20 - k;
@@ -730,7 +730,11 @@
         c.style.visibility = k > 4 ? 'hidden' : 'visible';
       });
       if (countEl) countEl.textContent = (order[0] + 1) + ' / ' + cards.length;
+      tabsI.forEach(function (b, i) { if (i === order[0]) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
+      var cur = tabsI[order[0]], row = cur && cur.closest('.lead-index');   // a row of chips: keep the current one in view (the row scrolls, never the page)
+      if (row && row.scrollWidth > row.clientWidth + 2) row.scrollTo({ left: cur.parentNode.offsetLeft - 12, behavior: calm ? 'auto' : 'smooth' });
     }
+    function goTo(i) { if (i < 0 || i >= cards.length || order[0] === i) return; while (order[0] !== i) order.push(order.shift()); lay(); }
     function next() {
       var c = cards[order[0]]; c.classList.add('is-leaving');
       setTimeout(function () { c.classList.remove('is-leaving'); order.push(order.shift()); lay(); }, calm ? 0 : 330);
@@ -741,8 +745,25 @@
     }
     lay();
     $('#deckNext').addEventListener('click', next); $('#deckPrev').addEventListener('click', prev);
-    d.addEventListener('click', function (e) { if (!e.target.closest('a,button')) next(); });
+    var swiped = 0, sx = null, sy = 0;
+    d.addEventListener('click', function (e) { if (Date.now() - swiped > 400 && !e.target.closest('a,button')) next(); });
     d.addEventListener('keydown', function (e) { if (e.key === 'ArrowRight') next(); if (e.key === 'ArrowLeft') prev(); });
+    // a sideways swipe on the card: the next card (to the left) or the one before (to the right); scrolling up and down is left to the page
+    d.addEventListener('pointerdown', function (e) { sx = e.clientX; sy = e.clientY; });
+    d.addEventListener('pointercancel', function () { sx = null; });
+    d.addEventListener('pointerup', function (e) {
+      if (sx === null) return; var dx = e.clientX - sx, dy = e.clientY - sy; sx = null;
+      if (Math.abs(dx) > 46 && Math.abs(dx) > Math.abs(dy) * 1.3) { swiped = Date.now(); if (dx < 0) next(); else prev(); }
+    });
+    // the index: a press brings that card to the top; the arrow keys move along the list and bring each card up as they go
+    tabsI.forEach(function (b, i) {
+      b.addEventListener('click', function () { goTo(i); });
+      b.addEventListener('keydown', function (e) {
+        var k = e.key, n = k === 'ArrowDown' || k === 'ArrowRight' ? i + 1 : k === 'ArrowUp' || k === 'ArrowLeft' ? i - 1 : k === 'Home' ? 0 : k === 'End' ? tabsI.length - 1 : null;
+        if (n === null) return; e.preventDefault(); n = (n + tabsI.length) % tabsI.length; goTo(n); tabsI[n].focus();
+      });
+    });
+    window.__deckGo = goTo;
   })();
 
   /* ------------------------------------------------------------ résumé sheet */

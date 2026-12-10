@@ -530,7 +530,17 @@
       </div>
 
       <div class="deck-wrap" data-reveal>
-        <div class="deck" id="deck" aria-roledescription="carousel" aria-label="Leadership and programs">
+        <!-- the six at a glance: a list beside the deck on a wide screen, a row of chips above it on a narrow one. The current
+             card is marked (aria-current); a press, or the arrow keys, brings that card to the top. -->
+        <ol class="lead-index" id="leadIndex" aria-label="Leadership and programs, pick one">
+          <li><button class="lead__tab" type="button" data-card="0" aria-current="true"><span class="lead__n" aria-hidden="true">01</span><span class="lead__name">NSBE</span><span class="lead__when">Oct 2023 to present</span></button></li>
+          <li><button class="lead__tab" type="button" data-card="1"><span class="lead__n" aria-hidden="true">02</span><span class="lead__name">MLT</span><span class="lead__when">Aug 2025 to present</span></button></li>
+          <li><button class="lead__tab" type="button" data-card="2"><span class="lead__n" aria-hidden="true">03</span><span class="lead__name">Juniper</span><span class="lead__when">Sep 2024 to present</span></button></li>
+          <li><button class="lead__tab" type="button" data-card="3"><span class="lead__n" aria-hidden="true">04</span><span class="lead__name">SEO</span><span class="lead__when">Jul 2024 to Jun 2025</span></button></li>
+          <li><button class="lead__tab" type="button" data-card="4"><span class="lead__n" aria-hidden="true">05</span><span class="lead__name">Grow with Google</span><span class="lead__when">Jul 2025</span></button></li>
+          <li><button class="lead__tab" type="button" data-card="5"><span class="lead__n" aria-hidden="true">06</span><span class="lead__name">Campus communities</span><span class="lead__when">UMass Lowell</span></button></li>
+        </ol>
+        <div class="deck" id="deck" data-tilt="2" aria-roledescription="carousel" aria-label="Leadership and programs">
           <article class="deck__card panel"><span class="mono">Oct 2023 to present</span><h3>National Society of Black Engineers</h3><p class="card__org">Executive Board Senator</p><ul class="points points--tight"><li>Lead general body meetings and information sessions with companies including Red Hat, Liberty Mutual and Teradyne.</li><li>Organize regional and national conference involvement for chapter members.</li><li>Support peers with résumé review and interview preparation.</li></ul></article>
           <article class="deck__card panel"><span class="mono">Aug 2025 to present</span><h3>MLT Career Prep ’27 Fellow</h3><p class="card__org">Management Leadership for Tomorrow</p><ul class="points points--tight"><li>Leadership development, career navigation and personal branding.</li><li>One-on-one coaching, workshops and corporate partner events.</li><li>Case studies and mock interviews with top-tier firms.</li></ul></article>
           <article class="deck__card panel"><span class="mono">Sep 2024 to present</span><h3>Juniper Scholars Fellow</h3><p class="card__org">Juniper Networks</p><ul class="points points--tight"><li>A competitive fellowship focused on academic and professional development for underrepresented students in tech.</li><li>Mentoring from Juniper engineers.</li><li>Workshops on technical and leadership skills.</li></ul></article>
