@@ -224,6 +224,12 @@
   <li><button type="button" data-go="3" aria-label="The wall"><span>Wall</span></button></li>
   <li><button type="button" data-go="4" aria-label="The bed"><span>Bed</span></button></li>
 </ol>
+<!-- phones (980 px and below): Previous / Next Project at the bottom of the screen while Projects is on it (site.js shows it;
+     the dock steps aside meanwhile, so the two never overlap) -->
+<div class="projbar" id="projbar" role="group" aria-label="Projects" hidden>
+  <button class="key key--sm" type="button" data-proj-step="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Previous Project</button>
+  <button class="key key--sm key--ink" type="button" data-proj-step="1">Next Project<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+</div>
 <button class="chev" type="button" id="chev" aria-label="Go to the next part of the room"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
 
 <!-- Free walking: a drag-to-look surface, an on-screen stick for touch, and a small heads-up bar. Shown only while exploring. -->
@@ -282,10 +288,15 @@
         </header>
         <ul class="points">
           <li>Built a full-stack Kubernetes observability experience with React, TypeScript, Grafana Scenes, Prometheus, OpenSearch and the Kubernetes APIs, bringing health, configuration and operational insight for <b>9 Kubernetes resource types</b> into one place.</li>
-          <li>Built <b>16 telemetry-driven dashboards</b> for pod-level performance (CPU, memory, storage, network, restarts and container health), cross-validated against Datadog.</li>
-          <li>Delivered <b>6+ exploration features</b>, including semantic search, favorites, hierarchical grouping, YAML manifest inspection, event visualization and pod comparison, cutting the time it takes to diagnose distributed-system issues.</li>
         </ul>
-        <ul class="stack" aria-label="Tools"><li>Kubernetes</li><li>React</li><li>TypeScript</li><li>Grafana Scenes</li><li>OpenTelemetry</li><li>Prometheus</li><li>Docker</li><li>AWS EKS</li></ul>
+        <details class="more" open>
+          <summary>More details</summary>
+          <ul class="points">
+            <li>Built <b>16 telemetry-driven dashboards</b> for pod-level performance (CPU, memory, storage, network, restarts and container health), cross-validated against Datadog.</li>
+            <li>Delivered <b>6+ exploration features</b>, including semantic search, favorites, hierarchical grouping, YAML manifest inspection, event visualization and pod comparison, cutting the time it takes to diagnose distributed-system issues.</li>
+          </ul>
+          <ul class="stack" aria-label="Tools"><li>Kubernetes</li><li>React</li><li>TypeScript</li><li>Grafana Scenes</li><li>OpenTelemetry</li><li>Prometheus</li><li>Docker</li><li>AWS EKS</li></ul>
+        </details>
       </article>
       <article class="job" id="exp-rsm" data-reveal>
         <header class="job__head">
@@ -294,10 +305,15 @@
         </header>
         <ul class="points">
           <li>Integrated AI tools into client-facing systems with a cross-functional team, speeding up data processing and client response times.</li>
-          <li>Developed and optimized backend code for internal support systems used by <b>500+ employees</b>, improving ticket resolution and cutting support handling time.</li>
-          <li>Helped deploy AI-powered automation in client onboarding platforms, speeding up onboarding and reducing manual input errors by <b>30%</b>.</li>
         </ul>
-        <ul class="stack" aria-label="Tools"><li>C#</li><li>Visual Studio 2022</li><li>Azure DevOps</li><li>AI automation</li></ul>
+        <details class="more" open>
+          <summary>More details</summary>
+          <ul class="points">
+            <li>Developed and optimized backend code for internal support systems used by <b>500+ employees</b>, improving ticket resolution and cutting support handling time.</li>
+            <li>Helped deploy AI-powered automation in client onboarding platforms, speeding up onboarding and reducing manual input errors by <b>30%</b>.</li>
+          </ul>
+          <ul class="stack" aria-label="Tools"><li>C#</li><li>Visual Studio 2022</li><li>Azure DevOps</li><li>AI automation</li></ul>
+        </details>
       </article>
       <article class="job" id="exp-uml" data-reveal>
         <header class="job__head">
@@ -306,9 +322,14 @@
         </header>
         <ul class="points">
           <li>Supported database development projects with university staff, improving data accessibility across departments.</li>
-          <li>Worked with Salesforce and Microsoft 365 records to reduce redundancies and strengthen reporting accuracy.</li>
         </ul>
-        <ul class="stack" aria-label="Tools"><li>Salesforce</li><li>Microsoft 365</li><li>SQL</li></ul>
+        <details class="more" open>
+          <summary>More details</summary>
+          <ul class="points">
+            <li>Worked with Salesforce and Microsoft 365 records to reduce redundancies and strengthen reporting accuracy.</li>
+          </ul>
+          <ul class="stack" aria-label="Tools"><li>Salesforce</li><li>Microsoft 365</li><li>SQL</li></ul>
+        </details>
       </article>
       <article class="job job--edu" id="exp-edu" data-reveal>
         <header class="job__head">
@@ -405,23 +426,29 @@
           <h3>Homework Tracker Extension</h3>
           <p class="pp__when mono">Sep 2026 to present</p>
           <p>A Chrome extension that connects to Canvas and puts every assignment, exam and work shift on one calendar. It syncs on an interval you choose and opens as a popup or in a full tab.</p>
-          <ul class="points points--tight">
-            <li>Three views: a Class Calendar of everything due, By Class with a card per course, and a Work Calendar for shifts that shows the next one and totals the month’s hours.</li>
-            <li>Each class keeps one colour across its chips and calendar dots, and custom alerts such as exams sit above the classes with an on/off toggle.</li>
-            <li>Notes for any day, and a progress ring that counts what’s done.</li>
-            <li>Import and export, and light and dark themes.</li>
-          </ul>
+          <details class="more" open>
+            <summary>More details</summary>
+            <ul class="points points--tight">
+              <li>Three views: a Class Calendar of everything due, By Class with a card per course, and a Work Calendar for shifts that shows the next one and totals the month’s hours.</li>
+              <li>Each class keeps one colour across its chips and calendar dots, and custom alerts such as exams sit above the classes with an on/off toggle.</li>
+              <li>Notes for any day, and a progress ring that counts what’s done.</li>
+              <li>Import and export, and light and dark themes.</li>
+            </ul>
+          </details>
           <ul class="stack"><li>JavaScript</li><li>Chrome MV3</li><li>Service Workers</li><li>Canvas API</li></ul>
         </div>
         <div class="pp" id="pp-1" role="tabpanel" aria-labelledby="tab-1">
           <h3>Cryptocurrency Investment App</h3>
           <p class="pp__when mono">Jun to Dec 2025</p>
           <p>A multi-tab mobile app built in Flutter with five working screens: Dashboard, Invest, News, Learn and Settings.</p>
-          <ul class="points points--tight">
-            <li>Persistent Settings tab using SharedPreferences, so choices survive app restarts.</li>
-            <li>Custom login screen with a frosted-glass UI and animated slide-up transitions.</li>
-            <li>Tracked down and fixed navigation bugs so all five tabs render correctly.</li>
-          </ul>
+          <details class="more" open>
+            <summary>More details</summary>
+            <ul class="points points--tight">
+              <li>Persistent Settings tab using SharedPreferences, so choices survive app restarts.</li>
+              <li>Custom login screen with a frosted-glass UI and animated slide-up transitions.</li>
+              <li>Tracked down and fixed navigation bugs so all five tabs render correctly.</li>
+            </ul>
+          </details>
           <ul class="stack"><li>Dart</li><li>Flutter</li><li>Mobile</li><li>SharedPreferences</li></ul>
           <p class="fine">Sample screens. Some values shown are placeholders.</p>
         </div>
@@ -429,13 +456,16 @@
           <h3>This Portfolio: a room you can walk through</h3>
           <p class="pp__when mono">Summer 2025 to present, in 3D since 2026</p>
           <p>The site you’re on: my bedroom, modelled in Blender and drawn live with three.js. Its lighting is baked into four layers (night, the lamps, the desk lamp and daylight) that blend in real time as a day and night cycle passes outside the window. Textures are KTX2 and the geometry is meshopt-compressed to keep the download small.</p>
-          <ul class="points points--tight">
-            <li>Scroll for a guided tour, or walk the room yourself, where the walls and furniture stop you as they would in person.</li>
-            <li>19 things to find, each opening its story in a drawer, and a counter that keeps track of what you’ve seen.</li>
-            <li>Three toys: a Rubik’s cube you can turn, a guitar rhythm game, and a record player with a crate of public-domain and CC0 recordings.</li>
-            <li>Without WebGL or JavaScript you get a still of the room and every section. On Save-Data or a slow connection it shows the still first and loads the room when you ask.</li>
-            <li>The resolution adapts to how fast the device draws, so it stays smooth on laptops and phones.</li>
-          </ul>
+          <details class="more" open>
+            <summary>More details</summary>
+            <ul class="points points--tight">
+              <li>Scroll for a guided tour, or walk the room yourself, where the walls and furniture stop you as they would in person.</li>
+              <li>19 things to find, each opening its story in a drawer, and a counter that keeps track of what you’ve seen.</li>
+              <li>Three toys: a Rubik’s cube you can turn, a guitar rhythm game, and a record player with a crate of public-domain and CC0 recordings.</li>
+              <li>Without WebGL or JavaScript you get a still of the room and every section. On Save-Data or a slow connection it shows the still first and loads the room when you ask.</li>
+              <li>The resolution adapts to how fast the device draws, so it stays smooth on laptops and phones.</li>
+            </ul>
+          </details>
           <ul class="stack"><li>three.js</li><li>Blender</li><li>JavaScript</li><li>KTX2</li><li>GitHub Pages</li></ul>
           <a class="key key--sm" href="https://github.com/MMur2x/PersonalWebsite" target="_blank" rel="noopener">View the source</a>
         </div>
@@ -443,10 +473,13 @@
           <h3>QR Code Generator</h3>
           <p class="pp__when mono">Fall 2024</p>
           <p>A Python tool that turns links and images into custom QR codes, built to make sharing resources easier for individuals and small businesses.</p>
-          <ul class="points points--tight">
-            <li>Takes a link or an image and produces a QR code you can download and share.</li>
-            <li>Made for people who need a quick way to hand out a resource across platforms.</li>
-          </ul>
+          <details class="more" open>
+            <summary>More details</summary>
+            <ul class="points points--tight">
+              <li>Takes a link or an image and produces a QR code you can download and share.</li>
+              <li>Made for people who need a quick way to hand out a resource across platforms.</li>
+            </ul>
+          </details>
           <ul class="stack"><li>Python</li><li>PyCharm</li></ul>
         </div>
       </div>

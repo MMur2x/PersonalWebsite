@@ -570,6 +570,13 @@
     });
   }
 
+  /* ------------------------------------------------------------ "More details" (a project's points, a role's other points and
+     tools): closed on phones (980 px and below), where its summary opens it; open on wider screens, where the summary is not
+     shown. Without JavaScript it stays open, as written in the page. */
+  var phoneMq = window.matchMedia('(max-width: 980px)');
+  function setMore() { $$('details.more').forEach(function (d) { d.open = !phoneMq.matches; }); }
+  setMore(); if (phoneMq.addEventListener) phoneMq.addEventListener('change', setMore);
+
   /* ------------------------------------------------------------ project stage: a four-sided ring that turns */
   (function show() {
     var ring = $('#ring'); if (!ring) return;
@@ -628,18 +635,36 @@
       panels.forEach(function (p, i) { p.hidden = i !== idx; p.classList.toggle('is-on', i === idx); });
       if (countEl) countEl.textContent = (idx + 1) + ' / ' + len;
       pick(at[idx], false);
+      var row = tabs[idx].parentNode;   // phones: the chooser is a row of chips; keep the current one in view (the row scrolls, never the page)
+      if (row.scrollWidth > row.clientWidth + 2) row.scrollTo({ left: Math.max(0, tabs[idx].offsetLeft - 16), behavior: calm ? 'auto' : 'smooth' });
       if (focus) tabs[idx].focus();
     }
     tabs.forEach(function (t, i) {
-      t.addEventListener('click', function () { go(i); });
+      t.addEventListener('click', function () { go(i); toTop(); });
       t.addEventListener('keydown', function (e) {
         if (e.key === 'ArrowDown' || e.key === 'ArrowRight') { e.preventDefault(); go(idx + 1, true); }
         if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') { e.preventDefault(); go(idx - 1, true); }
       });
     });
     var prev = $('#showPrev'), next = $('#showNext');
-    if (prev) prev.addEventListener('click', function () { go(idx - 1); });
-    if (next) next.addEventListener('click', function () { go(idx + 1); });
+    if (prev) prev.addEventListener('click', function () { go(idx - 1); toTop(); });
+    if (next) next.addEventListener('click', function () { go(idx + 1); toTop(); });
+    // phones: changing project from further down brings you back to the top of it (the chooser and the photo)
+    var showTop = $('#show');
+    function toTop() {
+      if (!phoneMq.matches || !showTop) return; var r = showTop.getBoundingClientRect();
+      if (r.top < 0 || r.top > window.innerHeight * .6) showTop.scrollIntoView({ block: 'start', behavior: calm ? 'auto' : 'smooth' });
+    }
+    // phones: Previous / Next Project in a bar at the bottom while Projects fills the middle of the screen (not while the page's
+    // own Previous / Next are on screen, nor while walking, in a drawer or a game: site.css). The dock steps aside meanwhile.
+    var bar = $('#projbar'), barSeen = false, navSeen = false;
+    function paintBar() { var on = phoneMq.matches && barSeen && !navSeen; bar.hidden = !on; root.classList.toggle('projbar-on', on); }
+    if (bar && showTop && 'IntersectionObserver' in window) {
+      $$('[data-proj-step]', bar).forEach(function (b) { b.addEventListener('click', function () { go(idx + (+b.getAttribute('data-proj-step'))); toTop(); }); });
+      new IntersectionObserver(function (es) { barSeen = es[0].isIntersecting; paintBar(); }, { rootMargin: '-35% 0px -35% 0px' }).observe(showTop);
+      if (next) new IntersectionObserver(function (es) { navSeen = es[0].isIntersecting; paintBar(); }).observe(next);
+      if (phoneMq.addEventListener) phoneMq.addEventListener('change', paintBar);
+    }
     var stage = $('.show__stage'), sx = null;
     stage.addEventListener('pointerdown', function (e) { sx = e.clientX; });
     stage.addEventListener('pointerup', function (e) { if (sx === null) return; var dx = e.clientX - sx; sx = null; if (Math.abs(dx) > 46) go(idx + (dx < 0 ? 1 : -1)); });

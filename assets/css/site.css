@@ -1177,3 +1177,88 @@ body.dim .nav { background: rgba(30, 26, 22, .97); -webkit-backdrop-filter: blur
   body.dim .chev { left: auto; right: clamp(16px, 1.8vw, 26px); margin-left: 0; }
 }
 @media (max-width: 1339px) { body.dim .rail { opacity: 0; visibility: hidden; transition: opacity .3s, visibility 0s linear .3s; } }
+
+/* ---------------------------------------------------------------- "More details": on wide screens just the points (no summary,
+   always open); on phones (980 px and below) a 44 px summary with an amber chevron opens them. */
+.more > summary { display: none; }
+.more > :not(summary) + :not(summary) { margin-top: 10px; }
+.job .points + .more { margin-top: -4px; }
+.job .more > :not(summary) + :not(summary) { margin-top: 14px; }
+@media (max-width: 980px) {
+  .js .more > summary { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 6px 0 2px; border-radius: 10px; cursor: pointer; list-style: none; font-weight: 700; color: var(--ink); -webkit-tap-highlight-color: transparent; }
+  .more > summary::-webkit-details-marker { display: none; }
+  .more > summary::after { content: ""; width: 8px; height: 8px; margin-top: -4px; border-right: 2.5px solid var(--accent); border-bottom: 2.5px solid var(--accent); transform: rotate(45deg); transition: transform .25s var(--ease), margin .25s var(--ease); }
+  .more[open] > summary::after { margin-top: 4px; transform: rotate(-135deg); }
+  .more > summary:focus-visible { outline: 2.5px solid var(--focus); outline-offset: 2px; }
+  .job .more > summary { color: #1c1610; } .job .more > summary::after { border-color: #94541d; }
+  .job .more > summary:focus-visible { outline-color: #94541d; }
+  .job .points + .more { margin-top: -8px; }
+  .more[open] > summary + * { margin-top: 2px; }
+}
+
+/* ---------------------------------------------------------------- Projects on a phone (980 px and below), top to bottom: the
+   chooser (a row of chips that stays under the nav while Projects is on screen, fading at its edges), the photo (at most
+   about 42% of the screen), its screenshot control, the title, dates and summary, "More details", the stack and the source,
+   then Previous / Next. Each chip shows the project's name; its year and kind are read out with it. */
+@media (max-width: 980px) {
+  .show { --sh: min(39vh, 400px); --sh: min(39dvh, 400px); gap: 12px; }
+  .show__tabs { position: sticky; top: calc(var(--nav-h) + 2px); z-index: 4; display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; overscroll-behavior-x: contain;
+    margin-inline: calc(50% - 50vw); padding: 6px calc(50vw - 50%) 9px; background: rgba(18, 15, 12, .95); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+    -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 14px, #000 calc(100% - 34px), transparent); mask-image: linear-gradient(90deg, transparent 0, #000 14px, #000 calc(100% - 34px), transparent); }
+  .show__tabs::-webkit-scrollbar { display: none; }
+  .show__tabs .tab { flex: none; scroll-snap-align: start; display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 999px; box-shadow: 0 3px 0 var(--key-edge); }
+  .show__tabs .tab[aria-selected="true"] { transform: none; box-shadow: 0 1px 0 var(--key-ink-edge); }
+  .show__tabs .tab b { font-size: .95rem; white-space: nowrap; }
+  .show__tabs .tab .mono { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .shots { margin-top: 10px; gap: 6px; }
+  .pp { padding: 16px 18px 14px; gap: 6px; }
+  .pp h3 { font-size: 1.4rem; }
+  #projects .show :focus, #projects .pp h3, #show { scroll-margin-top: 12px; }
+  #projects .show__panels :focus, #projects .show__mid :focus, #projects .show__nav :focus { scroll-margin-top: 72px; }   /* clear of the chooser too */
+}
+@media (max-width: 640px) { .shots { --th: 48px; } }
+
+/* the bar: 48 px (plus the phone's safe area), the full width, two equal buttons */
+@media (max-width: 980px) {
+  .projbar { position: fixed; z-index: 7; left: 0; right: 0; bottom: 0; display: flex; gap: 10px; padding: 2px 12px calc(2px + env(safe-area-inset-bottom, 0px));
+    background: rgba(22, 19, 16, .97); border-top: 1px solid var(--edge); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+  .projbar .key { flex: 1 1 0; min-width: 0; min-height: 44px; padding-inline: 10px; box-shadow: 0 2px 0 var(--ke); }
+  .projbar .key:active { transform: translateY(2px); box-shadow: none; }
+  :root.projbar-on { --lane: calc(108px + env(safe-area-inset-bottom, 0px)); }
+  :root.projbar-on:not(.exploring):not(.drawer-open):not(.playing) .dock { opacity: 0; visibility: hidden; pointer-events: none; }
+  :root.projbar-on .chev { bottom: calc(60px + env(safe-area-inset-bottom, 0px)); }
+}
+.exploring .projbar, .drawer-open .projbar, .playing .projbar, html:not(.js) .projbar { display: none !important; }
+@media (min-width: 981px) { .projbar { display: none !important; } }
+
+/* ---------------------------------------------------------------- About & leadership on a phone: the portrait beside the start
+   of the bio, the facts as compact rows, then the chips and the deck; the card a little smaller so About and one card read
+   in about a screen and a half. A sideways swipe on the card turns it (site.js). */
+@media (max-width: 860px) {
+  .about { gap: 18px; }
+  .about__me { display: flow-root; }
+  .about__me > * + * { margin-top: 14px; }
+  .about__me .portrait { float: left; width: 78px; margin: 4px 16px 6px 0; border-radius: 20px; }
+  .about__me .portrait + p { margin-top: 0; }
+  .about .facts { clear: both; }
+  .about .facts { gap: 0; padding: 2px 12px; border-radius: 14px; border: 1px solid var(--line); background: color-mix(in srgb, var(--ink) 4%, transparent); }
+  .about .fact { padding: 9px 0; border: 0; border-radius: 0; background: none; }
+  .about .fact + .fact { border-top: 1px solid var(--line); }
+  .about .fact dd { line-height: 1.35; }
+  .deck { padding-top: 18px; }
+  .deck__card { --pad: 22px; padding: var(--pad) 20px 20px 22px; gap: 10px; min-height: 0; }
+  .deck__card > .mono:first-child { padding-bottom: 4px; margin-bottom: 6px; }
+  .deck__card h3 { font-size: 1.45rem; }
+  .deck__card .points--tight { gap: 10px; font-size: 1rem; line-height: 1.55; padding-left: 20px; }
+  .deck__card::after { font-size: 2.1rem; }
+}
+@media (max-width: 480px) and (min-width: 375px) {   /* Previous card, 1 / 6, Next card fit one row from 375 px */
+  .deck__nav { flex-wrap: nowrap; justify-content: space-between; }
+  .deck__nav > .mono { order: 0; flex-basis: auto; }
+  .deck__nav .key { flex: 0 1 auto; }
+}
+@media (max-width: 860px) {
+  #about .head { margin-bottom: 22px; }
+  .about__latest { font-size: .88rem; gap: 8px 10px; }
+  .about__latest a.outbtn { padding: 0 12px; }
+}
