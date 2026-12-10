@@ -676,15 +676,13 @@ body.dim .layers, body.dim .spots, body.dim .steps { opacity: 0; pointer-events:
 .dock__walk[aria-pressed="true"] { background: var(--glow); color: #1d1610; --k: var(--glow); --ke: #9a6428; --kt: #1d1610; border-color: #f6cf9a; }
 .stick { position: fixed; z-index: 7; left: 22px; bottom: calc(26px + env(safe-area-inset-bottom, 0px)); width: 124px; height: 124px; border-radius: 50%; touch-action: none; background: radial-gradient(circle, rgba(238, 178, 106, .1), rgba(22, 19, 16, .62)); border: 1.5px solid rgba(255, 238, 214, .34); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); display: none; }
 .stick__knob { position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, #e9c79a 60%, #b98a52); box-shadow: 0 8px 20px rgba(0, 0, 0, .5); will-change: transform; }
-/* touch-only devices (phones, tablets): no input can hover. A desktop or laptop with a mouse or touchpad never gets the stick or
-   the touch layout, even with a touchscreen as well (it used to: such a PC reports a coarse pointer that can't hover). Chromium
-   reports any-hover: none as soon as one input can't hover, so the test is "not any-hover: hover" (nested for older browsers) */
-@media (pointer: coarse) { @media not all and (any-hover: hover) {
-  .exploring .stick { display: block; }
-  .hud__keys, .hud__desk { display: none; } .hud__touch { display: inline; }
-  .exploring .dock { left: auto; right: 16px; bottom: calc(22px + env(safe-area-inset-bottom, 0px)); }
-  .exploring .dock__walk { display: none; }
-} }
+/* phones and tablets only (html.is-handheld, set by the kind of device in index.html's first script): the walking stick and the
+   touch layout. Every PC gets the desktop layout, touchscreen or not: hover/pointer media queries can't tell a touchscreen PC
+   from a tablet (Chrome on Windows may report a coarse pointer and no hover for one) */
+.is-handheld.exploring .stick { display: block; }
+.is-handheld .hud__keys, .is-handheld .hud__desk { display: none; } .is-handheld .hud__touch { display: inline; }
+.is-handheld.exploring .dock { left: auto; right: 16px; bottom: calc(22px + env(safe-area-inset-bottom, 0px)); }
+.is-handheld.exploring .dock__walk { display: none; }
 @media (max-width: 640px) { .hud { left: 12px; right: 12px; transform: none; justify-content: space-between; top: calc(var(--nav-h) + 14px); animation: none; } .hud__tip { font-size: .64rem; white-space: normal; } .dock__walk { padding-inline: 13px; } }
 .no-webgl [data-explore], html:not(.js) [data-explore], .no-webgl .hud, .no-webgl .stick { display: none; }
 /* the walk controls exist only while walking: never during loading or the intro, and they step aside for a drawer or a game */
@@ -795,7 +793,7 @@ body.dim .dock__walk::before, body.dim .dock__walk .sheen::after { animation-pla
 @keyframes noteArrow { 0%, 100% { transform: translateY(-3px); } 50% { transform: translateY(4px); } }
 @keyframes noteArrowUp { 0%, 100% { transform: translateY(3px); } 50% { transform: translateY(-4px); } }
 .for-touch, .walknote__arrow--up { display: none; }
-@media (pointer: coarse) { @media not all and (any-hover: hover) { .for-touch { display: inline; } .walknote__arrow--up { display: block; } .for-pointer, .walknote__arrow--down { display: none; } } }
+.is-handheld .for-touch { display: inline; } .is-handheld .walknote__arrow--up { display: block; } .is-handheld .for-pointer, .is-handheld .walknote__arrow--down { display: none; }
 .has-scrolled .walknote { opacity: 0; translate: 0 10px; }
 .has-scrolled .walknote__arrow, .js:not(.is-revealed) .walknote__arrow { animation-play-state: paused; }
 @media (prefers-reduced-motion: reduce) { .walknote__arrow { animation: none; } .walknote { transition: none; } }
@@ -848,7 +846,7 @@ body.dim .found { background: rgba(22, 19, 16, .94); }
 .playchip:hover > span, .playchip:focus-visible > span, .playchip.is-hot > span { background: #eeb26a; color: #14110e; border-color: #fff4e2; }
 .playchip:focus-visible { outline: none; }
 .playchip:focus-visible > span { box-shadow: 0 0 0 3px var(--focus), 0 10px 26px -10px rgba(0, 0, 0, .85); }
-@media (pointer: coarse) { @media not all and (any-hover: hover) { .playchip > span { min-height: 46px; font-size: .95rem; } } }
+.is-handheld .playchip > span { min-height: 46px; font-size: .95rem; }
 .room-hover, .room-hover body, .room-hover .lookpad { cursor: pointer; }
 /* the pinboard's four cards while the Projects drawer is open: room.js lays each button over its card (the room draws the grey
    glow on hover). Invisible but for the focus ring; hidden from everyone (and out of the tab order) while the drawer is shut. */
@@ -1010,7 +1008,7 @@ html:not(.js) .skills { grid-template-columns: minmax(0, 1fr); }
 .hud__help { width: 36px; height: 36px; flex: none; display: grid; place-items: center; border-radius: 999px; font: 800 .95rem/1 var(--sans); color: #fff; background: rgba(238, 178, 106, .16); border: 1px solid rgba(255, 238, 214, .32); cursor: pointer; }
 .hud__help:hover { background: rgba(238, 178, 106, .3); } .hud__help:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .hud__touch b { font-weight: 800; color: #fff; }
-@media (pointer: coarse) { @media not all and (any-hover: hover) { .hud__help { width: 44px; height: 44px; } } }
+.is-handheld .hud__help { width: 44px; height: 44px; }
 .keycard { width: min(860px, 100% - 24px); max-width: none; max-height: min(88vh, 760px); max-height: min(88dvh, 760px); padding: 0; border: 1px solid rgba(255, 238, 214, .22); border-radius: 20px; background: rgba(24, 20, 17, .97); color: #f4efe6; box-shadow: 0 30px 80px -30px rgba(0, 0, 0, .9); overflow: auto; overscroll-behavior: contain; }
 .keycard::backdrop { background: rgba(10, 8, 6, .5); }
 .keycard[open] { animation: hudin .3s var(--ease) both; }
@@ -1023,7 +1021,7 @@ html:not(.js) .skills { grid-template-columns: minmax(0, 1fr); }
 .keycard__table tbody th { width: 9.5em; font-weight: 750; color: #fff; }
 .keycard__table td { width: 45%; }
 .keycard kbd { min-width: 22px; height: 22px; display: inline-grid; place-items: center; padding: 0 5px; margin: 1px; border-radius: 6px; font: 700 .74rem/1 var(--sans); color: #fff; background: rgba(238, 178, 106, .16); border: 1px solid rgba(255, 238, 214, .3); box-shadow: 0 2px 0 rgba(255, 238, 214, .22); }
-@media (pointer: coarse) { @media not all and (any-hover: hover) { .keycard__keys { display: none; } .keycard__table td { width: auto; } } }   /* a touch-only phone has no keys */
+.is-handheld .keycard__keys { display: none; } .is-handheld .keycard__table td { width: auto; }   /* a phone or tablet has no keys */
 @media (max-width: 640px) { .keycard__table, .keycard__table tbody, .keycard__table tr, .keycard__table th, .keycard__table td { display: block; width: auto !important; } .keycard__table thead { display: none; } .keycard__table tbody th { padding-bottom: 2px; } .keycard__table td { border-top: 0; padding-top: 2px; font-size: 1rem; } }
 @media (prefers-reduced-motion: reduce) { .keycard[open] { animation: none; } }
 

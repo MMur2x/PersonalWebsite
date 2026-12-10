@@ -28,6 +28,15 @@
 <meta name="theme-color" content="#0c0a08">
 <meta name="color-scheme" content="dark">
 <script>(function (d) { d.classList.add('js', 'room-wait');
+  // phone or tablet ("handheld"), decided once by the kind of device, never by hover/pointer media queries: Chrome on a
+  // Windows touchscreen PC can report a coarse pointer and no hover, exactly like a tablet. Handhelds get the walking stick and
+  // the touch wording ("Tap"); every PC (Windows, real Macs, Linux, ChromeOS) gets the desktop layout, touchscreen or not.
+  // Android tablets say Android; iPadOS says Macintosh but has touch points. ?stick=1 / ?stick=0 force it (checks only).
+  try {
+    var hu = navigator.userAgentData, ua = navigator.userAgent, hf = /[?&]stick=([01])/.exec(location.search);
+    var hh = hf ? hf[1] === '1' : !!((hu && hu.mobile === true) || /Android|iPhone|iPod|iPad/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1));
+    window.__handheld = hh; d.classList.toggle('is-handheld', hh);
+  } catch (e) { window.__handheld = false; }
   // arriving at a section (#work, or from an old page address): jump straight there, not a long smooth scroll through the room
   if (location.hash.length > 1) { d.style.scrollBehavior = 'auto'; addEventListener('load', function () { setTimeout(function () { d.style.scrollBehavior = ''; }, 100); }); }
   // the room's big downloads start now, not once room.js has run (~2 s later on a phone). The same file and conditions as
@@ -44,7 +53,7 @@
 <link rel="preload" href="assets/images/room-still.webp" as="image" type="image/webp" media="(min-aspect-ratio: 801/1000)" fetchpriority="high">
 <link rel="preload" href="assets/images/room-still-portrait.webp" as="image" type="image/webp" media="(max-aspect-ratio: 4/5)" fetchpriority="high">
 <link rel="preload" href="assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/css/site.css?v=219">
+<link rel="stylesheet" href="assets/css/site.css?v=220">
 </head>
 <body>
 <!-- The room. It is fixed behind the whole page and never leaves the screen. -->
@@ -581,7 +590,7 @@
 <p class="sr-only" id="rewardLive" aria-live="polite"></p>
 
 
-<script src="assets/js/room.js?v=232" defer></script>
+<script src="assets/js/room.js?v=233" defer></script>
 <script src="assets/js/found.js?v=1" defer></script>
 <script src="assets/js/site.js?v=216" defer></script>
 </body>
