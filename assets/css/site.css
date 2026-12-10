@@ -1063,3 +1063,13 @@ html:not(.js) .skills { grid-template-columns: minmax(0, 1fr); }
 .playui .howcard__foot { margin-top: 18px; display: flex; flex-wrap: wrap; gap: 8px; }
 .playui .howcard__go { min-height: 44px; padding: 12px 20px; font-size: .95rem; font-weight: 700; border-radius: 12px; }
 @media (max-width: 640px) { .playui .howcard__list { font-size: 1rem; } }
+
+/* ---------------------------------------------------------------- Previous Project / Next Project, Previous card / Next card:
+   the full names always. Where the three (button, count, button) cannot share a row, the count goes above and the two buttons
+   share the row below, each half of it, at least 44 px tall. */
+.show__nav .key, .deck__nav .key { min-height: 44px; }
+@media (max-width: 480px) {
+  .show__nav, .deck__nav { flex-wrap: wrap; justify-content: center; gap: 10px; }
+  .show__nav > .mono, .deck__nav > .mono { order: -1; flex-basis: 100%; text-align: center; }
+  .show__nav .key, .deck__nav .key { flex: 1 1 0; min-width: 0; padding-inline: 10px; }
+}
