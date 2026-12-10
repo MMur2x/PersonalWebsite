@@ -467,6 +467,15 @@
     new MutationObserver(paintHere).observe(document.body, { attributes: true, attributeFilter: ['class'] });   // in and out of the details (body.dim)
   }
 
+  // wide screens: the list of roles beside the Experience cards marks the one in the middle of the screen
+  var roleLinks = $$('.jobs__index a');
+  if (roleLinks.length && 'IntersectionObserver' in window) {
+    var roleIO = new IntersectionObserver(function (es) {
+      es.forEach(function (e) { if (e.isIntersecting) roleLinks.forEach(function (a) { a.setAttribute('aria-current', a.getAttribute('href') === '#' + e.target.id ? 'true' : 'false'); }); });
+    }, { rootMargin: '-42% 0px -52% 0px' });
+    $$('.job').forEach(function (j) { roleIO.observe(j); });
+  }
+
   /* ------------------------------------------------------------ the speaker: one switch for every sound (room.js keeps the master
      volume). Off until you press it or start a guitar song; this visit only. */
   var soundBtn = $('#soundBtn');
