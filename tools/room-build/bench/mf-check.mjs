@@ -53,17 +53,57 @@ const T = {
     ok("stick: not back after Back (back/forward cache)", !(await stickShown(p)) && !(await p.evaluate(() => document.documentElement.classList.contains("exploring"))));
     ok("stick: no errors", !p.errs.length, p.errs); await p.close();
   },
-  async desktopStick() {   // a desktop never shows the joystick: a plain mouse PC, and one with a touchscreen too (its primary pointer is
-    // coarse and can't hover, but a mouse or touchpad can: Blink's own pointer settings make that machine)
-    const TOUCH_PC = "--blink-settings=primaryPointerType=2,availablePointerTypes=6,primaryHoverType=1,availableHoverTypes=3";
-    for (const [name, flag] of [["mouse", null], ["touchscreen PC", TOUCH_PC]]) {
-      const bb = flag ? await launch({ headless: false, args: ["--window-size=1460,1000", "--ignore-gpu-blocklist", flag] }) : b;
-      const p = await bb.newPage(); await p.setViewport({ width: 1440, height: 900 });
+  async desktopStick() {   // the walking stick by kind of device, while walking: never on a PC (touchscreen or not), always on a phone or tablet.
+    // Each profile: a real user agent (and client hints), its screen, touch, and for the touchscreen PCs Blink's own pointer settings
+    // (a coarse pointer and no hover at all: what Chrome on a Windows touchscreen PC can report, the case that broke).
+    // Screens of each one, walking, go to <repo>/tmp/stick-fix/.
+    const CH = v => `Mozilla/5.0 ${v} AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36`;
+    const SAF = v => `Mozilla/5.0 ${v} AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Safari/605.1.15`;
+    const COARSE = "--blink-settings=primaryPointerType=2,availablePointerTypes=2,primaryHoverType=1,availableHoverTypes=1";
+    const P = [
+      { id: "a-windows-mouse", ua: CH("(Windows NT 10.0; Win64; x64)"), plat: "Windows", vp: [1440, 900, 1], hand: false, keys: true },
+      { id: "b-windows-touch-laptop", ua: CH("(Windows NT 10.0; Win64; x64)"), plat: "Windows", vp: [1366, 768, 1], touch: 10, flag: COARSE, hand: false, keys: true, extra: true },
+      { id: "c-mac-trackpad", ua: CH("(Macintosh; Intel Mac OS X 10_15_7)"), plat: "macOS", vp: [1440, 900, 2], noTouch: true, hand: false },   // a real Mac has no touch points (this test PC has 10: hide them)
+      { id: "d-chromeos-touch", ua: CH("(X11; CrOS x86_64 15633.69.0)"), plat: "Chrome OS", vp: [1366, 768, 1], touch: 10, flag: COARSE, hand: false },
+      { id: "e-android-pixel7", ua: CH("(Linux; Android 14; Pixel 7)").replace("Safari/537.36", "Mobile Safari/537.36"), plat: "Android", mobile: true, vp: [412, 915, 2.625], touch: 5, phone: true, hand: true },
+      { id: "f-iphone14", ua: SAF("(iPhone; CPU iPhone OS 17_4 like Mac OS X)").replace("Safari/605", "Mobile/15E148 Safari/605"), plat: "iOS", mobile: true, vp: [390, 844, 3], touch: 5, phone: true, hand: true },
+      { id: "g-ipad-macstyle-ua", ua: SAF("(Macintosh; Intel Mac OS X 10_15_7)"), plat: "macOS", vp: [820, 1180, 2], touch: 5, phone: true, hand: true },
+      { id: "h-android-tablet", ua: CH("(Linux; Android 14; SM-X710)"), plat: "Android", vp: [800, 1280, 2], touch: 10, phone: true, hand: true },
+    ];
+    const shots = new URL("../../../tmp/stick-fix/", import.meta.url); (await import("node:fs")).mkdirSync(shots, { recursive: true });
+    for (const d of P) {
+      const bb = d.flag ? await launch({ headless: false, args: ["--window-size=1460,1000", "--ignore-gpu-blocklist", d.flag] }) : b;
+      const p = await bb.newPage(); p.errs = []; p.on("pageerror", e => p.errs.push(e.message));
+      const cdp = await p.createCDPSession();
+      await p.setViewport({ width: d.vp[0], height: d.vp[1], deviceScaleFactor: d.vp[2], isMobile: !!d.phone, hasTouch: !!d.touch });
+      await cdp.send("Network.setUserAgentOverride", { userAgent: d.ua, userAgentMetadata: { platform: d.plat, platformVersion: "", architecture: "x86", model: d.id.includes("pixel") ? "Pixel 7" : "", mobile: !!d.mobile, brands: [{ brand: "Chromium", version: "124" }] } });
+      if (d.touch) await cdp.send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: d.touch });
+      if (d.noTouch) await p.evaluateOnNewDocument(() => Object.defineProperty(Navigator.prototype, "maxTouchPoints", { get: () => 0 }));
       await p.goto(base + "?debug", { waitUntil: "load" });
       await p.waitForFunction(() => window.Room && Room.ready && Room.ready() && document.documentElement.classList.contains("is-revealed") && !document.documentElement.classList.contains("room-loading"), { timeout: 240000 }); await wait(2000);
-      if (flag) ok("desktop stick: touchscreen PC emulated", await p.evaluate(() => matchMedia("(pointer: coarse) and (hover: none) and (any-hover: hover)").matches));
-      await walk(p); const st = await p.evaluate(() => ({ exploring: Room.exploring(), d: getComputedStyle(document.getElementById("stick")).display }));
-      ok("desktop stick: none while walking (" + name + ")", st.exploring && st.d === "none", st); await p.close(); if (flag) await bb.close();
+      await walk(p); await wait(600);
+      const st = await p.evaluate(() => { const chip = document.querySelector(".playchip > span"), keys = document.querySelector(".keycard__keys"), hint = document.querySelector("[data-hint]");
+        return { handheld: document.documentElement.classList.contains("is-handheld"), exploring: Room.exploring(), stick: getComputedStyle(document.getElementById("stick")).display,
+          verb: chip ? chip.textContent.split(" ")[0] : null, keys: keys ? getComputedStyle(keys).display !== "none" : null, hint: hint ? hint.textContent : null,
+          mq: { coarse: matchMedia("(pointer: coarse)").matches, anyHover: matchMedia("(any-hover: hover)").matches }, touchPoints: navigator.maxTouchPoints }; });
+      await p.screenshot({ path: (await import("node:url")).fileURLToPath(new URL(d.id + ".png", shots)) });
+      const want = d.hand ? "block" : "none", verb = d.hand ? "Tap" : "Click";
+      ok(`device ${d.id}: ${d.hand ? "stick" : "no stick"}, "${verb}"`, st.exploring && st.handheld === d.hand && st.stick === want && st.verb === verb && (!st.hint || st.hint.startsWith(verb)), st);
+      if (d.keys) ok(`device ${d.id}: the controls card lists the keys`, st.keys === true);
+      if (d.extra) {   // a touchscreen PC: a finger still looks around and taps objects
+        ok(`device ${d.id}: emulated as coarse with no hover (the broken case)`, st.mq.coarse && !st.mq.anyHover, st.mq);
+        const w0 = await p.evaluate(() => __room.walker());
+        await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: 500, y: 420 }] });
+        for (let k = 1; k <= 10; k++) { await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: 500 + 14 * k, y: 420 }] }); await wait(16); }
+        await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); await wait(250);
+        const w1 = await p.evaluate(() => __room.walker());
+        ok(`device ${d.id}: a touch drag looks around`, Math.abs(w1.yaw - w0.yaw) > .2, { from: +w0.yaw.toFixed(3), to: +w1.yaw.toFixed(3) });
+        await stand(p, "records", 1.2); await wait(1500);
+        const [x, y] = await screenOf(p, "records"); await p.touchscreen.tap(x, y); await wait(2500);
+        ok(`device ${d.id}: tapping the record player opens it`, (await p.evaluate(() => Room.playing && Room.playing())) === "records");
+        await p.keyboard.press("Escape"); await wait(1500);
+      }
+      ok(`device ${d.id}: no errors`, !p.errs.length, p.errs); await p.close(); if (d.flag) await bb.close();
     }
   },
   async look() {
