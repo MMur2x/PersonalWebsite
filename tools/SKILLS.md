@@ -67,3 +67,27 @@ cache, timeout, concurrency). github-pages: the checks on `.nojekyll`, 404.html,
 custom-domain readiness. Skipped: every Jekyll step (this site is plain files from `main`), the deploy workflows (Pages keeps
 deploying from the branch), and its two shell scripts (read, not run: they need `dig`/`gh`/`jq` and stop early under
 `set -e`).
+
+## Projects, About & Leadership and navigation round
+
+| # | Skill | Repo | Commit | Licence |
+|---|---|---|---|---|
+| 11 | frontend-design | https://github.com/anthropics/skills (`skills/frontend-design` only) | `c82f95bc9d46711013adb11f692bcd915f559ce0` | Apache-2.0 (`skills/frontend-design/LICENSE.txt`) |
+
+Shallow-cloned to `C:\Users\Owner\Project_s\skill-src\anthropic-skills`, `SKILL.md` read in full. The copy already in
+`%USERPROFILE%\.claude\skills\frontend-design` from an earlier round is byte-for-byte the same folder (`diff -rq`: no
+differences), so nothing was copied over it.
+
+**11. frontend-design.** Used for the restraint it asks for more than for its boldness: the brief (this site's tan lamplight
+palette, cream cards, one amber accent, Inter, the existing 3D keys) wins, and the one place colour is spent is the leadership
+deck, where each card takes one of the room's string-light colours (amber, rose, teal, violet, green) as a 4 px bar, a soft
+gradient numeral, a role pill and its index row. Followed: no new fonts, no generic card kit or fade-up on everything, numbered
+markers only where the sequence is real (the six cards, 01-06, which the brief asked for), motion only where it says something
+(the deck's lean and glow, none under reduced motion). Skipped: its push for a distinctive display face and for a new aesthetic
+direction (the site already has one).
+
+Also used this round, already installed: ux-ui-a11y-audit (focus order, the menu's focus trap and focus return, 44 px targets,
+label-in-name for the renamed buttons and the "you are here" button), ux-ui-design-qa and web-quality-skills accessibility /
+core-web-vitals (no layout shift from the screenshot control: its caption keeps a fixed two-line height; lazy thumbnails;
+IntersectionObserver and CSS sticky instead of scroll handlers), and color-expert (the accent tones and their contrast,
+checked by `qa/color-audit.mjs`).

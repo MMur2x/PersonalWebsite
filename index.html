@@ -53,7 +53,7 @@
 <link rel="preload" href="assets/images/room-still.webp" as="image" type="image/webp" media="(min-aspect-ratio: 801/1000)" fetchpriority="high">
 <link rel="preload" href="assets/images/room-still-portrait.webp" as="image" type="image/webp" media="(max-aspect-ratio: 4/5)" fetchpriority="high">
 <link rel="preload" href="assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/css/site.css?v=220">
+<link rel="stylesheet" href="assets/css/site.css?v=221">
 </head>
 <body>
 <!-- The room. It is fixed behind the whole page and never leaves the screen. -->
@@ -72,12 +72,31 @@
     <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 27V9l11-5 11 5v18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M12 27V15h8v12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="17.6" cy="21" r="1.1" fill="currentColor"/></svg>
     <span>Mayne’s Room</span>
   </a>
+  <!-- Phones, on the detail pages: where you are ("Projects · This Portfolio"); pressing it opens the menu. site.js keeps it current. -->
+  <button class="nav__here" id="navHere" type="button" aria-controls="navLinks" aria-expanded="false" hidden><span id="navHereTxt"></span></button>
   <!-- On narrow screens (980 px and below) the section links fold into a panel opened by the menu button (#navMenu); on the
-       narrowest (480 px and below) the Résumé button moves into that panel too. site.js opens and closes it. -->
+       narrowest (480 px and below) the Résumé button moves into that panel too. site.js opens and closes it. In the panel each
+       section also lists what is in it (indented): the roles, the four projects and the six leadership cards, each opening
+       its own; those sub-links are only in the panel. -->
   <nav class="nav__links" id="navLinks" aria-label="Places in the room">
     <a href="#top" data-stop="1">Experience</a>
+    <a class="nav__sub" href="#exp-leap">LEAP Program</a>
+    <a class="nav__sub" href="#exp-fidelity">Fidelity</a>
+    <a class="nav__sub" href="#exp-rsm">RSM</a>
+    <a class="nav__sub" href="#exp-uml">UMass Lowell</a>
+    <a class="nav__sub" href="#exp-edu">Education</a>
     <a href="#top" data-stop="2">Projects</a>
+    <a class="nav__sub" href="#show" data-proj="0">Homework Tracker</a>
+    <a class="nav__sub" href="#show" data-proj="1">Crypto Investment App</a>
+    <a class="nav__sub" href="#show" data-proj="2">This Portfolio</a>
+    <a class="nav__sub" href="#show" data-proj="3">QR Code Generator</a>
     <a href="#top" data-stop="3">Leadership</a>
+    <a class="nav__sub" href="#leadIndex" data-card="0">NSBE</a>
+    <a class="nav__sub" href="#leadIndex" data-card="1">MLT</a>
+    <a class="nav__sub" href="#leadIndex" data-card="2">Juniper</a>
+    <a class="nav__sub" href="#leadIndex" data-card="3">SEO</a>
+    <a class="nav__sub" href="#leadIndex" data-card="4">Grow with Google</a>
+    <a class="nav__sub" href="#leadIndex" data-card="5">Campus communities</a>
     <a href="#top" data-stop="4">About</a>
     <a href="#contact">Contact</a>
     <button class="key key--ink key--sm nav__resume" type="button" data-resume>Résumé</button>
@@ -224,6 +243,12 @@
   <li><button type="button" data-go="3" aria-label="The wall"><span>Wall</span></button></li>
   <li><button type="button" data-go="4" aria-label="The bed"><span>Bed</span></button></li>
 </ol>
+<!-- phones (980 px and below): Previous / Next Project at the bottom of the screen while Projects is on it (site.js shows it;
+     the dock steps aside meanwhile, so the two never overlap) -->
+<div class="projbar" id="projbar" role="group" aria-label="Projects" hidden>
+  <button class="key key--sm" type="button" data-proj-step="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Previous Project</button>
+  <button class="key key--sm key--ink" type="button" data-proj-step="1">Next Project<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+</div>
 <button class="chev" type="button" id="chev" aria-label="Go to the next part of the room"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
 
 <!-- Free walking: a drag-to-look surface, an on-screen stick for touch, and a small heads-up bar. Shown only while exploring. -->
@@ -282,10 +307,15 @@
         </header>
         <ul class="points">
           <li>Built a full-stack Kubernetes observability experience with React, TypeScript, Grafana Scenes, Prometheus, OpenSearch and the Kubernetes APIs, bringing health, configuration and operational insight for <b>9 Kubernetes resource types</b> into one place.</li>
-          <li>Built <b>16 telemetry-driven dashboards</b> for pod-level performance (CPU, memory, storage, network, restarts and container health), cross-validated against Datadog.</li>
-          <li>Delivered <b>6+ exploration features</b>, including semantic search, favorites, hierarchical grouping, YAML manifest inspection, event visualization and pod comparison, cutting the time it takes to diagnose distributed-system issues.</li>
         </ul>
-        <ul class="stack" aria-label="Tools"><li>Kubernetes</li><li>React</li><li>TypeScript</li><li>Grafana Scenes</li><li>OpenTelemetry</li><li>Prometheus</li><li>Docker</li><li>AWS EKS</li></ul>
+        <details class="more" open>
+          <summary>More details</summary>
+          <ul class="points">
+            <li>Built <b>16 telemetry-driven dashboards</b> for pod-level performance (CPU, memory, storage, network, restarts and container health), cross-validated against Datadog.</li>
+            <li>Delivered <b>6+ exploration features</b>, including semantic search, favorites, hierarchical grouping, YAML manifest inspection, event visualization and pod comparison, cutting the time it takes to diagnose distributed-system issues.</li>
+          </ul>
+          <ul class="stack" aria-label="Tools"><li>Kubernetes</li><li>React</li><li>TypeScript</li><li>Grafana Scenes</li><li>OpenTelemetry</li><li>Prometheus</li><li>Docker</li><li>AWS EKS</li></ul>
+        </details>
       </article>
       <article class="job" id="exp-rsm" data-reveal>
         <header class="job__head">
@@ -294,10 +324,15 @@
         </header>
         <ul class="points">
           <li>Integrated AI tools into client-facing systems with a cross-functional team, speeding up data processing and client response times.</li>
-          <li>Developed and optimized backend code for internal support systems used by <b>500+ employees</b>, improving ticket resolution and cutting support handling time.</li>
-          <li>Helped deploy AI-powered automation in client onboarding platforms, speeding up onboarding and reducing manual input errors by <b>30%</b>.</li>
         </ul>
-        <ul class="stack" aria-label="Tools"><li>C#</li><li>Visual Studio 2022</li><li>Azure DevOps</li><li>AI automation</li></ul>
+        <details class="more" open>
+          <summary>More details</summary>
+          <ul class="points">
+            <li>Developed and optimized backend code for internal support systems used by <b>500+ employees</b>, improving ticket resolution and cutting support handling time.</li>
+            <li>Helped deploy AI-powered automation in client onboarding platforms, speeding up onboarding and reducing manual input errors by <b>30%</b>.</li>
+          </ul>
+          <ul class="stack" aria-label="Tools"><li>C#</li><li>Visual Studio 2022</li><li>Azure DevOps</li><li>AI automation</li></ul>
+        </details>
       </article>
       <article class="job" id="exp-uml" data-reveal>
         <header class="job__head">
@@ -306,9 +341,14 @@
         </header>
         <ul class="points">
           <li>Supported database development projects with university staff, improving data accessibility across departments.</li>
-          <li>Worked with Salesforce and Microsoft 365 records to reduce redundancies and strengthen reporting accuracy.</li>
         </ul>
-        <ul class="stack" aria-label="Tools"><li>Salesforce</li><li>Microsoft 365</li><li>SQL</li></ul>
+        <details class="more" open>
+          <summary>More details</summary>
+          <ul class="points">
+            <li>Worked with Salesforce and Microsoft 365 records to reduce redundancies and strengthen reporting accuracy.</li>
+          </ul>
+          <ul class="stack" aria-label="Tools"><li>Salesforce</li><li>Microsoft 365</li><li>SQL</li></ul>
+        </details>
       </article>
       <article class="job job--edu" id="exp-edu" data-reveal>
         <header class="job__head">
@@ -318,6 +358,16 @@
         <ul class="stack stack--plain" aria-label="Coursework"><li>Software Engineering I</li><li>Operating Systems</li><li>Organization of Programming Languages</li></ul>
       </article>
     </div>
+    <!-- wide screens: the roles above, listed beside them (their own titles and dates), the one on screen marked -->
+    <nav class="jobs__index" aria-label="Roles">
+      <ol>
+        <li><a href="#exp-leap"><b>Software Engineer, LEAP Program</b><span>Fidelity Investments · Full-time</span></a></li>
+        <li><a href="#exp-fidelity"><b>Software Engineer Intern</b><span>Fidelity Investments · Jun – Aug 2026</span></a></li>
+        <li><a href="#exp-rsm"><b>Information Technology Intern</b><span>RSM US LLP · Jun – Aug 2025</span></a></li>
+        <li><a href="#exp-uml"><b>Data Management Intern</b><span>University of Massachusetts Lowell · Spring 2025</span></a></li>
+        <li><a href="#exp-edu"><b>B.S. Computer Science</b><span>University of Massachusetts Lowell · May 2027</span></a></li>
+      </ol>
+    </nav>
   </div>
 </section>
 
@@ -340,6 +390,7 @@
         <button class="tab" role="tab" type="button" id="tab-3" aria-selected="false" aria-controls="pp-3" tabindex="-1"><span class="mono">2024 · Python</span><b>QR Code Generator</b></button>
       </div>
 
+      <div class="show__mid">
       <div class="show__stage" data-tilt="7" data-nodrag>
         <div class="ring" id="ring">
           <figure class="face" data-screens>
@@ -377,13 +428,26 @@
               </div>
             </div>
           </figure>
-          <figure class="face">
+          <figure class="face" data-note="Scan me. It opens this site.">
             <div class="device device--card">
               <svg class="qr" viewBox="-2 -2 33 33" role="img" aria-label="QR code that opens this portfolio"><rect x="-2" y="-2" width="33" height="33" rx="2.5" class="qr__bg"/><path class="qr__fg" d="M0 0h7v1h-7zM8 0h1v1h-1zM10 0h3v1h-3zM14 0h1v1h-1zM16 0h5v1h-5zM22 0h7v1h-7zM0 1h1v1h-1zM6 1h1v1h-1zM8 1h1v1h-1zM10 1h1v1h-1zM13 1h2v1h-2zM17 1h1v1h-1zM20 1h1v1h-1zM22 1h1v1h-1zM28 1h1v1h-1zM0 2h1v1h-1zM2 2h3v1h-3zM6 2h1v1h-1zM10 2h2v1h-2zM13 2h4v1h-4zM18 2h1v1h-1zM20 2h1v1h-1zM22 2h1v1h-1zM24 2h3v1h-3zM28 2h1v1h-1zM0 3h1v1h-1zM2 3h3v1h-3zM6 3h1v1h-1zM8 3h2v1h-2zM12 3h4v1h-4zM17 3h1v1h-1zM19 3h1v1h-1zM22 3h1v1h-1zM24 3h3v1h-3zM28 3h1v1h-1zM0 4h1v1h-1zM2 4h3v1h-3zM6 4h1v1h-1zM11 4h6v1h-6zM19 4h2v1h-2zM22 4h1v1h-1zM24 4h3v1h-3zM28 4h1v1h-1zM0 5h1v1h-1zM6 5h1v1h-1zM12 5h2v1h-2zM17 5h3v1h-3zM22 5h1v1h-1zM28 5h1v1h-1zM0 6h7v1h-7zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM14 6h1v1h-1zM16 6h1v1h-1zM18 6h1v1h-1zM20 6h1v1h-1zM22 6h7v1h-7zM8 7h3v1h-3zM12 7h1v1h-1zM16 7h5v1h-5zM0 8h1v1h-1zM2 8h2v1h-2zM5 8h3v1h-3zM9 8h3v1h-3zM14 8h1v1h-1zM16 8h2v1h-2zM19 8h1v1h-1zM22 8h1v1h-1zM25 8h1v1h-1zM27 8h2v1h-2zM0 9h1v1h-1zM5 9h1v1h-1zM10 9h3v1h-3zM14 9h1v1h-1zM16 9h5v1h-5zM22 9h1v1h-1zM24 9h1v1h-1zM28 9h1v1h-1zM1 10h1v1h-1zM5 10h2v1h-2zM8 10h1v1h-1zM10 10h2v1h-2zM16 10h1v1h-1zM18 10h1v1h-1zM23 10h2v1h-2zM26 10h2v1h-2zM0 11h1v1h-1zM2 11h3v1h-3zM7 11h1v1h-1zM9 11h2v1h-2zM13 11h1v1h-1zM15 11h1v1h-1zM18 11h3v1h-3zM28 11h1v1h-1zM0 12h7v1h-7zM9 12h8v1h-8zM20 12h1v1h-1zM23 12h1v1h-1zM25 12h2v1h-2zM0 13h4v1h-4zM5 13h1v1h-1zM7 13h3v1h-3zM11 13h1v1h-1zM14 13h1v1h-1zM16 13h4v1h-4zM21 13h2v1h-2zM26 13h3v1h-3zM2 14h1v1h-1zM4 14h1v1h-1zM6 14h1v1h-1zM8 14h1v1h-1zM13 14h2v1h-2zM16 14h1v1h-1zM19 14h1v1h-1zM23 14h1v1h-1zM26 14h3v1h-3zM0 15h2v1h-2zM4 15h2v1h-2zM9 15h1v1h-1zM14 15h3v1h-3zM18 15h1v1h-1zM21 15h1v1h-1zM23 15h2v1h-2zM27 15h1v1h-1zM0 16h3v1h-3zM5 16h5v1h-5zM11 16h5v1h-5zM18 16h3v1h-3zM24 16h2v1h-2zM27 16h1v1h-1zM2 17h3v1h-3zM8 17h5v1h-5zM15 17h1v1h-1zM20 17h1v1h-1zM23 17h1v1h-1zM25 17h3v1h-3zM0 18h1v1h-1zM2 18h1v1h-1zM4 18h4v1h-4zM9 18h2v1h-2zM12 18h5v1h-5zM22 18h3v1h-3zM26 18h1v1h-1zM2 19h2v1h-2zM7 19h2v1h-2zM11 19h2v1h-2zM17 19h2v1h-2zM22 19h1v1h-1zM24 19h1v1h-1zM26 19h1v1h-1zM1 20h3v1h-3zM6 20h2v1h-2zM9 20h3v1h-3zM13 20h1v1h-1zM16 20h11v1h-11zM8 21h1v1h-1zM10 21h3v1h-3zM16 21h1v1h-1zM19 21h2v1h-2zM24 21h5v1h-5zM0 22h7v1h-7zM8 22h2v1h-2zM14 22h1v1h-1zM19 22h2v1h-2zM22 22h1v1h-1zM24 22h2v1h-2zM27 22h1v1h-1zM0 23h1v1h-1zM6 23h1v1h-1zM8 23h1v1h-1zM10 23h1v1h-1zM13 23h1v1h-1zM15 23h1v1h-1zM20 23h1v1h-1zM24 23h2v1h-2zM27 23h2v1h-2zM0 24h1v1h-1zM2 24h3v1h-3zM6 24h1v1h-1zM12 24h1v1h-1zM17 24h1v1h-1zM20 24h5v1h-5zM26 24h3v1h-3zM0 25h1v1h-1zM2 25h3v1h-3zM6 25h1v1h-1zM8 25h1v1h-1zM10 25h1v1h-1zM13 25h9v1h-9zM23 25h3v1h-3zM28 25h1v1h-1zM0 26h1v1h-1zM2 26h3v1h-3zM6 26h1v1h-1zM8 26h4v1h-4zM13 26h1v1h-1zM17 26h1v1h-1zM19 26h2v1h-2zM23 26h1v1h-1zM26 26h1v1h-1zM28 26h1v1h-1zM0 27h1v1h-1zM6 27h1v1h-1zM11 27h4v1h-4zM16 27h1v1h-1zM20 27h1v1h-1zM23 27h3v1h-3zM27 27h1v1h-1zM0 28h7v1h-7zM8 28h1v1h-1zM13 28h1v1h-1zM15 28h1v1h-1zM18 28h5v1h-5zM24 28h1v1h-1zM27 28h1v1h-1z"/></svg>
-              <span class="mono">Scan me. It opens this site.</span>
             </div>
           </figure>
         </div>
+      </div>
+
+      <!-- one screenshot control for every project, directly under the photo: arrows and dots, the caption, and a thumbnail per
+           screenshot. site.js fills it for the project on show; the QR code has no screenshots, only its line. -->
+      <div class="shots" id="shots">
+        <div class="shots__row">
+          <button class="iconbtn shots__arrow" type="button" id="shotPrev" aria-label="Previous screenshot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+          <span class="shots__dots" id="shotDots" aria-hidden="true"></span>
+          <button class="iconbtn iconbtn--ink shots__arrow" type="button" id="shotNext" aria-label="Next screenshot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+        </div>
+        <p class="shots__cap" id="shotCap"></p>
+        <div class="shots__thumbs" id="shotThumbs" role="group" aria-label="Screenshots"></div>
+        <p class="sr-only" id="shotLive" aria-live="polite"></p>
+      </div>
       </div>
 
       <div class="show__panels">
@@ -391,59 +455,68 @@
           <h3>Homework Tracker Extension</h3>
           <p class="pp__when mono">Sep 2026 to present</p>
           <p>A Chrome extension that connects to Canvas and puts every assignment, exam and work shift on one calendar. It syncs on an interval you choose and opens as a popup or in a full tab.</p>
-          <ul class="points points--tight">
-            <li>Three views: a Class Calendar of everything due, By Class with a card per course, and a Work Calendar for shifts that shows the next one and totals the month’s hours.</li>
-            <li>Each class keeps one colour across its chips and calendar dots, and custom alerts such as exams sit above the classes with an on/off toggle.</li>
-            <li>Notes for any day, and a progress ring that counts what’s done.</li>
-            <li>Import and export, and light and dark themes.</li>
-          </ul>
+          <details class="more" open>
+            <summary>More details</summary>
+            <ul class="points points--tight">
+              <li>Three views: a Class Calendar of everything due, By Class with a card per course, and a Work Calendar for shifts that shows the next one and totals the month’s hours.</li>
+              <li>Each class keeps one colour across its chips and calendar dots, and custom alerts such as exams sit above the classes with an on/off toggle.</li>
+              <li>Notes for any day, and a progress ring that counts what’s done.</li>
+              <li>Import and export, and light and dark themes.</li>
+            </ul>
+          </details>
           <ul class="stack"><li>JavaScript</li><li>Chrome MV3</li><li>Service Workers</li><li>Canvas API</li></ul>
-          <div class="screens" data-for="0"><button class="iconbtn" type="button" data-step="-1" aria-label="Previous screenshot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><span class="screens__dots"></span><button class="iconbtn iconbtn--ink" type="button" data-step="1" aria-label="Next screenshot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button><p class="screens__cap" aria-live="polite"></p></div>
         </div>
         <div class="pp" id="pp-1" role="tabpanel" aria-labelledby="tab-1">
           <h3>Cryptocurrency Investment App</h3>
           <p class="pp__when mono">Jun to Dec 2025</p>
           <p>A multi-tab mobile app built in Flutter with five working screens: Dashboard, Invest, News, Learn and Settings.</p>
-          <ul class="points points--tight">
-            <li>Persistent Settings tab using SharedPreferences, so choices survive app restarts.</li>
-            <li>Custom login screen with a frosted-glass UI and animated slide-up transitions.</li>
-            <li>Tracked down and fixed navigation bugs so all five tabs render correctly.</li>
-          </ul>
+          <details class="more" open>
+            <summary>More details</summary>
+            <ul class="points points--tight">
+              <li>Persistent Settings tab using SharedPreferences, so choices survive app restarts.</li>
+              <li>Custom login screen with a frosted-glass UI and animated slide-up transitions.</li>
+              <li>Tracked down and fixed navigation bugs so all five tabs render correctly.</li>
+            </ul>
+          </details>
           <ul class="stack"><li>Dart</li><li>Flutter</li><li>Mobile</li><li>SharedPreferences</li></ul>
-          <div class="screens" data-for="1"><button class="iconbtn" type="button" data-step="-1" aria-label="Previous screenshot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><span class="screens__dots"></span><button class="iconbtn iconbtn--ink" type="button" data-step="1" aria-label="Next screenshot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button><p class="screens__cap" aria-live="polite"></p></div>
           <p class="fine">Sample screens. Some values shown are placeholders.</p>
         </div>
         <div class="pp" id="pp-2" role="tabpanel" aria-labelledby="tab-2">
           <h3>This Portfolio: a room you can walk through</h3>
           <p class="pp__when mono">Summer 2025 to present, in 3D since 2026</p>
           <p>The site you’re on: my bedroom, modelled in Blender and drawn live with three.js. Its lighting is baked into four layers (night, the lamps, the desk lamp and daylight) that blend in real time as a day and night cycle passes outside the window. Textures are KTX2 and the geometry is meshopt-compressed to keep the download small.</p>
-          <ul class="points points--tight">
-            <li>Scroll for a guided tour, or walk the room yourself, where the walls and furniture stop you as they would in person.</li>
-            <li>19 things to find, each opening its story in a drawer, and a counter that keeps track of what you’ve seen.</li>
-            <li>Three toys: a Rubik’s cube you can turn, a guitar rhythm game, and a record player with a crate of public-domain and CC0 recordings.</li>
-            <li>Without WebGL or JavaScript you get a still of the room and every section. On Save-Data or a slow connection it shows the still first and loads the room when you ask.</li>
-            <li>The resolution adapts to how fast the device draws, so it stays smooth on laptops and phones.</li>
-          </ul>
+          <details class="more" open>
+            <summary>More details</summary>
+            <ul class="points points--tight">
+              <li>Scroll for a guided tour, or walk the room yourself, where the walls and furniture stop you as they would in person.</li>
+              <li>19 things to find, each opening its story in a drawer, and a counter that keeps track of what you’ve seen.</li>
+              <li>Three toys: a Rubik’s cube you can turn, a guitar rhythm game, and a record player with a crate of public-domain and CC0 recordings.</li>
+              <li>Without WebGL or JavaScript you get a still of the room and every section. On Save-Data or a slow connection it shows the still first and loads the room when you ask.</li>
+              <li>The resolution adapts to how fast the device draws, so it stays smooth on laptops and phones.</li>
+            </ul>
+          </details>
           <ul class="stack"><li>three.js</li><li>Blender</li><li>JavaScript</li><li>KTX2</li><li>GitHub Pages</li></ul>
-          <div class="screens" data-for="2"><button class="iconbtn" type="button" data-step="-1" aria-label="Previous screenshot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><span class="screens__dots"></span><button class="iconbtn iconbtn--ink" type="button" data-step="1" aria-label="Next screenshot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button><p class="screens__cap" aria-live="polite"></p></div>
           <a class="key key--sm" href="https://github.com/MMur2x/PersonalWebsite" target="_blank" rel="noopener">View the source</a>
         </div>
         <div class="pp" id="pp-3" role="tabpanel" aria-labelledby="tab-3">
           <h3>QR Code Generator</h3>
           <p class="pp__when mono">Fall 2024</p>
           <p>A Python tool that turns links and images into custom QR codes, built to make sharing resources easier for individuals and small businesses.</p>
-          <ul class="points points--tight">
-            <li>Takes a link or an image and produces a QR code you can download and share.</li>
-            <li>Made for people who need a quick way to hand out a resource across platforms.</li>
-          </ul>
+          <details class="more" open>
+            <summary>More details</summary>
+            <ul class="points points--tight">
+              <li>Takes a link or an image and produces a QR code you can download and share.</li>
+              <li>Made for people who need a quick way to hand out a resource across platforms.</li>
+            </ul>
+          </details>
           <ul class="stack"><li>Python</li><li>PyCharm</li></ul>
         </div>
       </div>
 
       <div class="show__nav">
-        <button class="key key--sm" type="button" id="showPrev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Prev<span class="sr-only"> project</span></button>
+        <button class="key key--sm" type="button" id="showPrev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Previous Project</button>
         <span class="mono" id="showCount">1 / 4</span>
-        <button class="key key--sm key--ink" type="button" id="showNext" aria-label="Next project">Next<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+        <button class="key key--sm key--ink" type="button" id="showNext">Next Project<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
       </div>
     </div>
   </div>
@@ -510,27 +583,37 @@
       <div class="about__me panel" data-reveal data-tilt="4">
         <div class="portrait"><img src="assets/images/headshot.jpg" alt="Portrait of Mayne Murray" width="400" height="400" loading="lazy"></div>
         <p>I’m pursuing a B.S. in Computer Science at the University of Massachusetts Lowell, graduating May 2027 as part of the Honors College. My interests sit where backend development meets infrastructure: automation, systems integration, and building tools that make complicated systems easier to understand.</p>
-        <dl class="dl">
-          <div><dt class="mono">Based in</dt><dd>Framingham, MA</dd></div>
-          <div><dt class="mono">Role</dt><dd>Software Engineer, LEAP Program · Fidelity Investments, full-time</dd></div>
-          <div><dt class="mono">Honors</dt><dd>Honors College · RSM Excellence Academy Scholar</dd></div>
+        <dl class="dl facts">
+          <div class="fact"><dt class="mono"><svg class="fact__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11Z"/><circle cx="12" cy="10" r="2.4"/></svg>Based in</dt><dd>Framingham, MA</dd></div>
+          <div class="fact"><dt class="mono"><svg class="fact__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="7" width="17" height="12.5" rx="2.2"/><path d="M9 7V5.4A1.4 1.4 0 0 1 10.4 4h3.2A1.4 1.4 0 0 1 15 5.4V7M3.5 12.5h17"/></svg>Role</dt><dd>Software Engineer, LEAP Program · Fidelity Investments, full-time</dd></div>
+          <div class="fact"><dt class="mono"><svg class="fact__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="9" r="5"/><path d="M8.6 12.7 7.5 20l4.5-2.4 4.5 2.4-1.1-7.3"/></svg>Honors</dt><dd>Honors College · RSM Excellence Academy Scholar</dd></div>
         </dl>
-        <p class="about__latest">For my latest updates, see <a href="https://www.linkedin.com/in/mayne-murray/" target="_blank" rel="noopener">LinkedIn ↗</a></p>
+        <p class="about__latest">For my latest updates, see <a class="outbtn" href="https://www.linkedin.com/in/mayne-murray/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4.98 3.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5ZM3 9.5h4V21H3V9.5Zm6.5 0h3.8v1.6h.06c.53-1 1.83-2.06 3.77-2.06 4.03 0 4.77 2.65 4.77 6.1V21h-4v-5.2c0-1.24-.02-2.84-1.73-2.84-1.73 0-2 1.35-2 2.75V21h-4V9.5Z"/></svg>LinkedIn ↗</a></p>
       </div>
 
       <div class="deck-wrap" data-reveal>
-        <div class="deck" id="deck" aria-roledescription="carousel" aria-label="Leadership and programs">
+        <!-- the six at a glance: a list beside the deck on a wide screen, a row of chips above it on a narrow one. The current
+             card is marked (aria-current); a press, or the arrow keys, brings that card to the top. -->
+        <ol class="lead-index" id="leadIndex" aria-label="Leadership and programs, pick one">
+          <li><button class="lead__tab" type="button" data-card="0" aria-current="true"><span class="lead__n" aria-hidden="true">01</span><span class="lead__name">NSBE</span><span class="lead__when">Oct 2023 to present</span></button></li>
+          <li><button class="lead__tab" type="button" data-card="1"><span class="lead__n" aria-hidden="true">02</span><span class="lead__name">MLT</span><span class="lead__when">Aug 2025 to present</span></button></li>
+          <li><button class="lead__tab" type="button" data-card="2"><span class="lead__n" aria-hidden="true">03</span><span class="lead__name">Juniper</span><span class="lead__when">Sep 2024 to present</span></button></li>
+          <li><button class="lead__tab" type="button" data-card="3"><span class="lead__n" aria-hidden="true">04</span><span class="lead__name">SEO</span><span class="lead__when">Jul 2024 to Jun 2025</span></button></li>
+          <li><button class="lead__tab" type="button" data-card="4"><span class="lead__n" aria-hidden="true">05</span><span class="lead__name">Grow with Google</span><span class="lead__when">Jul 2025</span></button></li>
+          <li><button class="lead__tab" type="button" data-card="5"><span class="lead__n" aria-hidden="true">06</span><span class="lead__name">Campus communities</span><span class="lead__when">UMass Lowell</span></button></li>
+        </ol>
+        <div class="deck" id="deck" data-tilt="2" aria-roledescription="carousel" aria-label="Leadership and programs">
           <article class="deck__card panel"><span class="mono">Oct 2023 to present</span><h3>National Society of Black Engineers</h3><p class="card__org">Executive Board Senator</p><ul class="points points--tight"><li>Lead general body meetings and information sessions with companies including Red Hat, Liberty Mutual and Teradyne.</li><li>Organize regional and national conference involvement for chapter members.</li><li>Support peers with résumé review and interview preparation.</li></ul></article>
-          <article class="deck__card panel"><span class="mono">Aug 2025 to present</span><h3>MLT Career Prep ’27 Fellow</h3><p class="card__org">Management Leadership for Tomorrow</p><p>Leadership development, career navigation and personal branding through one-on-one coaching, workshops and corporate partner events, plus case studies and mock interviews with top-tier firms.</p></article>
-          <article class="deck__card panel"><span class="mono">Sep 2024 to present</span><h3>Juniper Scholars Fellow</h3><p class="card__org">Juniper Networks</p><p>A competitive fellowship focused on academic and professional development for underrepresented students in tech, with mentoring from Juniper engineers and workshops on technical and leadership skills.</p></article>
-          <article class="deck__card panel"><span class="mono">Jul 2024 to Jun 2025</span><h3>SEO Career, Technology Track</h3><p class="card__org">Sponsors for Educational Opportunity</p><p>Industry-specific training in technical skills and business fundamentals, one-on-one coaching, and webinars and panels on corporate technology roles.</p></article>
-          <article class="deck__card panel"><span class="mono">Jul 2025</span><h3>Grow with Google Scholar</h3><p class="card__org">Google · Coursera</p><p>Training in data analytics, résumé building, interview preparation and personal branding, with a project portfolio demonstrating proficiency in digital tools.</p></article>
+          <article class="deck__card panel"><span class="mono">Aug 2025 to present</span><h3>MLT Career Prep ’27 Fellow</h3><p class="card__org">Management Leadership for Tomorrow</p><ul class="points points--tight"><li>Leadership development, career navigation and personal branding.</li><li>One-on-one coaching, workshops and corporate partner events.</li><li>Case studies and mock interviews with top-tier firms.</li></ul></article>
+          <article class="deck__card panel"><span class="mono">Sep 2024 to present</span><h3>Juniper Scholars Fellow</h3><p class="card__org">Juniper Networks</p><ul class="points points--tight"><li>A competitive fellowship focused on academic and professional development for underrepresented students in tech.</li><li>Mentoring from Juniper engineers.</li><li>Workshops on technical and leadership skills.</li></ul></article>
+          <article class="deck__card panel"><span class="mono">Jul 2024 to Jun 2025</span><h3>SEO Career, Technology Track</h3><p class="card__org">Sponsors for Educational Opportunity</p><ul class="points points--tight"><li>Industry-specific training in technical skills and business fundamentals.</li><li>One-on-one coaching.</li><li>Webinars and panels on corporate technology roles.</li></ul></article>
+          <article class="deck__card panel"><span class="mono">Jul 2025</span><h3>Grow with Google Scholar</h3><p class="card__org">Google · Coursera</p><ul class="points points--tight"><li>Training in data analytics, résumé building, interview preparation and personal branding.</li><li>A project portfolio demonstrating proficiency in digital tools.</li></ul></article>
           <article class="deck__card panel"><span class="mono">UMass Lowell</span><h3>Campus communities</h3><p class="card__org">Member and mentor</p><ul class="points points--tight"><li>Black Student Union</li><li>Society of Caribbean Ancestry</li><li>Association of Students of African Origin</li><li>Competitive Programming Club</li></ul></article>
         </div>
         <div class="deck__nav">
-          <button class="key key--sm" type="button" id="deckPrev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Back<span class="sr-only">, previous card</span></button>
+          <button class="key key--sm" type="button" id="deckPrev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Previous card</button>
           <span class="mono" id="deckCount">1 / 6</span>
-          <button class="key key--sm key--ink" type="button" id="deckNext" aria-label="Next card">Next card<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+          <button class="key key--sm key--ink" type="button" id="deckNext">Next card<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
         </div>
       </div>
     </div>
@@ -592,6 +675,6 @@
 
 <script src="assets/js/room.js?v=233" defer></script>
 <script src="assets/js/found.js?v=1" defer></script>
-<script src="assets/js/site.js?v=216" defer></script>
+<script src="assets/js/site.js?v=217" defer></script>
 </body>
 </html>

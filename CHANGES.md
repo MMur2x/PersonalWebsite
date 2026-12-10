@@ -127,6 +127,95 @@ a Windows touchscreen laptop and a ChromeOS touchscreen (both emulated as a coar
 "Click"; Pixel 7, iPhone 14, an iPad with its Mac user agent, an Android tablet: the stick, "Tap". The phone layout is unchanged
 (`mf-phone` before and after: identical).
 
+## S10. Projects, About & Leadership, and finding your way (frontend-design, a11y, web-quality skills)
+
+Branch `projects-nav`, from tag `before-projects-nav`. Additions and rearrangements only: no text was removed or reworded,
+and everything now folded away or cut short is in the approval list at the end of this section. Measured with
+`bench/sections-check.mjs --measure` on the same local server, before (the tag, served from a worktree) and after, back to back:
+`tmp/projects-nav/before/` and `tmp/projects-nav/after/` (screens and `report.md`, not committed).
+
+| One whole project, chooser to Previous/Next (screen heights, projects 1-4) | before | after |
+|---|---|---|
+| 1920 x 1080 | 0.79 / 0.62 / 1.06 / 0.49 | 0.66 / 0.67 / 0.86 / 0.52 |
+| 1440 x 900 | 0.95 / 0.74 / 1.27 / 0.59 | 0.79 / 0.79 / 1.03 / 0.61 |
+| 1280 x 800 | 1.07 / 0.83 / 1.42 / 0.66 | 0.84 / 0.76 / 1.15 / 0.56 |
+| 1024 x 768 | 1.07 / 0.92 / 1.31 / 0.81 | 1.06 / 1.06 / 1.17 / 0.86 |
+| 768 x 1024 | 1.19 / 1.13 / 1.38 / 0.94 | 0.97 / 0.97 / 1.04 / 0.79 |
+| 390 x 844 | 1.89 / 1.61 / 2.22 / 1.33 | 1.21 / 1.21 / 1.45 / 0.97 |
+| 360 x 780 | 2.13 / 1.88 / 2.53 / 1.46 | 1.31 / 1.35 / 1.57 / 1.02 |
+
+About + one leadership card: 1.80 -> 1.69 screens at 390 x 844, 2.01 -> 1.92 at 360 x 780; on desktop it grew from 0.85 to
+1.00 at 1440 x 900 (the new index list beside the deck) and still fits one screen. Controls hidden under the nav, the dock,
+the arrow button or the social icons when tabbed to: 2-9 per size before, 0 after; the page's last lines under the dock:
+1-4 before, 0 after. The nav behind passing headings: 94% opaque before, 97% after. Empty columns: the 256 px beside
+Experience and the 400 x 800 px beside Contact are filled (wide screens); Skills keeps the space around its sphere.
+
+**Projects.** One screenshot control for all four projects, 14 px under the photo and centred on it: 44 px arrows, dots (the
+current one an amber pill), a caption of two lines at most in a box of fixed height (nothing below it jumps), and a row of
+thumbnails (64 px, 48 px on phones; lazy; the current one ringed in amber; each named by its screenshot's alt text). Left and
+right arrow keys, a swipe on the photo (vertical scrolling untouched), and a polite announcement ("Screenshot 2 of 5: ...");
+with reduced motion the picture just swaps. The QR Code Generator shows its "Scan me" line instead. The old per-project
+`.screens` strips are gone (their pictures and captions are the control's); the Crypto app's "Sample screens" note stays.
+The buttons read "Previous Project" / "Next Project" with "3 / 4" between them, and the visible text is the accessible name
+(also "Previous card" / "Next card" on the deck); under 480 px the count moves above the buttons rather than shortening them.
+1025 px and up: the chooser, the photo and the buttons stay in view (CSS sticky, under the nav) while the text column
+scrolls, and the photo's height follows the screen (340-470 px).
+
+**About & Leadership.** The MLT, Juniper, SEO and Grow with Google cards are bullet lists, in the words given. An index of the
+six cards (01-06, short name, dates) sits beside the deck from 1100 px and as a row of chips above it on smaller screens; the
+current one is marked (`aria-current`), and arrow keys, Home and End move along it. Each card takes one string-light colour
+(01 amber, 02 rose, 03 teal, 04 violet, 05 green, 06 amber): a 4 px bar on its left, a soft gradient numeral, the role as a
+pill, a tint on its index row, a warm glow behind the card in front and a slight lean on hover and focus (none with reduced
+motion). Light and dark tones for each are tokens (`--acc-*`), all AA on the card, the pill and the row
+(`qa/color-audit.mjs`; the lowest is 4.67:1, amber on its light pill). The location, role and school facts are small cards with
+a pin, a briefcase and an award icon, and LinkedIn is a 44 px amber-outline button. A swipe on the card turns it on touch.
+
+**No overlaps.** Every fixed control has a lane: `scroll-padding` above (the nav) and below (the dock) so a focused control or
+a link's target never lands under them, the page's end padded clear of the dock, the arrow button moved to the bottom right on
+the detail pages (on phones, into the dock's row), the social icons hidden there below 1340 px (they would cover the text),
+and the nav made solid (97%) over the detail pages.
+
+**Phones (980 px and less).** Projects in the order chooser (a sticky row of chips: each project's name; its year and kind are
+still read out), photo, control, title, details, stack, Previous/Next. A project's bullet list folds into "More details" (open
+by default without JS and on wider screens), as do each role's points after the first and its tools. While a project is on
+screen a 48 px bar at the bottom (plus the safe area) carries Previous Project / Next Project; the dock hides meanwhile (the
+choice between lifting the bar above the dock and hiding the dock went to hiding it: the bar needs the full width for its two
+labels) and comes back as soon as you scroll on. The bar hides in walk mode, with a drawer open and while playing. The menu
+button shows where you are ("Projects · Homework Tracker"); the menu lists every role, project and leadership card under its
+section, keeps focus inside while open, stops the page behind from scrolling, and returns focus to the button that opened it.
+
+**Wide screens (1100 px and up).** Experience lists the roles' own titles, companies and dates beside the cards, sticky, the role
+on screen marked; Contact puts the ways to reach me and the résumé buttons in a column beside the thanks.
+
+All observers are IntersectionObserver (and one ResizeObserver for the sticky photo's height); there is no scroll handler.
+New fixed elements hide in walk mode, with a drawer open and while playing. `site.css?v=221`, `site.js?v=217`.
+
+**Checks.** sections-check (seven sizes): 75 of 77, the two misses are the phone targets in the approval list (items 8 and 9);
+a11y-audit: no new axe findings (target-size findings 14 -> 1, the pet tag's pen, unchanged), contrast over the room as before;
+color-audit: all pairs pass; css-same against the old stylesheet: differences only in the redesigned parts and the new nav and
+bar; mf-check 95/95; mf-phone: no new small targets or small text, no sideways scroll (its two finds, a 26 px brand button and a
+13 px caption, were fixed); sw-check 17/17; play-check 40/40 desk and 40/40 phone; nojs-check 20/20 (the two indexes, which
+repeat the cards and need JS or a wide screen, are left out of its count); clickthrough 128/128 (one run); `npm test` 63/63.
+Lighthouse, six phone runs each: performance 33-64 before (average 52), 36-65 after (average 55), accessibility, best
+practices and SEO 100 throughout, layout shift 0; desktop median 66 -> 69. The stylesheet is 5.5 KB larger gzipped.
+
+**Approval list** (nothing here is done beyond what is described; say which to keep, change or undo):
+
+1. Screenshot captions are cut at two lines with an ellipsis. On desktop two are cut (Homework Tracker: "Class Calendar..." and
+   "Checking work off..."); on phones ten are (the five Homework Tracker captions at four lines, five This Portfolio captions at
+   three). Shorter captions would show whole; new wording would be yours to approve.
+2. On phones the project chips show only the name; the year and kind are hidden visually (still read out).
+3. On phones each project's bullet list is behind "More details".
+4. On phones each role's points after the first, and its tools, are behind "More details".
+5. On the phone detail pages the "Walk around" button is its icon only (the name is still read out).
+6. Under 480 px the brand name is hidden while the "you are here" label shows (the house icon stays, 44 px).
+7. On the detail pages below 1340 px the social icons (GitHub, LinkedIn, email) are hidden; the same links are in Contact.
+8. "This Portfolio" is 1.45 screens at 390 x 844 (target ~1.2): moving the last sentences of its summary into "More details"
+   would reach it.
+9. About + a card is 1.69 screens at 390 x 844 (target ~1.5): putting the three facts into a "More details" would reach it.
+10. The roles list beside Experience and the two-column Contact (wide screens) are new arrangements of existing text.
+11. The deck's index uses short names ("NSBE", "MLT", "Juniper", "SEO", "Grow with Google", "Campus communities").
+
 ## Not applied
 
 - The cloth-draped closet garments and the duvet dip: their light bake needs about an hour more of Blender at low priority,
