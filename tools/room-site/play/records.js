@@ -272,7 +272,7 @@ const LOCK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-
 function el(h) { const d = document.createElement('div'); d.innerHTML = h.trim(); return d.firstChild; }
 function makeUI() {
   if (!document.getElementById('recui-css')) { const st = document.createElement('style'); st.id = 'recui-css'; st.textContent = CSS; document.head.appendChild(st); }
-  const touchOnly = (matchMedia('(pointer: coarse)').matches && !matchMedia('(any-hover: hover)').matches);
+  const touchOnly = !!window.__handheld;
   const r = el(`<div class="recui playui" role="dialog" aria-label="Record player" data-s="crate">
     <div class="recui__panel howcard" data-p="how" role="group" aria-labelledby="rHowH">
       <h2 id="rHowH">How to use the record player</h2>

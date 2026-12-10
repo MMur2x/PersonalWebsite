@@ -700,7 +700,7 @@ import { makeSfx } from './lib/sfx.js';
     chipBox = document.createElement('div'); chipBox.className = 'plays';
     var hud = document.getElementById('hud');   // in the tab order straight after the walk bar ("Back to the tour"), not after the whole page
     if (hud && hud.parentNode) hud.parentNode.insertBefore(chipBox, hud.nextSibling); else document.body.appendChild(chipBox);
-    var verb = (matchMedia('(pointer: coarse)').matches && !matchMedia('(any-hover: hover)').matches) ? 'Tap' : 'Click';
+    var verb = window.__handheld ? 'Tap' : 'Click';   // by the kind of device (index.html): a touchscreen PC still says Click
     useList.forEach(function (U) {
       if (U.kind === 'board' || U.kind === 'pets') return;   // the board has its hotspot dot instead of a chip, the pet its name tag
       var b = document.createElement('button'); b.type = 'button'; b.tabIndex = -1;
@@ -805,7 +805,7 @@ import { makeSfx } from './lib/sfx.js';
   }
 
   /* the games: loaded the first time you start one (assets/js/play-cube.js, play-guitar.js) */
-  var PLAY_V = '8';
+  var PLAY_V = '9';
   function loadPlay(k) {
     var P = window.__mrPlay = window.__mrPlay || {};
     if (P[k]) return Promise.resolve(P[k]);

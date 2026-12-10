@@ -224,13 +224,17 @@ const CSS = `
 .cubeui__confetti i { position: absolute; width: 9px; height: 9px; border-radius: 2px; animation: cubeconf 1.6s cubic-bezier(.2, .7, .3, 1) var(--d) both; }
 @keyframes cubeconf { from { transform: translate(0, 0) rotate(0); opacity: 1; } to { transform: translate(calc(var(--x) * 42vw), 48vh) rotate(var(--r)); opacity: 0; } }
 .cubeui__sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-@media (max-width: 899px), (max-height: 520px), (pointer: coarse) and (not (any-hover: hover)) {
+@media (max-width: 899px), (max-height: 520px) {
   .cubeui__col { display: none; }
   .cubeui__tips:not([hidden]) { display: grid; }
   .cubeui .cubeui__help-btn { display: inline-block; padding: 7px 11px; }
   .cubeui__cols { grid-template-columns: 1fr; }
 }
-@media (pointer: coarse) { @media not all and (any-hover: hover) { .cubeui [data-keys] { display: none !important; } } }   /* touch-only: no keyboard list */
+.is-handheld .cubeui__col { display: none; }
+.is-handheld .cubeui__tips:not([hidden]) { display: grid; }
+.is-handheld .cubeui .cubeui__help-btn { display: inline-block; padding: 7px 11px; }
+.is-handheld .cubeui__cols { grid-template-columns: 1fr; }   /* the same on a phone or tablet of any size */
+.is-handheld .cubeui [data-keys] { display: none !important; }   /* a phone or tablet: no keyboard list */
 @media (pointer: coarse), (max-width: 700px) {
   .cubeui__pad { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(72px + env(safe-area-inset-bottom, 0px)); width: min(360px, calc(100vw - 20px)); }
   .cubeui__bar { flex-wrap: nowrap; gap: 6px; } .cubeui__bar button { padding: 10px 12px; font-size: .78rem; }
@@ -240,7 +244,7 @@ const CSS = `
 }
 @media (prefers-reduced-motion: reduce) { .cubeui__banner { animation: none; } }
 `;
-const TOUCH_ONLY = () => typeof matchMedia === 'function' && (matchMedia('(pointer: coarse)').matches && !matchMedia('(any-hover: hover)').matches);
+const TOUCH_ONLY = () => !!window.__handheld;   // a phone or tablet (index.html decides once, by the kind of device)
 const POINTER_ITEMS = '<li><b>Drag a face</b> to turn it.</li><li><b>Drag around the cube</b> to turn the whole cube.</li>';
 const HOW_POINTER = cls => `<section class="${cls}" aria-label="Mouse or touch"><h3>${TOUCH_ONLY() ? 'Touch' : 'Mouse / touch'}</h3><ul class="cubeui__list">${POINTER_ITEMS}${TOUCH_ONLY() ? '<li>Or tap the <b>move buttons</b> at the bottom.</li>' : ''}</ul></section>`;
 const K = s => s.split(' ').map(k => '<kbd>' + k + '</kbd>').join('');
