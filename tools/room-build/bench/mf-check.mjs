@@ -53,6 +53,19 @@ const T = {
     ok("stick: not back after Back (back/forward cache)", !(await stickShown(p)) && !(await p.evaluate(() => document.documentElement.classList.contains("exploring"))));
     ok("stick: no errors", !p.errs.length, p.errs); await p.close();
   },
+  async desktopStick() {   // a desktop never shows the joystick: a plain mouse PC, and one with a touchscreen too (its primary pointer is
+    // coarse and can't hover, but a mouse or touchpad can: Blink's own pointer settings make that machine)
+    const TOUCH_PC = "--blink-settings=primaryPointerType=2,availablePointerTypes=6,primaryHoverType=1,availableHoverTypes=3";
+    for (const [name, flag] of [["mouse", null], ["touchscreen PC", TOUCH_PC]]) {
+      const bb = flag ? await launch({ headless: false, args: ["--window-size=1460,1000", "--ignore-gpu-blocklist", flag] }) : b;
+      const p = await bb.newPage(); await p.setViewport({ width: 1440, height: 900 });
+      await p.goto(base + "?debug", { waitUntil: "load" });
+      await p.waitForFunction(() => window.Room && Room.ready && Room.ready() && document.documentElement.classList.contains("is-revealed") && !document.documentElement.classList.contains("room-loading"), { timeout: 240000 }); await wait(2000);
+      if (flag) ok("desktop stick: touchscreen PC emulated", await p.evaluate(() => matchMedia("(pointer: coarse) and (hover: none) and (any-hover: hover)").matches));
+      await walk(p); const st = await p.evaluate(() => ({ exploring: Room.exploring(), d: getComputedStyle(document.getElementById("stick")).display }));
+      ok("desktop stick: none while walking (" + name + ")", st.exploring && st.d === "none", st); await p.close(); if (flag) await bb.close();
+    }
+  },
   async look() {
     for (const phone of [true, false]) {
       const p = await open(phone); await walk(p);

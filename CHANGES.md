@@ -93,6 +93,18 @@ nothing below the surface for any of the nine models, the lowest points 1.6-7 mm
 **Check.** `node bench/pets-look.mjs <url> <out-dir> [tag]`: every model awake, three face renders each, and how far any
 part is under the bed.
 
+## S8. No joystick on a desktop
+
+The on-screen walking stick (and the rest of the touch layout) appeared on desktops and laptops that also have a touchscreen:
+the rule was "no hover *or* a coarse pointer", and a touchscreen PC's main pointer is coarse. The touch layout is now for
+touch-only devices (phones, tablets): a coarse pointer and *no* input that can hover. Chromium reports `any-hover: none` as
+soon as any one input can't hover, so the test is "not `any-hover: hover`" (nested `@media` in CSS; two `matchMedia` calls in
+the scripts). Applied the same way everywhere the site tells touch from mouse: the stick, the walk bar's tips, "Tap"/"Click"
+on the chips, the help button size, the controls card's key list, and the cube, guitar, records and pet panels. So a
+touchscreen PC keeps its keyboard hints and says "Click". New check: `bench/mf-check.mjs --only=desktopStick` (a mouse PC,
+and a touchscreen PC made with Blink's pointer settings: no stick while walking); the phone still shows it. `site.css?v=219`,
+`room.js?v=232`, play `?v=8`.
+
 ## Not applied
 
 - The cloth-draped closet garments and the duvet dip: their light bake needs about an hour more of Blender at low priority,

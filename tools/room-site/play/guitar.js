@@ -123,7 +123,7 @@ const CSS = `
 .gtrui__note { font-size: .82rem; color: #ddd5c8; }
 .gtrui__hint { display: none; font-size: .82rem; color: #eeb26a; margin-top: 6px !important; }
 @media (orientation: portrait) and (pointer: coarse) { .gtrui__hint { display: block; } }
-@media (hover: none) and (pointer: coarse) { .gtrui [data-keyset] { display: none; } }   /* a touch-only phone has no keys to remap */
+@media (pointer: coarse) { @media not all and (any-hover: hover) { .gtrui [data-keyset] { display: none; } } }   /* a touch-only phone has no keys to remap */
 .gtrui__big { font-size: 2.2rem; font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
 .gtrui__stars { font-size: 1.5rem; color: #eeb26a; letter-spacing: 3px; margin: 2px 0 10px !important; }
 .gtrui__grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0 16px; }
@@ -143,7 +143,7 @@ const LOCK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-
 function el(h) { const d = document.createElement('div'); d.innerHTML = h.trim(); return d.firstChild; }
 function makeUI() {
   if (!document.getElementById('gtrui-css')) { const st = document.createElement('style'); st.id = 'gtrui-css'; st.textContent = CSS; document.head.appendChild(st); }
-  const touch = matchMedia('(pointer: coarse)').matches, touchOnly = matchMedia('(hover: none) and (pointer: coarse)').matches;
+  const touch = matchMedia('(pointer: coarse)').matches, touchOnly = (matchMedia('(pointer: coarse)').matches && !matchMedia('(any-hover: hover)').matches);
   const keysLine = 'press <kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><kbd>F</kbd><kbd>G</kbd> (or <kbd>1</kbd>&ndash;<kbd>5</kbd>)';
   const r = el(`<div class="gtrui playui" role="dialog" aria-label="Guitar game" data-s="load">
     <canvas aria-hidden="true"></canvas>
@@ -263,7 +263,7 @@ function sound() {   // the game's own volume, under the site's master switch (t
 }
 function paintDemo() {   // the five lanes on the How to play screen: colour, shape and key
   const n = 5, o = order(n), col = laneColors(settings.palette);
-  ui.root.querySelector('[data-demo]').innerHTML = o.map((lane, pos) => `<span style="--c:${col[lane]}"><i>${svg(LANE_SHAPES[lane])}</i>${ui.touch && matchMedia('(hover: none)').matches ? '' : keyName(settings.keys[pos])}</span>`).join('');
+  ui.root.querySelector('[data-demo]').innerHTML = o.map((lane, pos) => `<span style="--c:${col[lane]}"><i>${svg(LANE_SHAPES[lane])}</i>${ui.touch && (matchMedia('(pointer: coarse)').matches && !matchMedia('(any-hover: hover)').matches) ? '' : keyName(settings.keys[pos])}</span>`).join('');
 }
 function paintSettings() {
   if (!ui) return; const r = ui.root;

@@ -35,13 +35,13 @@
 .cubeui__confetti i { position: absolute; width: 9px; height: 9px; border-radius: 2px; animation: cubeconf 1.6s cubic-bezier(.2, .7, .3, 1) var(--d) both; }
 @keyframes cubeconf { from { transform: translate(0, 0) rotate(0); opacity: 1; } to { transform: translate(calc(var(--x) * 42vw), 48vh) rotate(var(--r)); opacity: 0; } }
 .cubeui__sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-@media (max-width: 899px), (max-height: 520px), (hover: none) and (pointer: coarse) {
+@media (max-width: 899px), (max-height: 520px), (pointer: coarse) and (not (any-hover: hover)) {
   .cubeui__col { display: none; }
   .cubeui__tips:not([hidden]) { display: grid; }
   .cubeui .cubeui__help-btn { display: inline-block; padding: 7px 11px; }
   .cubeui__cols { grid-template-columns: 1fr; }
 }
-@media (hover: none) and (pointer: coarse) { .cubeui [data-keys] { display: none !important; } }   /* touch-only: no keyboard list */
+@media (pointer: coarse) { @media not all and (any-hover: hover) { .cubeui [data-keys] { display: none !important; } } }   /* touch-only: no keyboard list */
 @media (pointer: coarse), (max-width: 700px) {
   .cubeui__pad { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(72px + env(safe-area-inset-bottom, 0px)); width: min(360px, calc(100vw - 20px)); }
   .cubeui__bar { flex-wrap: nowrap; gap: 6px; } .cubeui__bar button { padding: 10px 12px; font-size: .78rem; }
@@ -50,7 +50,7 @@
   .cubeui__top { top: 12px; } .cubeui__best--top { display: none !important; }
 }
 @media (prefers-reduced-motion: reduce) { .cubeui__banner { animation: none; } }
-`,it=()=>typeof matchMedia=="function"&&matchMedia("(hover: none) and (pointer: coarse)").matches,dt="<li><b>Drag a face</b> to turn it.</li><li><b>Drag around the cube</b> to turn the whole cube.</li>",at=t=>`<section class="${t}" aria-label="Mouse or touch"><h3>${it()?"Touch":"Mouse / touch"}</h3><ul class="cubeui__list">${dt}${it()?"<li>Or tap the <b>move buttons</b> at the bottom.</li>":""}</ul></section>`,R=t=>t.split(" ").map(e=>"<kbd>"+e+"</kbd>").join(""),rt=t=>`<section class="${t}" data-keys aria-label="Keys"><h3>Keys</h3><ul class="cubeui__list cubeui__keys">
+`,it=()=>typeof matchMedia=="function"&&matchMedia("(pointer: coarse)").matches&&!matchMedia("(any-hover: hover)").matches,dt="<li><b>Drag a face</b> to turn it.</li><li><b>Drag around the cube</b> to turn the whole cube.</li>",at=t=>`<section class="${t}" aria-label="Mouse or touch"><h3>${it()?"Touch":"Mouse / touch"}</h3><ul class="cubeui__list">${dt}${it()?"<li>Or tap the <b>move buttons</b> at the bottom.</li>":""}</ul></section>`,R=t=>t.split(" ").map(e=>"<kbd>"+e+"</kbd>").join(""),rt=t=>`<section class="${t}" data-keys aria-label="Keys"><h3>Keys</h3><ul class="cubeui__list cubeui__keys">
   <li><span class="cubeui__caps">${R("U D L R F B")}</span>turn a face</li>
   <li><span class="cubeui__caps"><kbd>Shift</kbd> + key</span>turn it the other way</li>
   <li><span class="cubeui__caps">${R("M E S")}</span>middle slices</li>

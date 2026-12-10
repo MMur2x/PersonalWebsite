@@ -17,7 +17,7 @@ const FACE = [4.0, 4.5];              // where every pet's face points (x, z): b
 const PATH_LEN = { cat_adult: .783, cat_kitten: .64, dog_adult: 1.141, dog_adult_long: 1.141, dog_puppy: .856, dog_puppy_long: .856, chameleon: .421, snake: 1.353, hamster: .203 };   // body length (nose to tail tip, m) of each model's _BODY.x
 let ctx = null, T = null, root = null, pet = { ...OSIRIS }, shown = null, loading = null, cache = {}, mats = null, U = null;
 let tag = null, ui = null, pctx = null, openedWith = null, wakeHover = false, wake = 0, open = 0, blinkT = 0, nextIdle = 0, timer = 0, lastNow = 0, look = 0;
-const touchOnly = () => matchMedia('(hover: none) and (pointer: coarse)').matches;
+const touchOnly = () => (matchMedia('(pointer: coarse)').matches && !matchMedia('(any-hover: hover)').matches);
 
 /* ---------------------------------------------------------------- the coat shader */
 const NOISE = `
