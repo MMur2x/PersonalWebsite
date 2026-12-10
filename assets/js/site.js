@@ -645,6 +645,11 @@
     stage.addEventListener('pointerup', function (e) { if (sx === null) return; var dx = e.clientX - sx; sx = null; if (Math.abs(dx) > 46) go(idx + (dx < 0 ? 1 : -1)); });
     function fit() { ring.style.setProperty('--rad', Math.round(Math.min(stage.clientWidth, 620) / 2) + 'px'); }
     fit(); window.addEventListener('resize', fit);
+    // wide screens: Previous / Next stick just under the photo's column (site.css), which changes height with the project
+    var showEl = $('#show'), mid = $('.show__mid'), snav = $('.show__nav');
+    if (showEl && mid && snav && 'ResizeObserver' in window) new ResizeObserver(function () {
+      showEl.style.setProperty('--mid-h', mid.offsetHeight + 'px'); showEl.style.setProperty('--snav-h', snav.offsetHeight + 'px');
+    }).observe(mid);
     go(0);
     window.__showGo = go;
 

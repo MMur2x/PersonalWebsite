@@ -220,7 +220,7 @@ html:not(.js) [data-reveal] { opacity: 1; transform: none; }
 .tab:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--key-edge); }
 .tab[aria-selected="true"] { background: var(--key-ink); color: var(--bg); border-color: var(--key-ink-edge); box-shadow: 0 1px 0 var(--key-ink-edge); transform: translateY(3px); }
 .tab[aria-selected="true"] .mono { color: color-mix(in srgb, var(--bg) 66%, transparent); }
-.show__stage { position: relative; height: 470px; perspective: 1500px; touch-action: pan-y; }
+.show__stage { position: relative; height: var(--sh, 470px); perspective: 1500px; touch-action: pan-y; }
 .ring { position: absolute; inset: 0; transform-style: preserve-3d; transform: translateZ(calc(var(--rad) * -1)) rotateY(var(--turn, 0deg)); transition: transform 1s cubic-bezier(.3, 1.15, .4, 1); --rad: 300px; }
 .face { position: absolute; inset: 0; display: grid; place-items: end center; -webkit-backface-visibility: hidden; backface-visibility: hidden; transition: opacity .5s; }
 .face:nth-child(1) { transform: rotateY(0deg) translateZ(var(--rad)); } .face:nth-child(2) { transform: rotateY(90deg) translateZ(var(--rad)); }
@@ -230,9 +230,9 @@ html:not(.js) [data-reveal] { opacity: 1; transform: none; }
 .device__screen { position: relative; overflow: hidden; border-radius: 14px; background: #0d0c1c; }
 .device__screen img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top; opacity: 0; transition: opacity .45s ease, transform .6s var(--ease); transform: scale(1.04); }
 .device__screen img.is-on { opacity: 1; transform: none; }
-.device--phone { width: 214px; border-radius: 34px; padding: 9px; }
+.device--phone { width: min(214px, calc((var(--sh, 470px) - 18px) * .4675)); border-radius: 34px; padding: 9px; }
 .device--phone .device__screen { aspect-ratio: 374 / 800; border-radius: 26px; }
-.device--window { width: min(100%, 520px); padding: 0 8px 8px; }
+.device--window { width: min(100%, 520px, calc((var(--sh, 470px) - 42px) / .7)); padding: 0 8px 8px; }
 .device--window .device__screen { aspect-ratio: 800 / 378; }
 /* a window whose screenshots have different shapes (a popup, a full tab): each is shown whole, never cropped or stretched,
    centred on the app's own background (#0a0b12, sampled from the captures), so the edges disappear into it */
@@ -360,7 +360,7 @@ html:not(.js) .tag { margin: 4px; position: static; transform: none; cursor: aut
 .toast.is-on { opacity: 1; transform: translate(-50%, 0); }
 
 /* ---------------------------------------------------------------- responsive */
-@media (max-width: 1080px) {
+@media (max-width: 1024px) {
   .show { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .show__tabs { grid-column: 1 / -1; grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .show__panels { grid-row: auto; }
@@ -375,7 +375,7 @@ html:not(.js) .tag { margin: 4px; position: static; transform: none; cursor: aut
   .head--flip .head__text { order: 0; }
   .show { grid-template-columns: 1fr; }
   .show__tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .show__stage { height: 420px; }
+  .show { --sh: 420px; }
   .ring { --rad: 180px; }
   .skills, .about, .end { grid-template-columns: 1fr; }
   .readout { min-height: 0; }
@@ -1072,4 +1072,19 @@ html:not(.js) .skills { grid-template-columns: minmax(0, 1fr); }
   .show__nav, .deck__nav { flex-wrap: wrap; justify-content: center; gap: 10px; }
   .show__nav > .mono, .deck__nav > .mono { order: -1; flex-basis: 100%; text-align: center; }
   .show__nav .key, .deck__nav .key { flex: 1 1 0; min-width: 0; padding-inline: 10px; }
+}
+
+/* ---------------------------------------------------------------- Projects on a wide screen (1025 px and up): the chooser
+   (left) and the photo, its screenshot control and Previous / Next (middle) stay put under the nav while the description
+   (right) scrolls, so a whole project reads in about one screen. The photo is as tall as the screen allows (340 to 470 px).
+   Previous / Next follow the photo's column: site.js measures that column (--mid-h) and the two stick and leave together. */
+.face:nth-child(3) .device--window { width: min(100%, 520px, calc((var(--sh, 470px) - 42px) / .5625)); }   /* the room screenshots are 16:9 */
+@media (min-width: 1025px) {
+  .show { grid-template-columns: minmax(0, .55fr) minmax(0, 1.2fr) minmax(0, .95fr); grid-template-rows: auto; --stick: calc(var(--nav-h) + 16px);
+    --sh: clamp(340px, calc(100vh - 440px), 470px); --sh: clamp(340px, calc(100dvh - 440px), 470px); }
+  .show__tabs, .show__mid, .show__nav { position: sticky; top: var(--stick); grid-row: 1; align-self: start; }
+  .show__tabs { grid-column: 1; }
+  .show__mid { grid-column: 2; margin-bottom: calc(var(--snav-h, 48px) + 14px); }
+  .show__nav { grid-column: 2; top: calc(var(--stick) + var(--mid-h, 640px) + 14px); margin-top: calc(var(--mid-h, 640px) + 14px); }
+  .show__panels { grid-column: 3; grid-row: 1; }
 }
