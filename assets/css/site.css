@@ -1153,3 +1153,27 @@ html:not(.js) .lead-index { display: none; }
 .about__latest a.outbtn svg { width: 16px; height: 16px; }
 .about__latest a.outbtn:hover { background: color-mix(in srgb, var(--accent) 14%, transparent); }
 .about__latest a.outbtn:focus-visible { outline: 2.5px solid var(--focus); outline-offset: 3px; }
+
+/* ---------------------------------------------------------------- nothing fixed covers the details
+   --lane is the strip the dock and the round arrow button keep at the bottom of the screen. A control that gets focus, or a link
+   that lands on a heading, is scrolled clear of it and of the nav (scroll-padding plus scroll-margin: nav height + 12 at the
+   top, the lane + 16 at the bottom); the page ends with room for it, so the last line never sits under the dock. On the detail
+   pages the nav is all but opaque (headings never show through it), the round arrow button moves to the bottom-right corner,
+   out of the content's way, and the social icons step aside where the page's margin is too narrow for them. */
+:root { --lane: 66px; }
+@media (max-width: 640px) {
+  :root { --lane: calc(66px + env(safe-area-inset-bottom, 0px)); }
+  /* phones, on the detail pages: the round arrow button joins the dock's row at the right (instead of floating over the text above
+     it); to make room the Walk button shows only its figure there (its name, "Walk around", is still read out) */
+  body.dim .chev { bottom: calc(20px + env(safe-area-inset-bottom, 0px)); }
+  body.dim .dock__walk { width: 44px; padding: 0; }
+  body.dim .dock__walk > span:not(.sheen) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
+html { scroll-padding-top: var(--nav-h); scroll-padding-bottom: calc(var(--lane) + 16px); }
+.after h2, .after h3, .after [id], .after :focus { scroll-margin-top: 12px; }
+.after .foot { padding-bottom: calc(var(--lane) + 24px); }
+body.dim .nav { background: rgba(30, 26, 22, .97); -webkit-backdrop-filter: blur(18px) saturate(1.3); backdrop-filter: blur(18px) saturate(1.3); }
+@media (min-width: 981px) {
+  body.dim .chev { left: auto; right: clamp(16px, 1.8vw, 26px); margin-left: 0; }
+}
+@media (max-width: 1339px) { body.dim .rail { opacity: 0; visibility: hidden; transition: opacity .3s, visibility 0s linear .3s; } }
