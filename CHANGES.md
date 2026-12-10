@@ -105,6 +105,28 @@ touchscreen PC keeps its keyboard hints and says "Click". New check: `bench/mf-c
 and a touchscreen PC made with Blink's pointer settings: no stick while walking); the phone still shows it. `site.css?v=219`,
 `room.js?v=232`, play `?v=8`.
 
+## S9. The walking stick by kind of device, not by media query
+
+**Cause.** S8 was live (`site.css?v=219`, `room.js?v=232`) and the service worker was not in the way (CSS and JS are network
+first, it skips waiting and claims open pages). The media query itself can't tell a touchscreen PC from a tablet: Chrome on a
+Windows touchscreen PC can report a coarse pointer and no hover at all (it may not count a touchpad as a hovering pointer),
+which is exactly what a tablet reports, so the stick and "Tap" still showed there.
+
+**Fix.** `index.html`'s first script, before the first paint, decides once whether this is a phone or tablet: client hints say
+mobile, or the user agent says Android, iPhone, iPod or iPad, or it is iPadOS (a Mac user agent with touch points). It sets
+`html.is-handheld` and `window.__handheld`; `?stick=1` / `?stick=0` force it for checks. Every touch-only rule in `site.css`
+(the stick, the walk bar's touch tips, the dock, `.for-touch` / `.for-pointer`, the walk-note arrows, the bigger chips, the 44 px
+help button, the controls card's keys) and the cube's and guitar's touch-only CSS hang off `.is-handheld`; the default is the PC
+layout. The "Tap"/"Click" chips, the pet tag's hint and the games' touch wording read `window.__handheld`. Per-event handling is
+unchanged: on a touchscreen PC a finger still drags to look, taps objects and dots, and plays the cube, guitar, records and pets
+(the guitar's tap pads still follow `pointer: coarse`); walking there is by keys. Layout by width, reduced motion and the 44 px
+`pointer: coarse` sizes stay media queries. `site.css?v=220`, `room.js?v=233`, play `?v=9`.
+
+**Check.** `bench/mf-check.mjs --only=desktopStick`, eight profiles walking (screens in `tmp/stick-fix/`): Windows with a mouse,
+a Windows touchscreen laptop and a ChromeOS touchscreen (both emulated as a coarse pointer with no hover), a Mac: no stick,
+"Click"; Pixel 7, iPhone 14, an iPad with its Mac user agent, an Android tablet: the stick, "Tap". The phone layout is unchanged
+(`mf-phone` before and after: identical).
+
 ## Not applied
 
 - The cloth-draped closet garments and the duvet dip: their light bake needs about an hour more of Blender at low priority,
