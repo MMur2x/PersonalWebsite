@@ -575,6 +575,49 @@
     var ring = $('#ring'); if (!ring) return;
     var tabs = $$('.tab'), faces = $$('.face', ring), panels = $$('.pp'), countEl = $('#showCount');
     var idx = 0, turn = 0;
+    // the one screenshot control under the photo: it shows the screenshots of the project on show (each project remembers the
+    // one it was on). Arrows, the dots and the thumbnails pick one; Left and Right do too while focus is in the control; the
+    // photo itself steps on when clicked. A screen reader hears "Screenshot 2 of 5: <caption>". The QR code has no screenshots:
+    // the control shows its one line instead.
+    var shots = $('#shots'), sRow = shots && $('.shots__row', shots), sDots = $('#shotDots'), sCap = $('#shotCap'), sThumbs = $('#shotThumbs'), sLive = $('#shotLive');
+    var at = faces.map(function () { return 0; }), built = -1;
+    function imgsOf(f) { return f.hasAttribute('data-screens') ? $$('.device__screen img', f) : []; }
+    function build() {
+      built = idx; sDots.textContent = ''; sThumbs.textContent = '';
+      imgsOf(faces[idx]).forEach(function (im, k) {
+        var d = document.createElement('span'); d.className = 'shots__dot'; d.addEventListener('click', function () { pick(k, true); }); sDots.appendChild(d);
+        var b = document.createElement('button'), t = document.createElement('img');
+        b.type = 'button'; b.className = 'shots__thumb'; b.setAttribute('aria-label', im.alt);
+        t.alt = ''; t.loading = 'lazy'; t.decoding = 'async'; t.width = +im.getAttribute('width'); t.height = +im.getAttribute('height'); t.src = im.getAttribute('src');
+        b.appendChild(t); b.addEventListener('click', function () { pick(k, true); }); sThumbs.appendChild(b);
+      });
+    }
+    function pick(k, user) {
+      if (!shots) return;
+      if (built !== idx) build();
+      var imgs = imgsOf(faces[idx]), none = !imgs.length;
+      shots.classList.toggle('shots--note', none); sRow.hidden = none; sThumbs.hidden = none;
+      if (none) { sCap.textContent = faces[idx].getAttribute('data-note') || ''; return; }
+      var i = at[idx] = (k + imgs.length) % imgs.length;
+      imgs.forEach(function (im, j) { im.classList.toggle('is-on', j === i); if (j === i) im.loading = 'eager'; });
+      $$('.shots__dot', sDots).forEach(function (d, j) { d.classList.toggle('is-on', j === i); });
+      $$('.shots__thumb', sThumbs).forEach(function (b, j) { b.setAttribute('aria-current', j === i ? 'true' : 'false'); });
+      var cap = imgs[i].getAttribute('data-cap') || ''; sCap.textContent = cap;
+      if (user) sLive.textContent = 'Screenshot ' + (i + 1) + ' of ' + imgs.length + ': ' + cap;
+      var cur = sThumbs.children[i];   // keep the current thumbnail in view in its row (the row scrolls, never the page)
+      if (cur && sThumbs.scrollWidth > sThumbs.clientWidth + 2) sThumbs.scrollTo({ left: cur.offsetLeft - (sThumbs.clientWidth - cur.offsetWidth) / 2, behavior: calm ? 'auto' : 'smooth' });
+    }
+    if (shots) {
+      $('#shotPrev').addEventListener('click', function () { pick(at[idx] - 1, true); });
+      $('#shotNext').addEventListener('click', function () { pick(at[idx] + 1, true); });
+      shots.addEventListener('keydown', function (e) {
+        if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+        e.preventDefault(); var onThumb = e.target.classList.contains('shots__thumb');
+        pick(at[idx] + (e.key === 'ArrowRight' ? 1 : -1), true);
+        if (onThumb && sThumbs.children[at[idx]]) sThumbs.children[at[idx]].focus();
+      });
+      faces.forEach(function (f, n) { f.addEventListener('click', function () { if (n === idx) pick(at[idx] + 1, true); }); });
+    }
     function go(n, focus) {
       var len = tabs.length, to = (n + len) % len, d = to - idx;
       if (d > len / 2) d -= len; if (d < -len / 2) d += len;       // always take the short way round
@@ -584,6 +627,7 @@
       faces.forEach(function (f, i) { f.classList.toggle('is-front', i === idx); });
       panels.forEach(function (p, i) { p.hidden = i !== idx; p.classList.toggle('is-on', i === idx); });
       if (countEl) countEl.textContent = (idx + 1) + ' / ' + len;
+      pick(at[idx], false);
       if (focus) tabs[idx].focus();
     }
     tabs.forEach(function (t, i) {
@@ -604,23 +648,6 @@
     go(0);
     window.__showGo = go;
 
-    // screenshots inside each device
-    $$('.screens').forEach(function (ctl) {
-      var face = faces[+ctl.getAttribute('data-for')], imgs = $$('img', face), dots = $('.screens__dots', ctl), cap = $('.screens__cap', ctl), i = 0;
-      imgs.forEach(function (im, k) {
-        var d = document.createElement('button'); d.type = 'button'; d.className = 'screens__dot'; d.setAttribute('aria-label', 'Show screenshot ' + (k + 1));
-        d.addEventListener('click', function () { pick(k); }); dots.appendChild(d);
-      });
-      function pick(k) {
-        i = (k + imgs.length) % imgs.length;
-        imgs.forEach(function (im, j) { im.classList.toggle('is-on', j === i); if (j === i) im.loading = 'eager'; });
-        $$('.screens__dot', dots).forEach(function (d, j) { d.setAttribute('aria-current', j === i ? 'true' : 'false'); });
-        cap.textContent = imgs[i].getAttribute('data-cap') || '';
-      }
-      $$('[data-step]', ctl).forEach(function (b) { b.addEventListener('click', function () { pick(i + (+b.getAttribute('data-step'))); }); });
-      face.addEventListener('click', function () { pick(i + 1); });
-      pick(0);
-    });
   })();
 
   /* ------------------------------------------------------------ skill cloud: tags on a sphere you can turn */

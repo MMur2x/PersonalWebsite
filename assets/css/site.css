@@ -222,7 +222,7 @@ html:not(.js) [data-reveal] { opacity: 1; transform: none; }
 .tab[aria-selected="true"] .mono { color: color-mix(in srgb, var(--bg) 66%, transparent); }
 .show__stage { position: relative; height: 470px; perspective: 1500px; touch-action: pan-y; }
 .ring { position: absolute; inset: 0; transform-style: preserve-3d; transform: translateZ(calc(var(--rad) * -1)) rotateY(var(--turn, 0deg)); transition: transform 1s cubic-bezier(.3, 1.15, .4, 1); --rad: 300px; }
-.face { position: absolute; inset: 0; display: grid; place-items: center; -webkit-backface-visibility: hidden; backface-visibility: hidden; transition: opacity .5s; }
+.face { position: absolute; inset: 0; display: grid; place-items: end center; -webkit-backface-visibility: hidden; backface-visibility: hidden; transition: opacity .5s; }
 .face:nth-child(1) { transform: rotateY(0deg) translateZ(var(--rad)); } .face:nth-child(2) { transform: rotateY(90deg) translateZ(var(--rad)); }
 .face:nth-child(3) { transform: rotateY(180deg) translateZ(var(--rad)); } .face:nth-child(4) { transform: rotateY(270deg) translateZ(var(--rad)); }
 .face:not(.is-front) { opacity: .0; pointer-events: none; }
@@ -252,11 +252,29 @@ html:not(.js) [data-reveal] { opacity: 1; transform: none; }
 @keyframes ppIn { from { opacity: 0; transform: translateY(14px) rotateX(-8deg); } }
 .pp h3 { font-size: 1.6rem; }
 .pp > p { color: var(--ink-2); }
-.screens { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px 10px; padding-top: 10px; border-top: 1px solid var(--line); }
-.screens__dots { display: flex; gap: 6px; justify-content: center; }
-.screens__dot { width: 9px; height: 9px; padding: 0; border: 0; border-radius: 99px; background: var(--ink-3); opacity: .45; cursor: pointer; transition: width .3s, opacity .3s, background .3s; }
-.screens__dot[aria-current="true"] { width: 26px; background: var(--accent); opacity: 1; }
-.screens__cap { grid-column: 1 / -1; font-size: .88rem; color: var(--ink-2); min-height: 3.2em; }
+/* the screenshot control, one for every project, 14 px under the photo and centred on it: ◀ dots ▶ on one row (44 px arrows,
+   the current dot an amber pill), the caption (two lines at most, always two lines tall so nothing below jumps), then a
+   thumbnail per screenshot (64 px tall, 48 px on phones; the current one ringed in amber). The QR code shows only its line. */
+.show__mid { display: grid; align-content: start; min-width: 0; }
+.shots { display: grid; justify-items: center; gap: 8px; margin-top: 14px; min-width: 0; }
+.shots__row { display: flex; align-items: center; justify-content: center; gap: 16px; }
+.shots__row[hidden], .shots__thumbs[hidden] { display: none; }
+.shots .shots__arrow { width: 44px; height: 44px; }
+.shots__dots { display: flex; align-items: center; gap: 6px; }
+.shots__dot { width: 9px; height: 9px; border-radius: 99px; background: var(--ink-3); opacity: .5; cursor: pointer; transition: width .3s var(--ease), opacity .3s, background .3s; }
+.shots__dot.is-on { width: 26px; background: var(--accent); opacity: 1; }
+.shots__cap { width: 100%; max-width: 560px; height: 3em; text-align: center; font-size: .84rem; line-height: 1.5; color: var(--ink-2);
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+.shots--note .shots__cap { height: auto; font-size: .76rem; font-weight: 650; letter-spacing: .09em; text-transform: uppercase; }
+.shots__thumbs { display: flex; gap: 8px; max-width: 100%; overflow-x: auto; padding: 5px; scrollbar-width: none; overscroll-behavior-x: contain; }
+.shots__thumbs::-webkit-scrollbar { display: none; }
+.shots__thumb:first-child { margin-left: auto; } .shots__thumb:last-child { margin-right: auto; }   /* centred, and still reachable when the row scrolls */
+.shots__thumb { flex: none; display: grid; place-items: center; height: calc(var(--th, 64px) + 2px); min-width: 44px; padding: 0; overflow: hidden; border-radius: 10px; border: 1px solid var(--edge);
+  background: #0d0c1c; cursor: pointer; opacity: .6; transition: opacity .2s, box-shadow .2s; }
+.shots__thumb img { height: var(--th, 64px); width: auto; max-width: none; }
+.shots__thumb:hover { opacity: .9; }
+.shots__thumb[aria-current="true"] { opacity: 1; box-shadow: 0 0 0 2px var(--accent); border-color: transparent; }
+.shots__thumb:focus-visible { opacity: 1; outline: 2.5px solid var(--focus); outline-offset: 4px; }
 .show__nav { grid-column: 2; display: flex; align-items: center; justify-content: center; gap: 16px; }
 
 /* ---------------------------------------------------------------- skill cloud */
@@ -885,7 +903,7 @@ html.playing { overflow: hidden; }
 .nojs p { font-weight: 650; color: #fff; }
 .nojs ul { display: flex; flex-wrap: wrap; gap: 8px 18px; list-style: none; padding: 0; margin: 0; }
 .nojs a { color: var(--glow); text-decoration: underline; text-underline-offset: 3px; }
-html:not(.js) .nav__links a[data-stop], html:not(.js) [data-resume], html:not(.js) [data-copy], html:not(.js) .filters, html:not(.js) .show__tabs, html:not(.js) .show__stage, html:not(.js) .show__nav, html:not(.js) .screens, html:not(.js) .deck__nav { display: none; }
+html:not(.js) .nav__links a[data-stop], html:not(.js) [data-resume], html:not(.js) [data-copy], html:not(.js) .filters, html:not(.js) .show__tabs, html:not(.js) .show__stage, html:not(.js) .show__nav, html:not(.js) .shots, html:not(.js) .deck__nav { display: none; }
 html:not(.js) .show, html:not(.js) .show__panels { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
 .js .pp:not(.is-on) { display: none; }   /* the panels are not [hidden] in the markup, so they all show without JavaScript */
 html:not(.js) .pp { display: grid; grid-area: auto; animation: none; }
@@ -937,7 +955,7 @@ html:not(.js) .skills { grid-template-columns: minmax(0, 1fr); }
   .key--sm, .nav .key, .found, .seg__btn, .dock__walk { min-height: 44px; } .seg__btn { min-width: 44px; }
   .nav__brand { min-height: 44px; }
   .steps { gap: 0; } .steps button { width: 44px; height: 44px; }
-  .points, .job .points, .screens__cap, .pp > p, .about__me > p { font-size: 1rem; }   /* the deck's cards are larger already (1.1rem and up) */
+  .points, .job .points, .pp > p, .about__me > p { font-size: 1rem; }   /* the deck's cards are larger already (1.1rem and up) */
   .job .stack li { font-size: 1rem; }
 }
 /* phones: the skill tags sit in a wrapped list instead of on the turning sphere (site.js adds .orbit--list), each a 44 px target */
