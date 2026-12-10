@@ -1130,11 +1130,26 @@ html:not(.js) .skills { grid-template-columns: minmax(0, 1fr); }
 .lead__tab[aria-current="true"] { background: color-mix(in srgb, var(--acc) 16%, var(--card)); border-color: color-mix(in srgb, var(--acc) 60%, transparent); }
 .lead__tab:focus-visible { outline: 2.5px solid var(--focus); outline-offset: 2px; }
 @media (min-width: 1100px) {   /* a wide screen: the list stands beside the deck, as tall as it */
-  .deck-wrap { grid-template-columns: minmax(178px, .4fr) minmax(0, 1fr); grid-template-rows: 1fr auto; column-gap: 18px; }
+  .about { grid-template-columns: minmax(0, .9fr) minmax(0, 1.3fr); gap: 28px; }
+  .deck-wrap { grid-template-columns: minmax(196px, .36fr) minmax(0, 1fr); grid-template-rows: 1fr auto; column-gap: 16px; }
   .lead-index { grid-column: 1; grid-row: 1 / span 2; flex-direction: column; justify-content: center; gap: 6px; margin: 44px 0 0; padding: 0; overflow: visible; -webkit-mask-image: none; mask-image: none; }
   .deck, .deck__nav { grid-column: 2; }
   .lead__tab { display: grid; grid-template-columns: 2.1em 1fr; align-items: center; gap: 0 6px; width: 100%; min-height: 56px; padding: 8px 12px; border-radius: 14px; white-space: normal; border-left: 3px solid color-mix(in srgb, var(--acc) 55%, transparent); }
   .lead__n { grid-row: span 2; font-size: 1.05rem; }
-  .lead__name { line-height: 1.25; } .lead__when { line-height: 1.3; }
+  .lead__name { line-height: 1.25; } .lead__when { line-height: 1.3; font-size: .76rem; white-space: nowrap; }
 }
 html:not(.js) .lead-index { display: none; }
+
+/* ---------------------------------------------------------------- About: the three facts as small cards, each with its icon
+   (a pin, a briefcase, an award) in a round amber chip; LinkedIn as a 44 px amber-outline button */
+.about .facts { gap: 8px; padding-top: 0; border-top: 0; }
+.about .fact { display: grid; grid-template-columns: 1fr; gap: 2px; align-items: start; padding: 10px 14px; border-radius: 14px; background: color-mix(in srgb, var(--ink) 4%, transparent); border: 1px solid var(--line); }
+.about .fact dt { display: flex; align-items: center; gap: 8px; color: var(--ink-2); }
+.fact__icon { width: 26px; height: 26px; padding: 5px; flex: none; border-radius: 50%; color: var(--accent); background: color-mix(in srgb, var(--accent) 15%, transparent); }
+.about .fact dd { padding-left: 34px; line-height: 1.4; }
+.about__latest { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.about__latest a.outbtn { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 12px; border: 1.5px solid var(--accent); color: var(--accent);
+  font-weight: 700; text-decoration: none; background: transparent; transition: background .2s, color .2s; }
+.about__latest a.outbtn svg { width: 16px; height: 16px; }
+.about__latest a.outbtn:hover { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.about__latest a.outbtn:focus-visible { outline: 2.5px solid var(--focus); outline-offset: 3px; }
