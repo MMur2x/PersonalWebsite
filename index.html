@@ -72,12 +72,31 @@
     <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 27V9l11-5 11 5v18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M12 27V15h8v12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="17.6" cy="21" r="1.1" fill="currentColor"/></svg>
     <span>Mayne’s Room</span>
   </a>
+  <!-- Phones, on the detail pages: where you are ("Projects · This Portfolio"); pressing it opens the menu. site.js keeps it current. -->
+  <button class="nav__here" id="navHere" type="button" aria-controls="navLinks" aria-expanded="false" hidden><span id="navHereTxt"></span></button>
   <!-- On narrow screens (980 px and below) the section links fold into a panel opened by the menu button (#navMenu); on the
-       narrowest (480 px and below) the Résumé button moves into that panel too. site.js opens and closes it. -->
+       narrowest (480 px and below) the Résumé button moves into that panel too. site.js opens and closes it. In the panel each
+       section also lists what is in it (indented): the roles, the four projects and the six leadership cards, each opening
+       its own; those sub-links are only in the panel. -->
   <nav class="nav__links" id="navLinks" aria-label="Places in the room">
     <a href="#top" data-stop="1">Experience</a>
+    <a class="nav__sub" href="#exp-leap">LEAP Program</a>
+    <a class="nav__sub" href="#exp-fidelity">Fidelity</a>
+    <a class="nav__sub" href="#exp-rsm">RSM</a>
+    <a class="nav__sub" href="#exp-uml">UMass Lowell</a>
+    <a class="nav__sub" href="#exp-edu">Education</a>
     <a href="#top" data-stop="2">Projects</a>
+    <a class="nav__sub" href="#show" data-proj="0">Homework Tracker</a>
+    <a class="nav__sub" href="#show" data-proj="1">Crypto Investment App</a>
+    <a class="nav__sub" href="#show" data-proj="2">This Portfolio</a>
+    <a class="nav__sub" href="#show" data-proj="3">QR Code Generator</a>
     <a href="#top" data-stop="3">Leadership</a>
+    <a class="nav__sub" href="#leadIndex" data-card="0">NSBE</a>
+    <a class="nav__sub" href="#leadIndex" data-card="1">MLT</a>
+    <a class="nav__sub" href="#leadIndex" data-card="2">Juniper</a>
+    <a class="nav__sub" href="#leadIndex" data-card="3">SEO</a>
+    <a class="nav__sub" href="#leadIndex" data-card="4">Grow with Google</a>
+    <a class="nav__sub" href="#leadIndex" data-card="5">Campus communities</a>
     <a href="#top" data-stop="4">About</a>
     <a href="#contact">Contact</a>
     <button class="key key--ink key--sm nav__resume" type="button" data-resume>Résumé</button>

@@ -397,24 +397,74 @@
      button again, a tap outside or moving focus out of the panel closes it; Esc and the button hand focus back to the button.
      Following a link closes it; Résumé leaves it open behind the résumé, so focus comes back to it when that closes. It closes
      too when walking starts, a drawer opens or a game starts (the button steps aside then, see site.css). */
-  var navEl = $('#nav'), navBtn = $('#navMenu'), navPanel = $('#navLinks');
+  var navEl = $('#nav'), navBtn = $('#navMenu'), navPanel = $('#navLinks'), hereBtn = $('#navHere'), opener = null;
   function menuOpen() { return !!navEl && navEl.classList.contains('is-menu'); }
-  function setMenu(open, back) {
+  function menuItems() { return $$('a, button', navPanel).filter(function (x) { return x.getClientRects().length; }); }
+  // open: focus goes to the first link and stays in the panel (Tab and Shift+Tab go round it and the button that opened it);
+  // the page behind does not scroll. Closed with Esc or that button: focus goes back to the button.
+  function setMenu(open, back, from) {
     if (!navBtn || open === menuOpen()) return;
-    navEl.classList.toggle('is-menu', open); navBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (open) opener = from || navBtn;
+    navEl.classList.toggle('is-menu', open); root.classList.toggle('menu-open', open);
+    [navBtn, hereBtn].forEach(function (b) { if (b) b.setAttribute('aria-expanded', open ? 'true' : 'false'); });
     navBtn.setAttribute('aria-label', open ? 'Close the menu' : 'Menu: places in the room');
-    if (open) { var first = $$('a, button', navPanel).filter(function (x) { return x.getClientRects().length; })[0]; if (first) first.focus({ preventScroll: true }); }
-    else if (back) navBtn.focus({ preventScroll: true });
+    if (open) { var first = menuItems()[0]; if (first) first.focus({ preventScroll: true }); }
+    else if (back) (opener && opener.getClientRects().length ? opener : navBtn).focus({ preventScroll: true });
   }
   if (navBtn && navPanel) {
-    navBtn.addEventListener('click', function () { setMenu(!menuOpen(), true); });
+    navBtn.addEventListener('click', function () { setMenu(!menuOpen(), true, navBtn); });
+    if (hereBtn) hereBtn.addEventListener('click', function () { setMenu(!menuOpen(), true, hereBtn); });
+    document.addEventListener('keydown', function (e) {   // the focus trap
+      if (e.key !== 'Tab' || !menuOpen() || document.querySelector('dialog[open]')) return;
+      var ring = menuItems().concat([opener && opener.getClientRects().length ? opener : navBtn]), i = ring.indexOf(document.activeElement);
+      e.preventDefault(); ring[i < 0 ? 0 : (i + (e.shiftKey ? -1 : 1) + ring.length) % ring.length].focus();
+    }, true);
+    // a project's or a card's sub-link: that project or card first, then the page goes to it (the smooth-anchor handler below)
+    navPanel.addEventListener('click', function (e) {
+      var a = e.target.closest && e.target.closest('[data-proj], [data-card]'); if (!a) return;
+      if (a.hasAttribute('data-proj') && window.__showGo) window.__showGo(+a.getAttribute('data-proj'));
+      if (a.hasAttribute('data-card') && window.__deckGo) window.__deckGo(+a.getAttribute('data-card'));
+    });
     // on the document, capturing: the section links' own handler (above) stops the click before it reaches the panel
     document.addEventListener('click', function (e) { var t = e.target.closest && e.target.closest('a, button'); if (t && menuOpen() && navPanel.contains(t) && !t.hasAttribute('data-resume')) setMenu(false); }, true);
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && menuOpen() && !document.querySelector('dialog[open]')) { e.stopImmediatePropagation(); setMenu(false, true); } }, true);
     document.addEventListener('pointerdown', function (e) { if (menuOpen() && !navEl.contains(e.target) && !(e.target.closest && e.target.closest('dialog'))) setMenu(false); }, true);
-    navEl.addEventListener('focusout', function (e) { var to = e.relatedTarget; if (menuOpen() && to && !navPanel.contains(to) && to !== navBtn && !(to.closest && to.closest('dialog'))) setMenu(false); });   // the panel comes before the bar's buttons in the page, so Tab past its last item lands on the lamp: that closes it too
     ['room:explore', 'room:play', 'site:drawer'].forEach(function (t) { document.addEventListener(t, function (e) { if (e.detail && (e.detail.on || e.detail.open)) setMenu(false); }); });
     window.matchMedia('(max-width: 980px)').addEventListener('change', function (m) { if (!m.matches) setMenu(false); });
+  }
+
+  /* ------------------------------------------------------------ "you are here" (phones, on the detail pages): the section in the
+     middle of the screen, and the role, project or card in it ("Projects · This Portfolio"), in a button in the nav that opens
+     the menu; the menu marks that section's link as current. IntersectionObserver only (no scroll handler). */
+  var hereTxt = $('#navHereTxt'), hereSec = null, hereJob = null, hereLead = false, hereIn = false;
+  var SECS = { work: 'Experience', projects: 'Projects', skills: 'Skills', about: 'About & leadership', contact: 'Contact' };
+  var JOBS = { 'exp-leap': 'LEAP Program', 'exp-fidelity': 'Fidelity', 'exp-rsm': 'RSM', 'exp-uml': 'UMass Lowell', 'exp-edu': 'Education' };
+  function paintHere() {
+    if (!hereBtn) return;
+    var on = inAfter && !!hereSec, sub = '', t;
+    if (hereSec === 'work' && hereJob) sub = JOBS[hereJob];
+    if (hereSec === 'projects') { t = $('.tab[aria-selected="true"] b'); sub = t ? t.textContent : ''; }
+    if (hereSec === 'about' && hereLead) { t = $('.lead__tab[aria-current="true"] .lead__name'); sub = t ? t.textContent : ''; }
+    var label = (SECS[hereSec] || '') + (sub ? ' · ' + sub : '');
+    if (hereTxt.textContent !== label) { hereTxt.textContent = label; hereBtn.setAttribute('aria-label', label + ': you are here. Open the menu'); }
+    if (hereBtn.hidden === on) { hereBtn.hidden = !on; root.classList.toggle('has-here', on); }
+    if (on !== hereIn || on) {   // the menu's current link on the detail pages (the tour sets its own when you are in the room)
+      hereIn = on;
+      if (!on) { $$('.nav__links a[href="#contact"]').forEach(function (a) { a.removeAttribute('aria-current'); }); return; }
+      var cur = hereSec === 'work' ? 1 : hereSec === 'projects' ? 2 : hereSec === 'about' ? (hereLead ? 3 : 4) : 0;
+      stopLinks.forEach(function (a) { a.setAttribute('aria-current', +a.getAttribute('data-stop') === cur ? 'true' : 'false'); });
+      $$('.nav__links a[href="#contact"]').forEach(function (a) { if (hereSec === 'contact') a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); });
+    }
+  }
+  if (hereBtn && 'IntersectionObserver' in window) {
+    var line = { rootMargin: '-42% 0px -52% 0px' };   // a band across the middle of the screen
+    var secIO = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) hereSec = e.target.id; else if (hereSec === e.target.id) hereSec = null; }); paintHere(); }, line);
+    Object.keys(SECS).forEach(function (id) { var s = document.getElementById(id); if (s) secIO.observe(s); });
+    var jobIO = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) hereJob = e.target.id; }); paintHere(); }, line);
+    $$('.job').forEach(function (j) { jobIO.observe(j); });
+    var dwrap = $('.deck-wrap'); if (dwrap) new IntersectionObserver(function (es) { hereLead = es[0].isIntersecting; paintHere(); }, line).observe(dwrap);
+    document.addEventListener('site:here', paintHere);   // the project or the card changed
+    new MutationObserver(paintHere).observe(document.body, { attributes: true, attributeFilter: ['class'] });   // in and out of the details (body.dim)
   }
 
   /* ------------------------------------------------------------ the speaker: one switch for every sound (room.js keeps the master
@@ -634,7 +684,7 @@
       faces.forEach(function (f, i) { f.classList.toggle('is-front', i === idx); });
       panels.forEach(function (p, i) { p.hidden = i !== idx; p.classList.toggle('is-on', i === idx); });
       if (countEl) countEl.textContent = (idx + 1) + ' / ' + len;
-      pick(at[idx], false);
+      pick(at[idx], false); document.dispatchEvent(new Event('site:here'));
       var row = tabs[idx].parentNode;   // phones: the chooser is a row of chips; keep the current one in view (the row scrolls, never the page)
       if (row.scrollWidth > row.clientWidth + 2) row.scrollTo({ left: Math.max(0, tabs[idx].offsetLeft - 16), behavior: calm ? 'auto' : 'smooth' });
       if (focus) tabs[idx].focus();
@@ -756,6 +806,7 @@
       });
       if (countEl) countEl.textContent = (order[0] + 1) + ' / ' + cards.length;
       tabsI.forEach(function (b, i) { if (i === order[0]) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
+      document.dispatchEvent(new Event('site:here'));
       var cur = tabsI[order[0]], row = cur && cur.closest('.lead-index');   // a row of chips: keep the current one in view (the row scrolls, never the page)
       if (row && row.scrollWidth > row.clientWidth + 2) row.scrollTo({ left: cur.parentNode.offsetLeft - 12, behavior: calm ? 'auto' : 'smooth' });
     }
