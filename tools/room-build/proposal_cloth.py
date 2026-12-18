@@ -133,7 +133,8 @@ def edit():
     me.update()
     rep['closet_faces'] = len(me.polygons)
 
-    # ------------------------------------------------------------------ duvet
+    # ------------------------------------------------------------------ duvet (only with PROPOSAL_DUVET=1: the dip went against pets lying on top of the bed)
+    if not os.environ.get('PROPOSAL_DUVET'): return
     du = bpy.data.objects['duvet']; dm = du.data
     C = Vector((4.675, -1.35)); RX, RY_POS, RY_NEG, DEPTH = .23, .17, .085, .016
     ctl = bpy.data.objects['controller']; cb = [ctl.matrix_world @ Vector(c) for c in ctl.bound_box]
@@ -162,7 +163,7 @@ def collect():
     ci, du = bpy.data.objects['closet_interior'], bpy.data.objects['duvet']
     pc = bpy.data.collections.get('Proposal_Cloth') or bpy.data.collections.new('Proposal_Cloth')
     if pc.name not in scn.collection.children: scn.collection.children.link(pc)
-    for o in (ci, du):
+    for o in ((ci, du) if os.environ.get('PROPOSAL_DUVET') else (ci,)):
         first = o.users_collection[0].name
         if o.name not in pc.objects: pc.objects.link(o)
         assert o.users_collection[0].name == first, 'collection order changed for ' + o.name

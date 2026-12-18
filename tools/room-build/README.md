@@ -130,6 +130,9 @@ ones without mip levels, and `node lm-strip-mips.mjs <dir> [...]` removes them f
 byte for byte; it also updates the manifest's byte counts; safe to run twice). Bump `MV` in `room.src.js` and the
 preloads in `index.html` afterwards.
 
+The cloth-draped closet is on the site since `?v=12` (closet only: `NAME=cloth_closet LMGROUPS=closet bash run_proposal.sh all`;
+`NAME` picks the copy `art-source/proposals/mayne-room_<NAME>_bake.blend`, which must end in `_bake.blend`, and `LMGROUPS` the light groups baked fresh;
+the duvet dip only with `PROPOSAL_DUVET=1`).
 Proposals that are not on the site (skills round): `bash run_proposal.sh edit|bake|export|all` builds a cloth-draped
 closet (`proposal_cloth.py`: each garment simulated as cloth with a graded pin along the hanger, its small parts
 following through a Surface Deform) and a dip in the duvet under the pet, in `art-source/proposals/` with its own bake
