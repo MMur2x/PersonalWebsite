@@ -872,6 +872,22 @@ body.dim .found { background: rgba(22, 19, 16, .94); }
 .playchip:focus-visible > span { box-shadow: 0 0 0 3px var(--focus), 0 10px 26px -10px rgba(0, 0, 0, .85); }
 .is-handheld .playchip > span { min-height: 46px; font-size: .95rem; }
 .room-hover, .room-hover body, .room-hover .lookpad { cursor: pointer; }
+/* the landing page (room.js setLanding: tour stop 0, before the first scroll, not walking): nothing in the room can be seen as
+   clickable, clicked or reached with Tab. room.js also takes the dots' is-on away; this hides anything that is mid-fade at once.
+   When it ends, the dots and labels fade in with their own transitions (none with reduced motion). */
+.is-landing .spot, .is-landing .playchip, .is-landing .boardcard, .is-landing .pettag, .is-landing .tryme { visibility: hidden !important; pointer-events: none !important; }
+.is-landing .spot { transition: none; }
+.is-landing.room-hover, .is-landing.room-hover body, .is-landing.room-hover .lookpad { cursor: auto; }
+/* "Try me" over the cube, the guitar and the record player: the chips' cream pill with an amber arrow pointing down at the toy,
+   floating slowly (still with reduced motion). A hint only: no pointer, hidden from screen readers (room.js placeTry) */
+.tryme { position: absolute; left: 0; top: 0; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity .4s ease, visibility 0s linear .4s; }
+.tryme.is-on { opacity: 1; visibility: visible; transition: opacity .4s ease; }
+.tryme__in { display: block; transform: translate(-50%, -100%) scale(var(--k, 1)); transform-origin: 50% 100%; }
+.tryme__float { display: flex; flex-direction: column; align-items: center; gap: 2px; animation: tryFloat 2.4s ease-in-out infinite; }
+.tryme__label { transform: translateX(var(--dx, 0px)); display: block; padding: 7px 13px; border-radius: 999px; font: 700 .875rem/1 var(--sans); letter-spacing: .01em; white-space: nowrap; color: #14110e; background: #f7efe2; border: 2px solid #eeb26a; box-shadow: 0 10px 22px -10px rgba(0, 0, 0, .85), 0 0 0 3px rgba(20, 17, 14, .3); }
+.tryme__arrow { display: block; width: 18px; height: 13px; fill: #eeb26a; stroke: rgba(20, 17, 14, .7); stroke-width: 1.2; stroke-linejoin: round; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .55)); }
+@keyframes tryFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+@media (prefers-reduced-motion: reduce) { .tryme__float { animation: none; } .tryme, .tryme.is-on, .spot { transition: none; } }
 /* the pinboard's four cards while the Projects drawer is open: room.js lays each button over its card (the room draws the grey
    glow on hover). Invisible but for the focus ring; hidden from everyone (and out of the tab order) while the drawer is shut. */
 .boardcards { position: fixed; inset: 0; z-index: 4; pointer-events: none; }

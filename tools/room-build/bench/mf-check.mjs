@@ -219,7 +219,7 @@ const T = {
     let shots = null;
     if (frames) { shots = await strip(p, "turn", () => p.evaluate(() => window.dispatchEvent(new KeyboardEvent("keydown", { key: "r", code: "KeyR", bubbles: true }))), 900); await wait(800); }
     const t1 = await turn("u"); await wait(300);
-    ok("cube A1: one face turn takes about 500 ms", t1 > 420 && t1 < 700, { ms: Math.round(t1) });
+    ok("cube A1: one face turn takes about 850 ms (Slow, the default turn speed)", t1 > 760 && t1 < 1100, { ms: Math.round(t1) });
     const moves0 = await p.evaluate(() => __mrPlay.cube.debug().moves);
     // three keys in a row: queued, in order, each no faster than 300 ms
     const tq = await p.evaluate(() => new Promise(res => { for (const k of ["r", "u", "f"]) window.dispatchEvent(new KeyboardEvent("keydown", { key: k, code: "Key" + k.toUpperCase(), bubbles: true })); const t0 = performance.now(); let s = false; const f = () => { const d = __mrPlay.cube.debug(); if (d.busy) s = true; if (s && !d.busy) return res(performance.now() - t0); requestAnimationFrame(f); }; requestAnimationFrame(f); }));

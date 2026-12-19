@@ -79,19 +79,53 @@ test('rapid key presses through the queue never corrupt the cube', () => {
 });
 test('parse rejects unknown moves', () => { assert.throws(() => parse('Q')); assert.throws(() => parse("R3")); });
 test('A1: every turn is slower than before (single 170 ms, queued 70 ms, scramble 45 ms) unless motion is reduced', async () => {
+  (await import('../play/cube.js')).setSpeed('slow');
   const { TURN, queuedDur, scrambleDur, settleDur, easeTurn } = await import('../play/cube.js');
   const OLD = { single: .17, queued: .07, scramble: .045 };
   assert.ok(TURN.single > OLD.single, 'single ' + TURN.single);
-  assert.ok(Math.abs(TURN.single - .5) < .05, 'single turns are about 500 ms');
+  assert.ok(Math.abs(TURN.single - .85) < .01, 'single turns are 850 ms (Slow, the default)');
   assert.ok(queuedDur(0, false) > OLD.single, 'one move on its own');
-  for (let n = 0; n <= 100; n++) { const d = queuedDur(n, false); assert.ok(d > OLD.queued && d >= .3, n + ' waiting: ' + d); }   // queued keys never faster than 300 ms
+  for (let n = 0; n <= 100; n++) { const d = queuedDur(n, false); assert.ok(d > OLD.queued && d >= .55, n + ' waiting: ' + d); }   // queued keys never faster than 550 ms (Slow)
   for (let n = 1; n < 20; n++) assert.ok(queuedDur(n, false) <= queuedDur(n - 1, false), 'a longer queue is never slower');
   assert.ok(scrambleDur(false) > OLD.scramble && Math.abs(scrambleDur(false) - .15) < .02, 'scramble about 150 ms a move');
-  for (const f of [.05, .3, .5, 1]) assert.ok(settleDur(f, false) >= .3, 'a let-go drag settles at the slow pace: ' + f);
+  for (const f of [.05, .3, .5, 1]) assert.ok(settleDur(f, false) >= .55, 'a let-go drag settles at the slow pace: ' + f);
+  assert.ok(Math.abs(settleDur(1, false) - TURN.single) < 1e-9, 'a whole quarter left to go takes a single turn');
   // reduced motion keeps the fast path
   assert.ok(queuedDur(0, true) < OLD.single && scrambleDur(true) === 0);
   // ease-in-out: starts and ends gently (no snap), symmetric
   assert.equal(easeTurn(0), 0); assert.equal(easeTurn(1), 1); assert.ok(Math.abs(easeTurn(.5) - .5) < 1e-9);
   assert.ok(easeTurn(.05) < .01 && 1 - easeTurn(.95) < .01, 'gentle at both ends');
   for (let t = 0; t < 1; t += .01) assert.ok(easeTurn(t + .01) >= easeTurn(t));
+});
+
+test('Turn speed: Slow 0.85 s (default), Normal 0.6 s, Fast 0.4 s; half turns 1.5x; queued keys stay smooth', async () => {
+  const { TURN, SPEEDS, setSpeed, speedOf, moveDur, queuedDur, settleDur } = await import('../play/cube.js');
+  assert.deepEqual(SPEEDS, { slow: .85, normal: .6, fast: .4 });
+  assert.equal(setSpeed('nonsense'), 'slow', 'an unknown value falls back to Slow');
+  assert.equal(TURN.single, .85); assert.equal(TURN.queuedMin, .55); assert.equal(TURN.queuedStep, .18); assert.equal(TURN.scramble, .15); assert.equal(TURN.calm, .06);
+  for (const k of ['slow', 'normal', 'fast']) {
+    setSpeed(k); assert.equal(speedOf(), k); assert.equal(TURN.single, SPEEDS[k]);
+    assert.ok(TURN.queuedMin < TURN.single, k + ': a queue can be a little quicker than one move');
+    assert.ok(TURN.queuedMin >= TURN.single * .6, k + ': but never snaps (' + TURN.queuedMin + ')');
+    assert.equal(queuedDur(0, false), TURN.single, k + ': one move takes a single turn');
+    for (let n = 0; n < 40; n++) assert.ok(queuedDur(n, false) >= TURN.queuedMin);
+    assert.ok(Math.abs(moveDur('U2', 0, false) - TURN.single * 1.5) < 1e-9, k + ': a half turn is 1.5x a quarter');
+    assert.ok(Math.abs(moveDur("x2", 0, false) - TURN.single * 1.5) < 1e-9);
+    assert.equal(moveDur("R'", 0, false), TURN.single); assert.equal(moveDur(null, 0, false), TURN.single);
+    assert.equal(moveDur('U2', 0, true), TURN.calm, k + ': reduced motion keeps its fast path');
+    assert.ok(Math.abs(settleDur(1, false) - TURN.single) < 1e-9);
+  }
+  setSpeed('slow');
+});
+test('a slow queue never skips or half-turns a move: every pushed move lands, in order, with any frame rate', async () => {
+  const { Queue, solved, apply, scramble } = await import('../play/cube-core.js');
+  const { setSpeed, moveDur } = await import('../play/cube.js');
+  for (const k of ['slow', 'normal', 'fast']) {
+    setSpeed(k);
+    const seq = scramble().slice(0, 25).concat(['U2', 'x2', "R'", 'M']), q = new Queue(solved()), direct = solved();
+    seq.forEach(m => q.push(m)); seq.forEach(m => apply(direct, m));
+    let frames = 0; while (q.busy() && frames < 1e5) { q.dur = moveDur(q.cur, q.q.length, false); q.step([.004, .016, .033, .1][frames % 4]); frames++; }
+    assert.deepEqual(q.done, seq, k + ': all moves, in order'); assert.deepEqual(q.state, direct, k + ': the same cube as applying them directly');
+  }
+  setSpeed('slow');
 });

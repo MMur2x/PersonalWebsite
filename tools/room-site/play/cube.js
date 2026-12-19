@@ -7,8 +7,15 @@ import { solved, apply, isSolved, scramble, parse, inverse, Queue, DESK_SCRAMBLE
 /* ---------------------------------------------------------------- how fast the cube turns (seconds per quarter turn). Tune here.
    single: one move (a key, a button, Undo, a whole-cube turn); a drag that you let go settles at the same pace.
    queuedMin: keys pressed in a row speed up a little (single / (1 + queuedStep x moves waiting)), never below this.
-   scramble: each move of a scramble. calm: everything when reduced motion is on (scrambles are then instant). */
-export const TURN = { single: .5, queuedStep: .25, queuedMin: .3, scramble: .15, calm: .06 };
+   scramble: each move of a scramble. calm: everything when reduced motion is on (scrambles are then instant).
+   half: a half turn (U2, x2) takes this many quarter turns' time (1.5, not 2, so it doesn't drag).
+   The panel's "Turn speed" sets single (SPEEDS: Slow is the default) and keeps queuedMin in the same proportion. */
+export const TURN = { single: .85, queuedStep: .18, queuedMin: .55, scramble: .15, calm: .06, half: 1.5 };
+export const SPEEDS = { slow: .85, normal: .6, fast: .4 };
+const MIN_RATIO = .55 / .85;   // queuedMin / single at Slow
+export function setSpeed(k) { if (!SPEEDS[k]) k = 'slow'; TURN.single = SPEEDS[k]; TURN.queuedMin = Math.round(SPEEDS[k] * MIN_RATIO * 1000) / 1000; return k; }
+export function speedOf() { for (const k in SPEEDS) if (SPEEDS[k] === TURN.single) return k; return 'slow'; }
+export function moveDur(move, waiting, calm) { const d = queuedDur(waiting, calm); return !calm && /2$/.test(move || '') ? d * TURN.half : d; }   // a half turn: 1.5x a quarter
 export function queuedDur(waiting, calm) { return calm ? TURN.calm : Math.max(TURN.queuedMin, TURN.single / (1 + TURN.queuedStep * Math.max(0, waiting))); }
 export function scrambleDur(calm) { return calm ? 0 : TURN.scramble; }
 export function settleDur(fraction, calm) { return calm ? TURN.calm : Math.max(TURN.queuedMin, TURN.single * Math.min(1, Math.max(0, fraction))); }   // a drag let go: the rest of the turn, at the same pace
@@ -174,7 +181,7 @@ function hook(dt) {
     turnVisual(A.axis, A.layers, A.from + (A.to - A.from) * e); busy = true;
     if (A.t >= 1) { S.anim = null; sync(); A.done && A.done(); while (S.undoAfter > 0) { S.undoAfter--; act('undo'); } }   // Undo pressed while a drag was settling: now, in order
   } else if (!S.drag) {
-    if (!S.scrambling) S.q.dur = queuedDur(S.q.q.length, ctx.calm);   // TURN.single for one move; a run of queued keys a little faster
+    if (!S.scrambling) S.q.dur = moveDur(S.q.cur, S.q.q.length, ctx.calm);   // TURN.single for one move (a half turn 1.5x); a run of queued keys a little faster
     const st = S.q.step(dt);
     if (S.q.done.length !== (S.heard | 0)) { if (S.q.done.length > (S.heard | 0) && !S.scrambling) clack(); S.heard = S.q.done.length; }   // a turn has landed: one click (none for a scramble's burst)
     if (st) { const d = parse(st.move); turnVisual(d.axis, d.layers, d.q * Math.PI / 2 * easeTurn(st.t)); busy = true; if (st.t >= 1) sync(); }
@@ -218,6 +225,13 @@ const CSS = `
 .cubeui .cubeui__help-btn { display: none; }
 .cubeui__intro .cubeui__col, .cubeui__intro .cubeui__tips, .cubeui__intro .cubeui__help-btn { display: none !important; }
 .cubeui__pad { display: none; }
+/* Turn speed: three toggle buttons in a row (44 px targets), above the bottom bar (above the move pad on phones) */
+.cubeui__speed { position: absolute; left: 50%; bottom: calc(74px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); display: flex; align-items: center; gap: 4px; padding: 4px 4px 4px 14px; border-radius: 999px; background: rgba(22, 19, 16, .82); border: 1px solid rgba(255, 238, 214, .24); white-space: nowrap; }
+.cubeui__speed-h { font-size: .78rem; color: #cfc6b8; margin-right: 6px; }
+.cubeui .cubeui__speed button { min-height: 44px; min-width: 44px; padding: 0 14px; border-radius: 999px; box-shadow: none; background: transparent; border-color: transparent; }
+.cubeui .cubeui__speed button[aria-pressed="true"] { background: #eeb26a; color: #1d1610; border-color: #f6cf9a; }
+.cubeui .cubeui__speed button:active { transform: none; }
+.cubeui__intro .cubeui__speed { display: none; }
 .cubeui__banner { position: absolute; top: 74px; left: 50%; transform: translateX(-50%); padding: 10px 18px; border-radius: 14px; background: #eeb26a; color: #1d1610; font-size: .95rem; box-shadow: 0 18px 50px -18px rgba(0, 0, 0, .8); animation: cubein .5s cubic-bezier(.2, .8, .2, 1) both; }
 @keyframes cubein { from { opacity: 0; transform: translate(-50%, -8px); } }
 .cubeui__confetti { position: absolute; left: 50%; top: 45%; pointer-events: none; }
@@ -239,6 +253,7 @@ const CSS = `
   .cubeui__pad { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(72px + env(safe-area-inset-bottom, 0px)); width: min(360px, calc(100vw - 20px)); }
   .cubeui__bar { flex-wrap: nowrap; gap: 6px; } .cubeui__bar button { padding: 10px 12px; font-size: .78rem; }
   .cubeui__pad button { padding: 11px 0; font-size: .85rem; }
+  .cubeui__speed { bottom: calc(178px + env(safe-area-inset-bottom, 0px)); padding-left: 12px; } .cubeui .cubeui__speed button { padding: 0 12px; }
   .cubeui__pad .is-on { background: #eeb26a; color: #1d1610; }
   .cubeui__top { top: 12px; } .cubeui__best--top { display: none !important; }
 }
@@ -270,6 +285,7 @@ function makeUI() {
     <div class="cubeui__tips" data-tips><div class="cubeui__tips-head"><h3>How to play</h3><button type="button" data-act="hidetips" aria-label="Hide how to play">Hide</button></div><ul class="cubeui__list">${POINTER_ITEMS}</ul></div>
     <div class="cubeui__card howcard" data-intro role="group" aria-labelledby="cubeHowH"><h2 id="cubeHowH">How to play</h2><p class="cubeui__best" data-best hidden></p><div class="cubeui__cols">${HOW_POINTER('')}${HOW_KEYS('')}</div><button type="button" class="cubeui__done cubeui__go howcard__go" data-act="play">Play &rarr;</button></div>
     <div class="cubeui__pad" data-pad>${['U', 'D', 'L', 'R', 'F', 'B', 'M', 'y', 'x'].map(k => `<button type="button" data-mv="${k}">${k === 'y' ? '&#8635; Y' : k === 'x' ? '&#8635; X' : k}</button>`).join('')}<button type="button" data-prime aria-pressed="false">&prime;</button></div>
+    <div class="cubeui__speed" role="group" aria-labelledby="cubeSpeedH"><span class="cubeui__speed-h" id="cubeSpeedH">Turn speed</span>${Object.keys(SPEEDS).map(k => `<button type="button" data-speed="${k}" aria-pressed="false" aria-label="${k[0].toUpperCase() + k.slice(1)} turns, ${SPEEDS[k]} seconds">${k[0].toUpperCase() + k.slice(1)}</button>`).join('')}</div>
     <div class="cubeui__bar"><button type="button" data-act="scramble">Scramble</button><button type="button" data-act="undo">Undo</button><button type="button" data-act="reset">Reset</button><button type="button" class="cubeui__done" data-act="done">Done</button></div>
     <p class="cubeui__sr" aria-live="polite" data-live></p>`;
   document.body.appendChild(r);
@@ -278,6 +294,9 @@ function makeUI() {
   r.querySelectorAll('[data-act]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); act(b.getAttribute('data-act')); }));
   const pb = $('[data-prime]');
   pb.addEventListener('click', e => { e.stopPropagation(); ui.prime = !ui.prime; pb.classList.toggle('is-on', ui.prime); pb.setAttribute('aria-pressed', String(ui.prime)); });
+  const paintSpeed = () => r.querySelectorAll('[data-speed]').forEach(b => b.setAttribute('aria-pressed', String(b.getAttribute('data-speed') === speedOf())));
+  r.querySelectorAll('[data-speed]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); const k = setSpeed(b.getAttribute('data-speed')); try { localStorage.setItem('mr-cube-speed', k); } catch (er) { } paintSpeed(); }));
+  paintSpeed();
   r.querySelectorAll('[data-mv]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); const k = b.getAttribute('data-mv'); userMove(k + (ui.prime ? "'" : '')); }));
   r.addEventListener('pointerdown', down); r.addEventListener('pointermove', moveP); r.addEventListener('pointerup', up); r.addEventListener('pointercancel', up);
   window.addEventListener('keydown', key, true); document.addEventListener('visibilitychange', onVis);
@@ -386,6 +405,7 @@ function up(e) {
 
 function open(c) {
   ctx = c; T = c.T; active = true;
+  if (!S) { try { setSpeed(localStorage.getItem('mr-cube-speed') || 'slow'); } catch (e) { setSpeed('slow'); } }   // the visitor's turn speed, remembered (Slow if nothing is)
   if (!S) build();
   ctx.scene.add(S.group); ctx.node.visible = false;
   S.lift = 1; S.seen = S.q.done.length; place();
@@ -405,4 +425,4 @@ function finishClose() {   // back on the desk: the cube keeps its state there f
 function h2() { place(); return false; }   // on the desk it still follows the room's light
 
 if (typeof window !== 'undefined') window.__mrPlay = window.__mrPlay || {};
-if (typeof window !== 'undefined') window.__mrPlay.cube = { open, debug: () => S && { state: S.q.state, solved: isSolved(S.q.state), moves: S.moves, running: S.running, scrambled: S.scrambled, busy: S.q.busy() || !!S.anim || !!S.lift, pose: S.pose, active } };
+if (typeof window !== 'undefined') window.__mrPlay.cube = { open, debug: () => S && { state: S.q.state, solved: isSolved(S.q.state), moves: S.moves, running: S.running, scrambled: S.scrambled, busy: S.q.busy() || !!S.anim || !!S.lift, pose: S.pose, active, speed: speedOf(), single: TURN.single } };

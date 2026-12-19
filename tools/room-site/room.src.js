@@ -12,6 +12,7 @@ import {
   ShaderMaterial, BackSide, Object3D, MathUtils, CustomBlending, OneFactor, OneMinusSrcAlphaFactor,
   Raycaster, Vector2, Quaternion, Matrix4, Group, BufferGeometry, BufferAttribute, MeshMatcapMaterial, CanvasTexture, SrcAlphaFactor, AdditiveBlending,
   MeshStandardMaterial, AnimationMixer, LoopOnce, LoopRepeat
+  , LessEqualDepth
 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
@@ -536,12 +537,13 @@ import { makeSfx } from './lib/sfx.js';
       [U.node, U.inn].concat(U.also || []).forEach(function (n) { if (n) n.traverse(function (m) { if (m.isMesh) U.meshes.push(m); }); });
       U.mats = useMats[k] || []; var bx = new Box3().setFromObject(U.node); if (U.parts) for (var pn in U.parts) if (U.parts[pn]) bx.expandByObject(U.parts[pn]);   // the record player's middle: the turntable, not the crate
       U.center = bx.getCenter(new Vector3()); U.top = U.center.clone(); U.top.y = bx.max.y - Math.min(.08, (bx.max.y - bx.min.y) * .15);
+      U.peak = U.center.clone(); U.peak.y = bx.max.y;   // the very top of its box: where a "Try me" arrow points
       U.rest = { p: U.node.position.clone(), q: U.node.quaternion.clone() };
       useList.push(U);
     }
     closetInside = model.getObjectByName('closet_interior') || model.getObjectByName('closet_static'); closetFront = model.getObjectByName('closet_front');
     doorVis();
-    buildChips(); buildCards();
+    buildChips(); buildCards(); buildTry();
   }
   var closetInside = null, closetFront = null;
   function doorVis() {   // the inside of the closet is drawn only while a door is open; the panel behind the doors only while both are shut
@@ -624,7 +626,7 @@ import { makeSfx } from './lib/sfx.js';
 
   /* pointing: what is under the pointer (or the middle of the screen), within reach, and not behind furniture */
   function canUse(U) {
-    if (!ready || playing || document.body.classList.contains('dim') || document.querySelector('dialog[open]')) return false;
+    if (!ready || playing || landing || document.body.classList.contains('dim') || document.querySelector('dialog[open]')) return false;
     if (U.kind === 'door') return !focus;
     if (U.kind === 'board') return !focus && !boardOpen;   // the pinboard: from the tour too, until its drawer is open (then its cards are the targets)
     if (U.kind === 'pets') return settled && !focus && !boardOpen && !!U.meshes.length;   // the pet on the bed: from the tour and while walking
@@ -746,6 +748,107 @@ import { makeSfx } from './lib/sfx.js';
       if (refocus && refocus.c === c && show2) { if (performance.now() < refocus.until && (!document.activeElement || document.activeElement === document.body)) c.el.focus({ preventScroll: true }); refocus = null; }
     }
   }
+  /* "Try me": a small cream label with an amber arrow, floating above the cube, the guitar and the record player (in the tour and
+     while walking). A hint, not a control: pointer-events none and aria-hidden, so a click falls through to the object and a
+     screen reader hears the chip or the object only. It shows when the toy is on screen, in reach (TOUR_RANGE in the tour,
+     USE_RANGE + .15 walking) and not behind furniture, and not on the landing page, during a game, with a drawer open or dimmed.
+     It never sits on a chip (it goes above its own toy's chip), a dot, the pet tag or the page's panels (the dots' cover list):
+     it steps up over them, and hides if it cannot. A toy played this visit loses its label (sessionStorage; if storage fails,
+     the label stays). Three elements, made once; moved with transform only, and only when that changes. */
+  var TRY = ['cube', 'guitar', 'records'], tryEls = [], triedSet = {}, TRY_W = 86, TRY_H = 52, petTagEl = null, tagBox = null;
+  function buildTry() {
+    var box = chipBox || document.body;
+    TRY.forEach(function (k) {
+      var U = uses[k]; if (!U) return;
+      var el = document.createElement('div'); el.className = 'tryme tryme--' + k; el.setAttribute('aria-hidden', 'true');
+      el.innerHTML = '<span class="tryme__in"><span class="tryme__float"><span class="tryme__label">Try me</span><svg class="tryme__arrow" viewBox="0 0 18 13" aria-hidden="true" focusable="false"><path d="M9 12.2 1.2 2.6Q.4 1.2 2 1.2h14q1.6 0 .8 1.4Z"/></svg></span></span>';
+      box.appendChild(el); tryEls.push({ U: U, el: el, shown: false });
+      try { if (sessionStorage.getItem('mr-tried-' + k) === '1') triedSet[k] = true; } catch (e) { }
+    });
+  }
+  function markTried(k) {   // only once it is remembered: if storage fails the label keeps showing
+    if (TRY.indexOf(k) < 0) return;
+    try { sessionStorage.setItem('mr-tried-' + k, '1'); if (sessionStorage.getItem('mr-tried-' + k) === '1') triedSet[k] = true; } catch (e) { }
+  }
+  /* the GPU's answer to "can you see the toy?": the toy's own meshes drawn again straight after the frame, writing nothing, with
+     the frame's depth (LessEqual), inside an occlusion query: any sample passes only where the toy is in front of everything else.
+     Each toy is on a layer of its own (5, 6, 7) for this. Read a frame or two later; the draw counters are put back so the bench
+     reports the room's own numbers. */
+  var occMat = null, OCC_LAYER = { cube: 5, guitar: 6, records: 7 }, gl2 = null;
+  function occReady() {
+    if (occMat) return true; if (gl2 === false) return false;
+    var g = renderer.getContext(); gl2 = (typeof WebGL2RenderingContext !== 'undefined' && g instanceof WebGL2RenderingContext) ? g : false; if (!gl2) return false;
+    occMat = new MeshBasicMaterial({ colorWrite: false, depthWrite: false }); occMat.depthFunc = LessEqualDepth;
+    tryEls.forEach(function (T) { T.layer = OCC_LAYER[T.U.key]; T.U.meshes.forEach(function (m) { m.layers.enable(T.layer); }); });
+    return true;
+  }
+  function occAsk(T) {
+    if (!occReady()) return;
+    var g = gl2, info = renderer.info.render, keep = [info.calls, info.triangles, info.points, info.lines], mask = camera.layers.mask, ac = renderer.autoClear, auto = scene.matrixWorldAutoUpdate;
+    if (!T.q) T.q = g.createQuery();
+    renderer.autoClear = false; scene.overrideMaterial = occMat; scene.matrixWorldAutoUpdate = false; camera.layers.set(T.layer);
+    g.beginQuery(g.ANY_SAMPLES_PASSED, T.q); renderer.render(scene, camera); g.endQuery(g.ANY_SAMPLES_PASSED);   // exact (the conservative kind may answer yes for a hidden toy)
+    camera.layers.mask = mask; scene.overrideMaterial = null; scene.matrixWorldAutoUpdate = auto; renderer.autoClear = ac;
+    info.calls = keep[0]; info.triangles = keep[1]; info.points = keep[2]; info.lines = keep[3];
+    T.pend = true;
+  }
+  function occRead(T) {
+    if (!T.pend || !gl2) return;
+    if (!gl2.getQueryParameter(T.q, gl2.QUERY_RESULT_AVAILABLE)) return;
+    T.seen = !!gl2.getQueryParameter(T.q, gl2.QUERY_RESULT); T.pend = false;
+  }
+  function tryHit(x0, y0, x1, y1, self) {   // the top of the first thing the label's box would cover, or null
+    var i, c, b;
+    for (i = 0; i < chips.length; i++) { c = chips[i]; if (!c.want) continue; var cw = (c.el.offsetWidth || 120) / 2; if (x1 > c.x - cw && x0 < c.x + cw && y1 > c.y - 22 && y0 < c.y + 22) return c.y - 22; }
+    for (i = 0; i < spots.length; i++) { var sp = spots[i]; if (!sp.want || !sp.qv) continue; if (x1 > sp.qv[0] - 20 && x0 < sp.qv[0] + 20 && y1 > sp.qv[1] - 20 && y0 < sp.qv[1] + 20) return sp.qv[1] - 20; }
+    if (tagBox && x1 > tagBox.left && x0 < tagBox.right && y1 > tagBox.top && y0 < tagBox.bottom) return tagBox.top;
+    for (i = 0; i < cover.length; i++) { b = cover[i]; if (x1 > b.left - 6 && x0 < b.right + 6 && y1 > b.top - 6 && y0 < b.bottom + 6) return b.top - 6; }
+    for (i = 0; i < tryEls.length; i++) { var o = tryEls[i]; if (o === self || !o.want) continue; if (x1 > o.x + o.dx - o.w / 2 && x0 < o.x + o.dx + o.w / 2 && y1 > o.y - o.h && y0 < o.y) return o.y - o.h; }
+    return null;
+  }
+  function placeTry() {
+    if (!tryEls.length) return;
+    var base = ready && settled && !landing && !playing && !focus && !boardOpen && !document.body.classList.contains('dim') && !root.classList.contains('drawer-open'), i;
+    for (i = 0; i < tryEls.length; i++) tryEls[i].want = false;   // each label keeps off the ones placed before it this frame
+    for (i = 0; i < tryEls.length; i++) {
+      var T = tryEls[i], U = T.U, show = false, cand = false;
+      if (base && !triedSet[U.key]) {
+        tmp.copy(U.peak || U.top).project(camera);
+        var od = Math.hypot(U.center.x - eye.x, U.center.y - eye.y, U.center.z - eye.z);
+        var cand = tmp.z < 1 && tmp.z > -1 && Math.abs(tmp.x) < .92 && Math.abs(tmp.y) < .9 && od < (free ? USE_RANGE + .15 : TOUR_RANGE);
+        // in sight: does any pixel of the toy show in the frame just drawn (occAsk)? The furniture boxes the dots use are too
+        // coarse here: the bed's stands 1.2 m tall all over and hid the record player from the bed stop, the desk chair's hid
+        // the cube from the desk stop, both plainly in view. Until the GPU answers (a frame or two), and without WebGL 2, the boxes.
+        if (cand) { occRead(T); if (!T.pend) occAsk(T); }
+        show = cand && (od < .5 || (T.seen !== null && T.seen !== undefined ? T.seen : (inSight(eye, U.center) || inSight(eye, U.top))));
+        if (show) {
+          var k = Math.round(clamp(1.06 - od * .04, .8, 1) * 20) / 20, x = (tmp.x * .5 + .5) * VW, y = (1 - (tmp.y * .5 + .5)) * VH - 20;   // the arrow's tip, ~20 px above the object's top
+          for (var j = 0; j < chips.length; j++) if (chips[j].U === U && chips[j].want) y = Math.min(y, chips[j].y - 22 - 6);   // its own chip is showing: sit above it
+          var w = TRY_W * k, h = TRY_H * k, top = null;
+          var y0 = y, dx = 0;
+          // first the pill slides sideways (up to ~40% of its width, the arrow stays over the toy), then it steps up above what is there
+          top = tryHit(x - w / 2, y - h, x + w / 2, y, T);
+          if (top !== null) { var sl = Math.round(w * .4); if (tryHit(x + sl - w / 2, y - h, x + sl + w / 2, y, T) === null) { dx = sl; top = null; } else if (tryHit(x - sl - w / 2, y - h, x - sl + w / 2, y, T) === null) { dx = -sl; top = null; } }
+          for (var pass = 0; pass < 5 && top !== null; pass++) { y = top - 4; top = tryHit(x - w / 2, y - h, x + w / 2, y, T); }
+          // pushed far above its toy (a stack of dots over a small, far toy) it would point at the wrong thing: it waits instead
+          if (top !== null || y - h < 64 || y0 - y > 48 * k) show = false;
+          else { T.x = x; T.y = y; T.w = w; T.h = h; T.k = k; T.dx = dx; }
+        }
+      }
+      if (!cand) { T.seen = null; }
+      T.want = show;
+    }
+    if (tryEls.some(function (x) { return x.pend; })) { dirty = true; kick(); }   // keep frames coming until the GPU has answered
+    for (i = 0; i < tryEls.length; i++) {
+      T = tryEls[i];
+      if (T.want) {
+        var tf = 'translate3d(' + T.x.toFixed(1) + 'px,' + T.y.toFixed(1) + 'px,0)'; if (T.tf !== tf) { T.tf = tf; T.el.style.transform = tf; }
+        if (T.kk !== T.k) { T.kk = T.k; T.el.style.setProperty('--k', T.k); }
+        if (T.dd !== T.dx) { T.dd = T.dx; T.el.style.setProperty('--dx', (T.dx / T.k).toFixed(1) + 'px'); }   // inside the scaled box, so unscaled
+      }
+      if (T.shown !== T.want) { T.shown = T.want; T.el.classList.toggle('is-on', T.want); }
+    }
+  }
   function doorMid(d) { var t = doorTip(d, d.a); return tmp2.set((d.hinge[0] + t[0]) / 2, 1.05, (d.hinge[1] + t[1]) / 2); }
   var tmp2 = new Vector3();
 
@@ -805,7 +908,7 @@ import { makeSfx } from './lib/sfx.js';
   }
 
   /* the games: loaded the first time you start one (assets/js/play-cube.js, play-guitar.js) */
-  var PLAY_V = '9';
+  var PLAY_V = '10';
   function loadPlay(k) {
     var P = window.__mrPlay = window.__mrPlay || {};
     if (P[k]) return Promise.resolve(P[k]);
@@ -829,7 +932,7 @@ import { makeSfx } from './lib/sfx.js';
   }
   function startPlay(U) {
     if (playing) return;
-    playing = U.kind; playFrom = document.activeElement; keys = {}; joy[0] = joy[1] = 0; vel[0] = vel[1] = 0; setHover(null);
+    playing = U.kind; markTried(U.kind); playFrom = document.activeElement; keys = {}; joy[0] = joy[1] = 0; vel[0] = vel[1] = 0; setHover(null);
     var kind = U.kind; root.classList.add('playing', 'playing-' + U.kind); document.dispatchEvent(new CustomEvent('room:play', { detail: { on: true, kind: U.kind } }));
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
     var ctx = {
@@ -960,8 +1063,22 @@ import { makeSfx } from './lib/sfx.js';
     // walking hides the tour's notes, page dots and arrow (site.css, .exploring): their boxes stay in the layout but cover nothing
     // (they hid the dots of whatever sat behind the last stop's note, such as half of the pinboard's pins)
     if (ready) coverEls().forEach(function (el) { if (!el.matches(COVER) || (free && el.closest('.layers, #steps, #chev'))) return; var b = el.getBoundingClientRect(); if (b.width && b.height) cover.push(b); });
+    tagBox = null; if (tryEls.length && !landing) { if (!petTagEl) petTagEl = document.querySelector('.pettag'); if (petTagEl && petTagEl.classList.contains('is-on')) tagBox = petTagEl.getBoundingClientRect(); }   // the "Try me" labels keep off the pet's name tag
     drawerBox = null; if (boardOpen) { var dEl = document.getElementById('drawer'); if (dEl && !dEl.hidden) drawerBox = dEl.getBoundingClientRect(); }   // the cards never sit under the drawer
     if (needPick) { needPick = false; repick(); }   // what is under the pointer, now that the camera has moved (elementFromPoint is a read too)
+  }
+  /* the landing page: the first view (tour stop 0, the hero) before the first scroll moves the camera, and not walking. Nothing in
+     the room can be pointed at, clicked or reached with Tab there: no dots, chips, pet tag, cards or "Try me" (canUse is false,
+     the dots and labels hide). Scrolling or walking in ends it; scrolling back to the very top brings it back. One place decides
+     it (setLanding), and html.is-landing and Room.landing() give everyone the same answer; 'room:landing' says when it changes. */
+  var landing = false;
+  function setLanding() {
+    var v = !free && !focus && !playing && scrollTop < 1 && pShown < .01;
+    if (v === landing) return;
+    landing = v; root.classList.toggle('is-landing', v);
+    if (v) { setHover(null); if (document.activeElement && document.activeElement.closest && document.activeElement.closest('.spot, .playchip, .pettag, .boardcard')) document.activeElement.blur(); }
+    for (var i = 0; i < spots.length; i++) { if (v) spots[i].el.setAttribute('aria-hidden', 'true'); else spots[i].el.removeAttribute('aria-hidden'); }
+    document.dispatchEvent(new CustomEvent('room:landing', { detail: { on: v } })); dirty = true; kick();
   }
   function progress() { return film ? clamp(scrollTop / Math.max(1, filmH - VH), 0, 1) : 0; }
   // the lights: moon (room light), monitor, desk lamp, floor lamp, LED strip -> layer weights, glows and exposure
@@ -995,7 +1112,7 @@ import { makeSfx } from './lib/sfx.js';
   var frames = [], bench = null, hiShown = null;
 
   function frame(now) {
-    raf = null; readDom();
+    raf = null; readDom(); setLanding();
     // a scroll that does not move the camera (down in the detail sections, where the tour has ended): nothing to draw
     if (scrollOnly && idle && !dirty && ready && intro >= 1 && progress() === pShown && document.body.classList.contains('dim')) { scrollOnly = false; return; }
     scrollOnly = false;
@@ -1077,7 +1194,7 @@ import { makeSfx } from './lib/sfx.js';
         qv = tmp.z < 1 && tmp.z > -1 ? [(tmp.x * .5 + .5) * vw, (1 - (tmp.y * .5 + .5)) * vh] : null;
         // every dot you could see is offered, wherever you are: near ones big, far ones small. Only furniture in the way hides one.
         var seen = qv && od < 7 && (od < .5 || !blocked([eye.x, eye.y, eye.z], [ox / od, oy / od, oz / od], od - .4, P));
-        show = settled && !dim && !moving && seen && !(boardOpen && s.key === 'projects') &&   // the board's dot steps aside while its cards are the targets
+        show = settled && !dim && !landing && !moving && seen && !(boardOpen && s.key === 'projects') &&   // the board's dot steps aside while its cards are the targets
           qv[0] > 24 && qv[0] < vw - 24 && qv[1] > 76 && qv[1] < vh * (aspect < .9 && stop > 0 && !focus && !free ? .6 : 1) - 44;
         for (var cc = 0; show && cc < cover.length; cc++) { var cb = cover[cc]; if (qv[0] > cb.left - 16 && qv[0] < cb.right + 16 && qv[1] > cb.top - 16 && qv[1] < cb.bottom + 16) show = false; }
         if (show) { if (cand) s.ai = ci; break; }
@@ -1104,7 +1221,7 @@ import { makeSfx } from './lib/sfx.js';
       for (var j = 0; j < spots.length; j++) { var B = spots[j]; if (j !== i && B.want && B.od < A.od && Math.hypot(A.qv[0] - B.qv[0], A.qv[1] - B.qv[1]) < 34) { A.want = false; break; } }
     }
     for (i = 0; i < spots.length; i++) { s = spots[i]; if (s.shown !== s.want) { s.shown = s.want; s.el.classList.toggle('is-on', !!s.want); s.el.tabIndex = s.want ? 0 : -1; } }
-    placeChips(); placeCards(); if (petPlace) petPlace();
+    placeChips(); placeTry(); placeCards(); if (petPlace) petPlace();
     // frame timing: struggling? draw fewer pixels. Room.bench() reads the same numbers.
     frames.push(dt * 1000); if (frames.length > (bench ? 4000 : 240)) frames.shift();
     // only while the camera moves: a changing sky alone (dawn, dusk) never lowers the resolution
@@ -1159,7 +1276,7 @@ import { makeSfx } from './lib/sfx.js';
 
   if (/[?&]debug/.test(q)) window.__room = { SPOT: SPOT, OCC: OCC, blocked: blocked, uW: uW, uL: uL, setClock: function (h) { todStart = h; todT0 = performance.now(); if (todPaused !== null) todPaused = todT0; todFixed = null; }, hour: function () { return hourNow(); }, stats: function () { var l = 0; for (var g in groups) l += groups[g].live.value; return { remixes: remixN, live: l }; }, groups: groups,
     remixAll: function () { for (var g in groups) groups[g].stale = true; updateMix(0, true); }, renderer: renderer, scene: scene, camera: camera, sky: sky, kick: function () { dirty = true; kick(); },
-    uses: uses, pickAt: function (x, y) { var U = pickAt(x, y); return U ? U.key : null; }, use: function (k) { return use(uses[k]); }, hover: function () { return hoverU ? hoverU.key : null; },
+    uses: uses, pickAt: function (x, y) { var U = pickAt(x, y); return U ? U.key : null; }, use: function (k) { return use(uses[k]); }, hover: function () { return hoverU ? hoverU.key : null; }, tries: function () { return tryEls.map(function (T) { var r = T.el.getBoundingClientRect(); return { key: T.U.key, on: !!T.shown, tried: !!triedSet[T.U.key], seen: T.seen === undefined ? null : T.seen, x: T.x, y: T.y, k: T.k, box: { l: r.left, t: r.top, r: r.right, b: r.bottom } }; }); },
     walker: function () { return { pos: fpos.slice(), yaw: yaw, pitch: pitch, free: free, keys: Object.keys(keys).filter(function (k) { return keys[k]; }), joy: joy.slice() }; },
     lazy: function () { return { asked: !!lazyP, done: lazyDone }; },
     cards: function () { return cardEls.map(function (b, n) { var r = b.getBoundingClientRect(); return { on: !!b.shown, hot: cardHot === n, glow: !!(cardFx[n] && cardFx[n].visible), x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height }; }); }, boardOpen: function () { return boardOpen; },
@@ -1176,6 +1293,7 @@ import { makeSfx } from './lib/sfx.js';
     // are left alone while the camera is at the object), so the camera eases back there and the walk bar and stick return with it
     blur: function () { focus = null; kick(); },
     explore: function (v) { setFree(!!v); }, exploring: function () { return free; },
+    landing: function () { return landing; },   // the landing page (see setLanding): nothing in the room reacts
     move: function (x, y) { if (playing) { joy[0] = joy[1] = 0; return; } joy[0] = clamp(x, -1, 1); joy[1] = clamp(y, -1, 1); kick(); },   // on-screen stick: x strafes, y walks
     look: function (dx, dy) { if (!free || focus || playing) return; yaw += dx; pitch = clamp(pitch - dy, -PITCH_MAX, PITCH_MAX); kick(); },
     playing: function () { return playing; },
