@@ -624,7 +624,7 @@ import { makeSfx } from './lib/sfx.js';
 
   /* pointing: what is under the pointer (or the middle of the screen), within reach, and not behind furniture */
   function canUse(U) {
-    if (!ready || playing || document.body.classList.contains('dim') || document.querySelector('dialog[open]')) return false;
+    if (!ready || playing || landing || document.body.classList.contains('dim') || document.querySelector('dialog[open]')) return false;
     if (U.kind === 'door') return !focus;
     if (U.kind === 'board') return !focus && !boardOpen;   // the pinboard: from the tour too, until its drawer is open (then its cards are the targets)
     if (U.kind === 'pets') return settled && !focus && !boardOpen && !!U.meshes.length;   // the pet on the bed: from the tour and while walking
@@ -963,6 +963,19 @@ import { makeSfx } from './lib/sfx.js';
     drawerBox = null; if (boardOpen) { var dEl = document.getElementById('drawer'); if (dEl && !dEl.hidden) drawerBox = dEl.getBoundingClientRect(); }   // the cards never sit under the drawer
     if (needPick) { needPick = false; repick(); }   // what is under the pointer, now that the camera has moved (elementFromPoint is a read too)
   }
+  /* the landing page: the first view (tour stop 0, the hero) before the first scroll moves the camera, and not walking. Nothing in
+     the room can be pointed at, clicked or reached with Tab there: no dots, chips, pet tag, cards or "Try me" (canUse is false,
+     the dots and labels hide). Scrolling or walking in ends it; scrolling back to the very top brings it back. One place decides
+     it (setLanding), and html.is-landing and Room.landing() give everyone the same answer; 'room:landing' says when it changes. */
+  var landing = false;
+  function setLanding() {
+    var v = !free && !focus && !playing && scrollTop < 1 && pShown < .01;
+    if (v === landing) return;
+    landing = v; root.classList.toggle('is-landing', v);
+    if (v) { setHover(null); if (document.activeElement && document.activeElement.closest && document.activeElement.closest('.spot, .playchip, .pettag, .boardcard')) document.activeElement.blur(); }
+    for (var i = 0; i < spots.length; i++) { if (v) spots[i].el.setAttribute('aria-hidden', 'true'); else spots[i].el.removeAttribute('aria-hidden'); }
+    document.dispatchEvent(new CustomEvent('room:landing', { detail: { on: v } })); dirty = true; kick();
+  }
   function progress() { return film ? clamp(scrollTop / Math.max(1, filmH - VH), 0, 1) : 0; }
   // the lights: moon (room light), monitor, desk lamp, floor lamp, LED strip -> layer weights, glows and exposure
   var flick = 1;
@@ -995,7 +1008,7 @@ import { makeSfx } from './lib/sfx.js';
   var frames = [], bench = null, hiShown = null;
 
   function frame(now) {
-    raf = null; readDom();
+    raf = null; readDom(); setLanding();
     // a scroll that does not move the camera (down in the detail sections, where the tour has ended): nothing to draw
     if (scrollOnly && idle && !dirty && ready && intro >= 1 && progress() === pShown && document.body.classList.contains('dim')) { scrollOnly = false; return; }
     scrollOnly = false;
@@ -1077,7 +1090,7 @@ import { makeSfx } from './lib/sfx.js';
         qv = tmp.z < 1 && tmp.z > -1 ? [(tmp.x * .5 + .5) * vw, (1 - (tmp.y * .5 + .5)) * vh] : null;
         // every dot you could see is offered, wherever you are: near ones big, far ones small. Only furniture in the way hides one.
         var seen = qv && od < 7 && (od < .5 || !blocked([eye.x, eye.y, eye.z], [ox / od, oy / od, oz / od], od - .4, P));
-        show = settled && !dim && !moving && seen && !(boardOpen && s.key === 'projects') &&   // the board's dot steps aside while its cards are the targets
+        show = settled && !dim && !landing && !moving && seen && !(boardOpen && s.key === 'projects') &&   // the board's dot steps aside while its cards are the targets
           qv[0] > 24 && qv[0] < vw - 24 && qv[1] > 76 && qv[1] < vh * (aspect < .9 && stop > 0 && !focus && !free ? .6 : 1) - 44;
         for (var cc = 0; show && cc < cover.length; cc++) { var cb = cover[cc]; if (qv[0] > cb.left - 16 && qv[0] < cb.right + 16 && qv[1] > cb.top - 16 && qv[1] < cb.bottom + 16) show = false; }
         if (show) { if (cand) s.ai = ci; break; }
@@ -1176,6 +1189,7 @@ import { makeSfx } from './lib/sfx.js';
     // are left alone while the camera is at the object), so the camera eases back there and the walk bar and stick return with it
     blur: function () { focus = null; kick(); },
     explore: function (v) { setFree(!!v); }, exploring: function () { return free; },
+    landing: function () { return landing; },   // the landing page (see setLanding): nothing in the room reacts
     move: function (x, y) { if (playing) { joy[0] = joy[1] = 0; return; } joy[0] = clamp(x, -1, 1); joy[1] = clamp(y, -1, 1); kick(); },   // on-screen stick: x strafes, y walks
     look: function (dx, dy) { if (!free || focus || playing) return; yaw += dx; pitch = clamp(pitch - dy, -PITCH_MAX, PITCH_MAX); kick(); },
     playing: function () { return playing; },
