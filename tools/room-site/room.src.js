@@ -542,7 +542,7 @@ import { makeSfx } from './lib/sfx.js';
     }
     closetInside = model.getObjectByName('closet_interior') || model.getObjectByName('closet_static'); closetFront = model.getObjectByName('closet_front');
     doorVis();
-    buildChips(); buildCards(); buildTry();
+    buildChips(); buildCards(); buildTry(); buildDN();
   }
   var closetInside = null, closetFront = null;
   function doorVis() {   // the inside of the closet is drawn only while a door is open; the panel behind the doors only while both are shut
@@ -771,11 +771,18 @@ import { makeSfx } from './lib/sfx.js';
     if (TRY.indexOf(k) < 0) return;
     try { sessionStorage.setItem('mr-tried-' + k, '1'); if (sessionStorage.getItem('mr-tried-' + k) === '1') triedSet[k] = true; } catch (e) { }
   }
-  function tryHit(x0, y0, x1, y1, self) {   // the top of the first thing the label's box would cover, or null
-    var i, c, b;
+  // the pet tag's chip and its hint together (the .pettag box itself is only its anchor)
+  function tagRect(el) {
+    var r = null; el.querySelectorAll('.pettag__chip, .pettag__hint').forEach(function (c) { var b = c.getBoundingClientRect(); if (!b.width || !b.height) return;
+      r = r ? { left: Math.min(r.left, b.left), top: Math.min(r.top, b.top), right: Math.max(r.right, b.right), bottom: Math.max(r.bottom, b.bottom) } : { left: b.left, top: b.top, right: b.right, bottom: b.bottom }; });
+    return r;
+  }
+  function tryHit(x0, y0, x1, y1, self, dotR) {   // the top of the first thing the label's box would cover, or null (dotR: room kept round a dot, 20 px)
+    var i, c, b, R = dotR || 20;
     for (i = 0; i < chips.length; i++) { c = chips[i]; if (!c.want) continue; var cw = (c.el.offsetWidth || 120) / 2; if (x1 > c.x - cw && x0 < c.x + cw && y1 > c.y - 22 && y0 < c.y + 22) return c.y - 22; }
-    for (i = 0; i < spots.length; i++) { var sp = spots[i]; if (!sp.want || !sp.qv) continue; if (x1 > sp.qv[0] - 20 && x0 < sp.qv[0] + 20 && y1 > sp.qv[1] - 20 && y0 < sp.qv[1] + 20) return sp.qv[1] - 20; }
+    for (i = 0; i < spots.length; i++) { var sp = spots[i]; if (!sp.want || !sp.qv) continue; if (x1 > sp.qv[0] - R && x0 < sp.qv[0] + R && y1 > sp.qv[1] - R && y0 < sp.qv[1] + R) return sp.qv[1] - R; }
     if (tagBox && x1 > tagBox.left && x0 < tagBox.right && y1 > tagBox.top && y0 < tagBox.bottom) return tagBox.top;
+    if (self !== 'dn' && dnBox && x1 > dnBox[0] - 6 && x0 < dnBox[2] + 6 && y1 > dnBox[1] - 6 && y0 < dnBox[3] + 6) return dnBox[1] - 6;   // the day/night switch (where it was last frame)
     for (i = 0; i < cover.length; i++) { b = cover[i]; if (x1 > b.left - 6 && x0 < b.right + 6 && y1 > b.top - 6 && y0 < b.bottom + 6) return b.top - 6; }
     for (i = 0; i < tryEls.length; i++) { var o = tryEls[i]; if (o === self || !o.want) continue; var ot = o.below ? o.y : o.y - o.h; if (x1 > o.x + o.dx - o.w / 2 && x0 < o.x + o.dx + o.w / 2 && y1 > ot && y0 < ot + o.h) return ot; }
     return null;
@@ -827,6 +834,60 @@ import { makeSfx } from './lib/sfx.js';
       }
       if (T.shown !== T.want) { T.shown = T.want; T.el.classList.toggle('is-on', T.want); }
     }
+  }
+  /* The day/night switch, on the window's glass (lower middle, under the window's dot): a sliding switch, Day (sun) or Night
+     (moon). It moves the time outside forward to midday or late evening, through the sunrise or the sunset, in ~2.5-3 s
+     (at once with reduced motion), then holds it there: the day no longer passes on its own. Remembered for the visit
+     (sessionStorage). A real button (role switch, aria-checked = daytime), 104 x 44 px, Tab reaches it while it shows. It
+     shows like the chips (not on the landing page, while playing, dimmed or with a drawer open) when the window is on
+     screen, and moves along the glass (the other pane, higher up), or waits, rather than sit on a chip, a dot, the pet tag,
+     Try me or a panel. */
+  var dnEl = null, dnBox = null, dnAnim = null, dnShown = false, dnTf = '', dnAria = null, DN_DAY = 12.5, DN_NIGHT = 22, DN_W = 104, DN_H = 44;
+  // on the glass (x 3.84-5.26, y 1.35-2.50): low in the middle first, then low on either pane, then higher up
+  var DN_AT = [[4.55, 1.5], [4.19, 1.5], [4.91, 1.5], [4.55, 1.72], [4.19, 1.72], [4.91, 1.72], [4.19, 2.3], [4.91, 2.3], [4.55, 2.3]];
+  function dnIsDay() { return dnAnim ? dnAnim.to === DN_DAY : dayAmt >= .5; }
+  function dnSet(day) {
+    var to = day ? DN_DAY : DN_NIGHT, from = hourNow(), span = ((to - from) % 24 + 24) % 24;   // always forward: day comes through the sunrise, night through the sunset
+    try { sessionStorage.setItem('mr-daynight', day ? 'day' : 'night'); } catch (e) { }
+    if (calm || !ready || span < .01) { dnAnim = null; todFixed = to; } else dnAnim = { t0: performance.now(), from: from, span: span, to: to, dur: 1400 + span * 110 };
+    dirty = true; kick();
+  }
+  function dnStep(now) {   // the clock while the switch moves it; true while it does (so frames keep coming)
+    if (!dnAnim) return false;
+    var p = clamp((now - dnAnim.t0) / dnAnim.dur, 0, 1), e = p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+    todFixed = ((dnAnim.from + dnAnim.span * e) % 24 + 24) % 24;
+    if (p >= 1) { todFixed = dnAnim.to; dnAnim = null; }
+    return true;
+  }
+  function buildDN() {
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'daynight'; b.tabIndex = -1;
+    b.setAttribute('role', 'switch'); b.setAttribute('aria-label', 'Daytime outside');
+    b.innerHTML = '<span class="daynight__track" aria-hidden="true"><span class="daynight__txt daynight__txt--day">Day</span><span class="daynight__txt daynight__txt--night">Night</span>' +
+      '<span class="daynight__knob"><svg class="daynight__sun" viewBox="0 0 16 16" focusable="false"><circle cx="8" cy="8" r="3.2"/><path d="M8 1.2v1.9M8 12.9v1.9M1.2 8h1.9M12.9 8h1.9M3.2 3.2l1.35 1.35M11.45 11.45l1.35 1.35M3.2 12.8l1.35-1.35M11.45 4.55l1.35-1.35"/></svg>' +
+      '<svg class="daynight__moon" viewBox="0 0 16 16" focusable="false"><path d="M10.9 11.6A5.2 5.2 0 0 1 6.1 2.4a5.6 5.6 0 1 0 7.4 7.4 5.2 5.2 0 0 1-2.6 1.8Z"/></svg></span></span>';
+    b.addEventListener('click', function (e) { e.stopPropagation(); dnSet(!dnIsDay()); });
+    (chipBox || document.body).appendChild(b); dnEl = b;
+    var saved = null; try { saved = sessionStorage.getItem('mr-daynight'); } catch (e) { }
+    if (saved === 'day' || saved === 'night') todFixed = saved === 'day' ? DN_DAY : DN_NIGHT;
+  }
+  function placeDN() {
+    if (!dnEl) return;
+    var show = ready && settled && !landing && !playing && !focus && !boardOpen && !document.body.classList.contains('dim') && !root.classList.contains('drawer-open') && !document.querySelector('dialog[open]'), x = 0, y = 0;
+    if (show) {
+      show = false;
+      for (var a = 0; a < DN_AT.length && !show; a++) {
+        var P = DN_AT[a]; tmp.set(P[0], P[1], -.03).project(camera); if (tmp.z >= 1 || tmp.z <= -1) break;
+        x = (tmp.x * .5 + .5) * VW; y = (1 - (tmp.y * .5 + .5)) * VH;
+        var x0 = x - DN_W / 2, x1 = x + DN_W / 2, y0 = y - DN_H / 2, y1 = y + DN_H / 2;
+        if (x0 < 8 || x1 > VW - 8 || y0 < 72 || y1 > VH - 8) continue;
+        if (tryHit(x0, y0, x1, y1, 'dn', 15) !== null) continue;   // a chip, a dot, the pet tag, a panel or a Try me there: higher up the glass
+        show = true;
+      }
+    }
+    dnBox = show ? [x - DN_W / 2, y - DN_H / 2, x + DN_W / 2, y + DN_H / 2] : null;
+    if (show) { var tf = 'translate3d(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px,0)'; if (dnTf !== tf) { dnTf = tf; dnEl.style.transform = tf; } }
+    var day = dnIsDay(); if (dnAria !== day) { dnAria = day; dnEl.setAttribute('aria-checked', day ? 'true' : 'false'); }
+    if (show !== dnShown) { dnShown = show; dnEl.classList.toggle('is-on', show); dnEl.tabIndex = show ? 0 : -1; if (!show && document.activeElement === dnEl) dnEl.blur(); }
   }
   function doorMid(d) { var t = doorTip(d, d.a); return tmp2.set((d.hinge[0] + t[0]) / 2, 1.05, (d.hinge[1] + t[1]) / 2); }
   var tmp2 = new Vector3();
@@ -1042,7 +1103,7 @@ import { makeSfx } from './lib/sfx.js';
     // walking hides the tour's notes, page dots and arrow (site.css, .exploring): their boxes stay in the layout but cover nothing
     // (they hid the dots of whatever sat behind the last stop's note, such as half of the pinboard's pins)
     if (ready) coverEls().forEach(function (el) { if (!el.matches(COVER) || (free && el.closest('.layers, #steps, #chev'))) return; var b = el.getBoundingClientRect(); if (b.width && b.height) cover.push(b); });
-    tagBox = null; if (tryEls.length && !landing) { if (!petTagEl) petTagEl = document.querySelector('.pettag'); if (petTagEl && petTagEl.classList.contains('is-on')) tagBox = petTagEl.getBoundingClientRect(); }   // the "Try me" labels keep off the pet's name tag
+    tagBox = null; if (tryEls.length && !landing) { if (!petTagEl) petTagEl = document.querySelector('.pettag'); if (petTagEl && petTagEl.classList.contains('is-on')) tagBox = tagRect(petTagEl); }   // the "Try me" labels keep off the pet's name tag
     drawerBox = null; if (boardOpen) { var dEl = document.getElementById('drawer'); if (dEl && !dEl.hidden) drawerBox = dEl.getBoundingClientRect(); }   // the cards never sit under the drawer
     if (needPick) { needPick = false; repick(); }   // what is under the pointer, now that the camera has moved (elementFromPoint is a read too)
   }
@@ -1114,7 +1175,7 @@ import { makeSfx } from './lib/sfx.js';
     var dayWant = layerReady(3) ? 1 : 0; dayIn += (dayWant - dayIn) * (calm ? 1 : k); if (Math.abs(dayWant - dayIn) < .004) dayIn = dayWant;
     flick = (intro > .3 && intro < .42) ? (Math.sin(time * 70) > 0 ? 1 : .25) : 1;
     sx += (px - sx) * .07; sy += (py - sy) * .07;
-    setDay(); refreshLights(); if (updateMix(dt, false, travelling)) dirty = true;
+    var dnMoving = dnStep(now); setDay(); refreshLights(); if (updateMix(dt, false, travelling)) dirty = true;
     var doorsMoving = doorStep(dt), playBusy = false; for (var hk in hooks) if (hooks[hk] && hooks[hk](dt)) playBusy = true;
     playDim += (playDimTo - playDim) * (calm ? 1 : 1 - Math.exp(-dt * 6)); if (Math.abs(playDim - playDimTo) < .002) playDim = playDimTo;
     dimMat.uniforms.uA.value = playDim; dimQuad.visible = playDim > .002;
@@ -1200,7 +1261,7 @@ import { makeSfx } from './lib/sfx.js';
       for (var j = 0; j < spots.length; j++) { var B = spots[j]; if (j !== i && B.want && B.od < A.od && Math.hypot(A.qv[0] - B.qv[0], A.qv[1] - B.qv[1]) < 34) { A.want = false; break; } }
     }
     for (i = 0; i < spots.length; i++) { s = spots[i]; if (s.shown !== s.want) { s.shown = s.want; s.el.classList.toggle('is-on', !!s.want); s.el.tabIndex = s.want ? 0 : -1; } }
-    placeChips(); placeTry(); placeCards(); if (petPlace) petPlace();
+    placeChips(); placeTry(); placeDN(); placeCards(); if (petPlace) petPlace();
     // frame timing: struggling? draw fewer pixels. Room.bench() reads the same numbers.
     frames.push(dt * 1000); if (frames.length > (bench ? 4000 : 240)) frames.shift();
     // only while the camera moves: a changing sky alone (dawn, dusk) never lowers the resolution
@@ -1215,7 +1276,7 @@ import { makeSfx } from './lib/sfx.js';
       fast = dt < .0185 ? fast + 1 : 0; if (fast > upNeed && tier > 0) { tier--; fast = 0; ema = .0167; upAt = now; retier = true; dirty = true; }
     }
     travelling = Math.abs(p - pShown) > .0004 || moved > .0006 || Math.abs(pVel) > .002;
-    var busy = bench || doorsMoving || playBusy || playDim !== playDimTo || playMoving() || (walking && (Math.abs(vel[0]) + Math.abs(vel[1]) > .002 || mx || mz || keys.q || keys.e || keys.lu || keys.ld)) || Math.abs(par - (free ? 0 : 1)) > .003 || intro < 1 || Math.abs(p - pShown) > .0004 || Math.abs(pVel) > .002 || moved > .0006 || turned > .0015 || Math.abs(fAmt - (focus ? 1 : 0)) > .002 || Math.abs(px - sx) + Math.abs(py - sy) > .002 || on.some(function (v, n) { return Math.abs(v - want[n]) > .004; }) || dayIn !== dayWant;
+    var busy = bench || dnMoving || doorsMoving || playBusy || playDim !== playDimTo || playMoving() || (walking && (Math.abs(vel[0]) + Math.abs(vel[1]) > .002 || mx || mz || keys.q || keys.e || keys.lu || keys.ld)) || Math.abs(par - (free ? 0 : 1)) > .003 || intro < 1 || Math.abs(p - pShown) > .0004 || Math.abs(pVel) > .002 || moved > .0006 || turned > .0015 || Math.abs(fAmt - (focus ? 1 : 0)) > .002 || Math.abs(px - sx) + Math.abs(py - sy) > .002 || on.some(function (v, n) { return Math.abs(v - want[n]) > .004; }) || dayIn !== dayWant;
     // dawn and dusk: the light changes a little every frame, so frames keep coming (at full resolution if you stand still);
     // once the sky settles the room goes back to drawing only on demand, with one sharp frame.
     var sky = skyLive(); skyStill = !busy && sky;
@@ -1264,6 +1325,8 @@ import { makeSfx } from './lib/sfx.js';
     sound: function () { return { on: SND.on, made: SND.made, gain: SND.made ? SND.output().gain.value : null }; }, layers: function () { return { need: layerNeed.slice(), got: layerGot.slice() }; }, focusPose: focusPose };
   window.Room = {
     lamp: function () { lampOn = !lampOn; kick(); return lampOn; },
+    // the day/night switch on the window: Room.daylight() says which it shows, Room.daylight(true / false) flips it as a click does
+    daylight: function (d) { if (d !== undefined) dnSet(!!d); return dnIsDay(); },
     goTo: function (stop) { var max = film.offsetHeight - window.innerHeight; window.scrollTo({ top: STOPS[stop] * max, behavior: calm ? 'auto' : 'smooth' }); },
     focus: function (key) { if (SPOT[key]) { focus = key; kick(); } },
     // the Projects drawer is open (site.js): its four cards become buttons of their own; false hides them again

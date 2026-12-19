@@ -875,7 +875,7 @@ body.dim .found { background: rgba(22, 19, 16, .94); }
 /* the landing page (room.js setLanding: tour stop 0, before the first scroll, not walking): nothing in the room can be seen as
    clickable, clicked or reached with Tab. room.js also takes the dots' is-on away; this hides anything that is mid-fade at once.
    When it ends, the dots and labels fade in with their own transitions (none with reduced motion). */
-.is-landing .spot, .is-landing .playchip, .is-landing .boardcard, .is-landing .pettag, .is-landing .tryme { visibility: hidden !important; pointer-events: none !important; }
+.is-landing .spot, .is-landing .playchip, .is-landing .boardcard, .is-landing .pettag, .is-landing .tryme, .is-landing .daynight { visibility: hidden !important; pointer-events: none !important; }
 .is-landing .spot { transition: none; }
 .is-landing.room-hover, .is-landing.room-hover body, .is-landing.room-hover .lookpad { cursor: auto; }
 /* "Try me" over the cube, the guitar and the record player: the chips' cream pill with an amber arrow pointing down at the toy,
@@ -891,7 +891,26 @@ body.dim .found { background: rgba(22, 19, 16, .94); }
 .tryme.is-below .tryme__float { flex-direction: column-reverse; }
 .tryme.is-below .tryme__arrow { transform: rotate(180deg); }
 @keyframes tryFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
-@media (prefers-reduced-motion: reduce) { .tryme__float { animation: none; } .tryme, .tryme.is-on, .spot { transition: none; } }
+.daynight { position: absolute; left: 0; top: 0; width: 104px; height: 44px; margin: -22px 0 0 -52px; padding: 0; border: 0; background: none; cursor: pointer; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity .4s ease, visibility 0s linear .4s; -webkit-tap-highlight-color: transparent; }
+.daynight.is-on { pointer-events: auto; opacity: 1; visibility: visible; transition: opacity .4s ease; }
+.daynight__track { position: absolute; left: 0; right: 0; top: 4px; bottom: 4px; border-radius: 999px; background: #14110e; border: 2px solid #eeb26a; box-shadow: 0 10px 22px -10px rgba(0, 0, 0, .85), 0 0 0 3px rgba(20, 17, 14, .3); transition: background-color .6s ease; }
+.daynight[aria-checked="true"] .daynight__track { background: #f7efe2; }
+.daynight:hover .daynight__track { border-color: #f4c48a; }
+.daynight:focus-visible { outline: none; }
+.daynight:focus-visible .daynight__track { box-shadow: 0 0 0 3px var(--focus), 0 10px 22px -10px rgba(0, 0, 0, .85); }
+.daynight__txt { position: absolute; top: 0; bottom: 0; display: flex; align-items: center; font: 700 .8125rem/1 var(--sans); letter-spacing: .01em; transition: opacity .35s ease; }
+.daynight__txt--day { left: 13px; color: #14110e; opacity: 0; }
+.daynight__txt--night { right: 11px; color: #f7efe2; }
+.daynight[aria-checked="true"] .daynight__txt--day { opacity: 1; }
+.daynight[aria-checked="true"] .daynight__txt--night { opacity: 0; }
+.daynight__knob { position: absolute; top: 3px; left: 3px; width: 26px; height: 26px; border-radius: 50%; background: #eeb26a; display: grid; place-items: center; box-shadow: 0 2px 5px rgba(0, 0, 0, .45); transition: transform .55s cubic-bezier(.65, 0, .35, 1); }
+.daynight[aria-checked="true"] .daynight__knob { transform: translateX(68px); }
+.daynight__knob svg { grid-area: 1 / 1; width: 16px; height: 16px; transition: opacity .35s ease, transform .55s ease; }
+.daynight__sun { fill: #14110e; stroke: #14110e; stroke-width: 1.6; stroke-linecap: round; opacity: 0; transform: rotate(-90deg); }
+.daynight__moon { fill: #14110e; }
+.daynight[aria-checked="true"] .daynight__sun { opacity: 1; transform: none; }
+.daynight[aria-checked="true"] .daynight__moon { opacity: 0; transform: rotate(90deg); }
+@media (prefers-reduced-motion: reduce) { .tryme__float { animation: none; } .tryme, .tryme.is-on, .spot { transition: none; } .daynight, .daynight.is-on, .daynight *, .daynight__knob, .daynight__knob svg { transition: none !important; } }
 /* the pinboard's four cards while the Projects drawer is open: room.js lays each button over its card (the room draws the grey
    glow on hover). Invisible but for the focus ring; hidden from everyone (and out of the tab order) while the drawer is shut. */
 .boardcards { position: fixed; inset: 0; z-index: 4; pointer-events: none; }
