@@ -891,9 +891,17 @@ body.dim .found { background: rgba(22, 19, 16, .94); }
 .tryme.is-below .tryme__float { flex-direction: column-reverse; }
 .tryme.is-below .tryme__arrow { transform: rotate(180deg); }
 @keyframes tryFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
-.daynight { position: absolute; left: 0; top: 0; width: 104px; height: 44px; margin: -22px 0 0 -52px; padding: 0; border: 0; background: none; cursor: pointer; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity .4s ease, visibility 0s linear .4s; -webkit-tap-highlight-color: transparent; }
-.daynight.is-on { pointer-events: auto; opacity: 1; visibility: visible; transition: opacity .4s ease; }
-.daynight__track { position: absolute; left: 0; right: 0; top: 4px; bottom: 4px; border-radius: 999px; background: #14110e; border: 2px solid #eeb26a; box-shadow: 0 10px 22px -10px rgba(0, 0, 0, .85), 0 0 0 3px rgba(20, 17, 14, .3); transition: background-color .6s ease; }
+/* quiet in the room (scaled to 68%, a little see-through, no label: 76 x 44 px to press), full size while the window's dot is
+   open (.is-big) or the keyboard is on it */
+.daynight { position: absolute; left: 0; top: 0; width: 76px; height: 44px; margin: -22px 0 0 -38px; padding: 0; border: 0; background: none; cursor: pointer; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity .4s ease, visibility 0s linear .4s, width .45s ease, margin .45s ease; -webkit-tap-highlight-color: transparent; }
+.daynight.is-on { pointer-events: auto; opacity: 1; visibility: visible; transition: opacity .4s ease, width .45s ease, margin .45s ease; }
+.daynight.is-big { width: 104px; margin-left: -52px; }
+.daynight__in { position: absolute; left: 50%; top: 50%; width: 104px; height: 36px; margin: -18px 0 0 -52px; transform: scale(.68); opacity: .72; transition: transform .45s cubic-bezier(.65, 0, .35, 1), opacity .3s ease; }
+.daynight:hover .daynight__in { opacity: 1; }
+.daynight.is-big .daynight__in, .daynight:focus-visible .daynight__in { transform: none; opacity: 1; }
+.daynight:not(.is-big):not(:focus-visible) .daynight__txt { opacity: 0 !important; }
+.daynight:not(.is-big):not(:focus-visible) .daynight__track { box-shadow: 0 4px 10px -6px rgba(0, 0, 0, .6); }
+.daynight__track { position: absolute; left: 0; right: 0; top: 0; bottom: 0; border-radius: 999px; background: #14110e; border: 2px solid #eeb26a; box-shadow: 0 10px 22px -10px rgba(0, 0, 0, .85), 0 0 0 3px rgba(20, 17, 14, .3); transition: background-color .6s ease; }
 .daynight[aria-checked="true"] .daynight__track { background: #f7efe2; }
 .daynight:hover .daynight__track { border-color: #f4c48a; }
 .daynight:focus-visible { outline: none; }
