@@ -167,11 +167,15 @@ function place() {
   S.group.position.lerpVectors(a, b, e); S.group.position.y += lift * (1 - e);
   S.group.quaternion.copy(qa).slerp(qb, e);
   if (S.spin > 0) S.group.quaternion.multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), (1 - S.spin) * Math.PI * 2));
-  // with no baked light of its own, the cube on the desk follows the room's light; held up, it is lit like under the desk lamp
-  const k = 1 + (ctx.light() - 1) * (1 - e);
-  for (const key in S.mats) S.mats[key].color.copy(S.base[key]).multiplyScalar(k);
+  // with no baked light of its own, the cube on the desk follows the room's light; held up, it is lit like under the desk lamp.
+  // By day its warm (desk-lamp) matcap is cooled towards the window's light, and brightened where the sun falls on it (ctx.lightAt)
+  if (!tint) { tint = new T.Color(); tintAt = new T.Vector3(); }
+  const L = ctx.lightAt ? ctx.lightAt(S.group.getWorldPosition(tintAt)) : null, k = (1 + (ctx.light() - 1) * (1 - e)) * (L ? 1 + (L.boost - 1) * (1 - e) : 1);
+  tint.setRGB(1, 1, 1); if (L) tint.lerp(L.color, .5 * L.day * (1 - e));
+  for (const key in S.mats) S.mats[key].color.copy(S.base[key]).multiplyScalar(k).multiply(tint);
 }
 
+let tintAt = null, tint = null;
 function hook(dt) {
   let busy = false;
   if (S.lift) { S.pose = Math.max(0, Math.min(1, S.pose + S.lift * dt / (ctx.calm ? .15 : .6))); busy = true; if ((S.lift > 0 && S.pose >= 1) || (S.lift < 0 && S.pose <= 0)) { const d = S.lift; S.lift = 0; if (d < 0) finishClose(); } }
