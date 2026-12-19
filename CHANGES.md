@@ -1,3 +1,25 @@
+# Changes on daynight since `before-daynight`
+
+"Undo change" resets daynight to tag `before-daynight` (room.js `?v=236`, site.css `?v=223`). Now room.js `?v=237`,
+site.css `?v=224`; play modules unchanged.
+
+## D1. A day/night switch on the window
+
+- A sliding switch on the window's glass (lower middle first, under the window's dot): Day with a sun on a cream track,
+  Night with a moon on a dark one, the amber outline of the chips. A real button (`role="switch"`, "Daytime outside",
+  `aria-checked` = daytime), 104 x 44 px, Tab reaches it while it shows; Space and Enter flip it.
+- Flipping it moves the time outside forward to midday (12:30) or late evening (22:00), through the sunrise or the
+  sunset, eased over ~2.5-3 s (at once with reduced motion), then holds it there: the day no longer passes on its own.
+  The room draws every frame while it moves. Remembered for the visit (sessionStorage `mr-daynight`). `Room.daylight()`
+  reads it, `Room.daylight(true/false)` flips it.
+- It shows like the chips (not on the landing page, while playing, dimmed, with a drawer or dialog open) when the window
+  is on screen, and moves along the glass (the other pane, higher up) rather than sit on a chip, a dot, the pet tag, Try me
+  or a panel; Try me keeps off it too.
+- Fixed on the way: the room measured the pet tag by its anchor box, not its chip and hint, so Try me could sit on the
+  tag; both now keep off the tag's real box.
+- New `bench/daynight-check.mjs`: 14/14 desktop and phone. tryme-check 21/21 and 21/21, landing-check 18/18 and 17/17,
+  pets-check 41/41 and 39/39, play-check 44/44 and 44/44, clickthrough 128/128, npm test 65/65.
+
 # Changes on tryme-anywhere since `before-tryme-anywhere`
 
 "Undo change" resets tryme-anywhere to tag `before-tryme-anywhere` (room.js `?v=235`, site.css `?v=222`). Now room.js
