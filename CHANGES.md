@@ -1,3 +1,34 @@
+# Changes on lighting since `before-lighting`
+
+"Undo change" resets lighting to tag `before-lighting` (room.js `?v=237`, play modules `?v=10`). Now room.js `?v=238`,
+play modules `?v=11`; site.css unchanged. Based on the research report `tmp/reports/Lighting dynamic objects in baked
+rooms.md` (not committed): the cheap, high-value steps from it.
+
+## G1. Sunlight through the window
+
+- A sun patch: each pixel of the baked room checks whether a ray towards the sun leaves through a window pane (x 3.84-4.53
+  and 4.57-5.26, y 1.35-2.50) without passing the headboard, the mattress or the nightstand, and if so adds the sun's light
+  (`mrSun` in `room.src.js`). Its edge blurs with the distance to the window, as the sun's 0.53 degrees make it
+  (~0.0093 x the distance). It moves with the time of day: the morning sun from the right lands on the mattress and the
+  floor by the desk, noon on the mattress under the window, the afternoon on the right of the duvet and the closet wall.
+  No shadow map, no extra pass, nothing re-mixed; the room draws as before when nothing moves.
+- The room's meshes carry no normals (to keep the download small), so the facing comes from the pixel's neighbours; the
+  pillows by the headboard are left out (their low-poly wrinkles would light in blocks).
+- The sun's colour follows its height: ~2200 K at the horizon, ~5600 K high (Kelvin -> RGB: Tanner Helland's fit, as in
+  three.js ColorUtils.setKelvin). `?sun=0` turns the patch off, `?sun=<n>` sets its strength (default 8).
+- At golden hour the daylight that comes in warms (towards 3400 K, at most 45%); at midday it is the bake's own colour.
+
+## G2. The pet and the cube lit by the room's light
+
+- `ctx.lightAt(P)` (room): which way the light comes from at a point and its colour, from the same weights as the
+  lightmaps: the window's cool skylight by day (7000 K), the sun when it falls on the point, the lamps' warm light at
+  night (2700 K), the desk lamp (3000 K) and a little moonlight. Colours are tints (60% towards white); brightness stays
+  `ctx.light()`, 45% more where the sun falls.
+- The cat's key light now comes from the window by day and from the lamps at night (it was one fixed warm direction), its
+  fill is cooler from above by day, and its contact shadow follows the light: wider and fainter under the window's broad
+  skylight, darker and tighter under the lamps, leaning a few cm away from the light (more in the sun).
+- The Rubik's cube's warm matcap is cooled towards the window's light by day, and brighter in the sun.
+
 # Changes on daynight since `before-daynight`
 
 "Undo change" resets daynight to tag `before-daynight` (room.js `?v=236`, site.css `?v=223`). Now room.js `?v=237`,

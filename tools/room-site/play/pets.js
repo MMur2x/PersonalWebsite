@@ -88,23 +88,26 @@ vec3 petCoat() {
   if (r > 7.5 && r < 8.5) c *= .9;                                        // eyelids
   return c;
 }`;
-// a key light from the bed's lamp side and a fill from above, added to whatever lighting the material does (none: no scene lights)
+// a key light and a fill from above and below, added to whatever lighting the material does (none: no scene lights). The room's
+// ctx.lightAt() says where the key comes from and its colour, from the same weights as the lightmaps: the window's cool
+// skylight by day (warm sun when it falls on the pet), the lamps' warm light at night. Without it: a warm key from the lamp side.
 const LIGHT = `
-  { IncidentLight kl; kl.direction = normalize(uKey); kl.color = vec3(1., .9, .78) * uBright * 1.05; kl.visible = true;
+  { IncidentLight kl; kl.direction = normalize(uKey); kl.color = uKeyC * uBright * 1.05; kl.visible = true;
     RE_Direct(kl, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight);
     float up = dot(geometryNormal, normalize(uUp)) * .5 + .5;
-    irradiance += mix(vec3(.2, .17, .14), vec3(.46, .44, .42), up) * uBright; }`;
+    irradiance += mix(uFillD, uFillU, up) * uBright; }`;
 function coatMaterial(src, isEye, eyeTex) {
   const m = new T.MeshStandardMaterial({ map: isEye ? eyeTex : src.map, normalMap: isEye ? null : src.normalMap, vertexColors: !isEye, roughness: isEye ? .2 : .88, metalness: 0 });
   if (!isEye && src.normalMap) m.normalScale = new T.Vector2(.35, .35);
   const u = m.userData; u.uHi = { value: 0 };
   u.P = { uBase: { value: new T.Color() }, uDark: { value: new T.Color() }, uLight: { value: new T.Color() }, uAccent: { value: new T.Color() }, uBellyC: { value: new T.Color() }, uNose: { value: new T.Color() },
     uCode: { value: 0 }, uVar: { value: 0 }, uWhite: { value: 0 }, uBelly: { value: 0 }, uLen: { value: .8 }, uGirth: { value: .2 },
-    uKey: { value: new T.Vector3() }, uUp: { value: new T.Vector3() }, uBright: { value: 1 } };
+    uKey: { value: new T.Vector3() }, uUp: { value: new T.Vector3() }, uBright: { value: 1 },
+    uKeyC: { value: new T.Color(1, .9, .78) }, uFillU: { value: new T.Color(.46, .44, .42) }, uFillD: { value: new T.Color(.2, .17, .14) } };
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, u.P); sh.uniforms.uHi = u.uHi;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 _body;\nvarying vec3 vBody;\nvarying vec3 vObj;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vBody = _body; vObj = position;');
-    let f = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uBase, uDark, uLight, uAccent, uBellyC, uNose, uKey, uUp;\nuniform float uCode, uVar, uWhite, uBelly, uLen, uGirth, uBright, uHi;\nvarying vec3 vBody;\nvarying vec3 vObj;\n' + NOISE + (isEye ? '' : COAT) + '\n');
+    let f = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uBase, uDark, uLight, uAccent, uBellyC, uNose, uKey, uUp, uKeyC, uFillU, uFillD;\nuniform float uCode, uVar, uWhite, uBelly, uLen, uGirth, uBright, uHi;\nvarying vec3 vBody;\nvarying vec3 vObj;\n' + NOISE + (isEye ? '' : COAT) + '\n');
     if (!isEye) f = f.replace('#include <map_fragment>', 'diffuseColor.rgb = petCoat() * (texture2D(map, vMapUv).r / .6);');
     f = f.replace('#include <lights_fragment_begin>', '#include <lights_fragment_begin>\n' + LIGHT)
       .replace('#include <dithering_fragment>', '#include <dithering_fragment>\n gl_FragColor.rgb += (uHi < 0. ? vec3(.86) : vec3(1., .8, .55)) * abs(uHi) * .05;');
@@ -112,6 +115,28 @@ function coatMaterial(src, isEye, eyeTex) {
   };
   m.customProgramCacheKey = () => 'pet-' + (isEye ? 'eye' : 'coat');
   return m;
+}
+/* the room's light on the pet, each frame: the key's direction and colour and the fill (ctx.lightAt, at the middle of its
+   back), and its contact shadow: darker and tighter under one strong light, wider and fainter under the window's broad
+   skylight, leaning away from the light (a few cm; more when the sun falls on it) */
+let kW = null, sOff = null;
+function relight(m) {
+  if (!kW) { kW = new T.Vector3(); sOff = new T.Vector3(); }
+  const B = ctx.light(), at = m.group.localToWorld(kW.copy(m.mid)), L = ctx.lightAt ? ctx.lightAt(at.setY(at.y + m.size.y * .3)) : null;
+  for (const mat of [m.M.coat, m.M.eye]) {
+    const P = mat.userData.P;
+    P.uBright.value = B * (L ? L.boost : 1);
+    if (L) { P.uKey.value.copy(L.dir); P.uKeyC.value.copy(L.color); P.uFillU.value.copy(L.up); P.uFillD.value.copy(L.down); } else P.uKey.value.set(-.35, .8, .5);
+    P.uKey.value.transformDirection(ctx.camera.matrixWorldInverse); P.uUp.value.set(0, 1, 0).transformDirection(ctx.camera.matrixWorldInverse);
+  }
+  if (!L || !m.shadow) return;
+  const soft = L.day * (1 - L.sun), sh = m.shadow, k = 1 + .2 * soft;
+  sh.scale.set(m.size.x * 1.25 * k, m.size.z * 1.25 * k, 1);
+  sh.material.opacity = Math.min(1, .78 + .22 * (1 - soft) + .15 * L.sun);
+  // lean away from the light: its direction on the bed, turned into the group's frame (it only turns about y)
+  sOff.set(-L.dir.x, 0, -L.dir.z); const len = sOff.length(); if (len > 1e-3) sOff.multiplyScalar((.03 + .09 * L.sun) * Math.min(1, len / .6) / len);
+  sOff.applyAxisAngle(kW.set(0, 1, 0), -m.group.rotation.y);
+  sh.position.x = m.mid.x + sOff.x; sh.position.z = m.mid.z + sOff.z;
 }
 /* the eyes: a picture on the front of each eyeball (iris, pupil, a catchlight), drawn for each species */
 function eyeTexture(L) {
@@ -289,7 +314,7 @@ function frame() {
   // awake in the picker: the head turns to look at you
   look += ((ui ? 1 : 0) - look) * (calm ? 1 : 1 - Math.exp(-dt * 4));
   if (look > .01 && shown.head) lookAtCamera(shown.head, look);
-  const B = ctx.light(); [shown.M.coat, shown.M.eye].forEach(m => { const P = m.userData.P; P.uBright.value = B; P.uKey.value.set(-.35, .8, .5).transformDirection(ctx.camera.matrixWorldInverse); P.uUp.value.set(0, 1, 0).transformDirection(ctx.camera.matrixWorldInverse); });
+  relight(shown);
   // about 30 frames a second is plenty for a sleeping pet: ask for the next frame a little later instead of every frame
   if (!timer) timer = setTimeout(() => { timer = 0; ctx.kick(); }, 33);
   return false;

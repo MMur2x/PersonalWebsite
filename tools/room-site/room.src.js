@@ -137,6 +137,9 @@ import { makeSfx } from './lib/sfx.js';
   var uLG = { value: 2.2 };                              // lightmap decode gamma, from manifest.json
   var uAmb = { value: new Color(0, 0, 0) };              // a little light for the few small things that have no baked light (cables, mug handle)
   var uVS = { value: new Vector4(0, 0, 0, 0) };          // plant vertex-light scales
+  var uDT = { value: new Color(1, 1, 1) };               // the daylight's colour: white by day, warmer at golden hour (setDay)
+  var uSunD = { value: new Vector4(0, 1, 0, 0) };        // towards the sun (world), and how strong its patch through the window is (0: none)
+  var uSunC = { value: new Color(1, 1, 1) };             // the sun's colour (from its colour temperature)
   /* night fill: the bake leaves the corners away from the lamps very dark. Night light below 'ref' is raised along a
      curve (strength, ref, gamma); brighter light is untouched. ?lift=0,1,1 turns it off. */
   var LIFT = (q.match(/[?&]lift=([\d.]+),([\d.]+),([\d.]+)/) || [0, 1, .9, .6]).slice(1).map(Number);   // room v2: gentler curve (.45 -> .6); the new bake's corners are brighter and .45 looked milky
@@ -150,7 +153,27 @@ import { makeSfx } from './lib/sfx.js';
      dawn and dusk.) While lamps fade, or without float render targets, pixels mix the layers themselves ("live").
      The two ways are two compiled versions of the shader (MR_LIVE), both compiled up front; only the lamps switch between them. */
   var uDP = { value: 0 };   // how much the 'practical' layer (lamps, string lights) fades back by full day: DAY_PRACTICAL, set below
-  var LM_PARS = LIFT_FN + 'uniform sampler2D lmN; uniform sampler2D lmP; uniform sampler2D lmL; uniform sampler2D lmD; uniform sampler2D lmDay; uniform vec4 uS; uniform vec4 uW; uniform float uDP;\n' +
+  /* the sun through the window: a pixel is in the sun patch if a ray from it towards the sun leaves through a pane (x 3.84-4.53
+     and 4.57-5.26, y 1.35-2.50 at z -0.085) without passing the headboard, the mattress or the nightstand. The patch's edge
+     blurs with the distance to the window (the sun is 0.53 degrees across: ~0.0093 x the distance). The daylight bake has
+     the sky's light only, so the sun's own is added here; no shadow map, no extra pass, nothing to re-mix. */
+  // (the room's meshes carry no normals, to keep the download small: the surface's facing comes from the pixel's neighbours)
+  var SUN_FN = 'uniform vec4 uSunD; uniform vec3 uSunC; varying vec3 vMrW;\n' +
+    'vec3 mrN() { vec3 n = normalize(cross(dFdx(vMrW), dFdy(vMrW))); return dot(n, cameraPosition - vMrW) < 0. ? -n : n; }\n' +
+    'float mrClear(vec3 o, vec3 d, vec3 lo, vec3 hi, float tMax) { vec3 dd = mix(d, vec3(1e-5), vec3(lessThan(abs(d), vec3(1e-5)))); vec3 a = (lo - o) / dd, b = (hi - o) / dd;\n' +
+    '  vec3 n = min(a, b), f = max(a, b); float t0 = max(max(n.x, n.y), n.z), t1 = min(min(f.x, f.y), f.z); return (t1 > max(t0, .02) && t0 < tMax) ? 0. : 1.; }\n' +
+    'vec3 mrSun(vec3 P, vec3 N) { if (uSunD.w < .001) return vec3(0.);\n' +
+    // (the facing is per triangle: anything clearly facing the sun takes all of it. The pillows by the headboard are left out:
+  // their low-poly wrinkles would light in blocks)
+    '  vec3 L = uSunD.xyz; float nl = smoothstep(0., .3, dot(N, L)); if (nl <= 0. || L.z > -.02 || P.z < -.06) return vec3(0.);\n' +
+    '  if (P.x > 3.43 && P.x < 5.94 && P.y > .6 && P.z < .66) return vec3(0.);\n' +
+    '  float t = (-.085 - P.z) / L.z; vec3 Q = P + L * t; float e = .0093 * t + .006;\n' +
+    '  float w = smoothstep(3.84 - e, 3.84 + e, Q.x) * (1. - smoothstep(5.26 - e, 5.26 + e, Q.x)) * (1. - smoothstep(4.53 - e, 4.53 + e, Q.x) * (1. - smoothstep(4.57 - e, 4.57 + e, Q.x)))\n' +
+    '    * smoothstep(1.35 - e, 1.35 + e, Q.y) * (1. - smoothstep(2.50 - e, 2.50 + e, Q.y)); if (w < .001) return vec3(0.);\n' +
+    '  w *= mrClear(P, L, vec3(3.43, 0., -.1), vec3(5.94, 1.08, .2), t) * mrClear(P, L, vec3(3.43, 0., .2), vec3(5.94, .56, 2.9), t) * mrClear(P, L, vec3(2.99, 0., .12), vec3(3.43, .55, .6), t);\n' +
+    '  return uSunC * (uSunD.w * nl * w); }\n';
+  var SUN_VTX = ['#include <begin_vertex>', '#include <begin_vertex>\n vMrW = (modelMatrix * vec4(transformed, 1.)).xyz;'];
+  var LM_PARS = LIFT_FN + SUN_FN + 'uniform sampler2D lmN; uniform sampler2D lmP; uniform sampler2D lmL; uniform sampler2D lmD; uniform sampler2D lmDay; uniform vec4 uS; uniform vec4 uW; uniform float uDP; uniform vec3 uDT;\n' +
     // explicit level 0 (the lightmaps have no mipmaps): reads inside the branches below can then really be skipped
     'uniform float uLG; vec3 mrDec(sampler2D t, vec2 uv) { return pow(textureLod(t, uv, 0.).rgb, vec3(uLG)); }\n' +
     'vec3 mrLM(vec2 uv) { vec3 n;\n' +
@@ -160,11 +183,11 @@ import { makeSfx } from './lib/sfx.js';
     '  if (pw > .001) n += mrDec(lmP, uv) * (uS.y * pw);\n' +
     '  if (uW.z > .001) n += mrDec(lmL, uv) * (uS.z * uW.z);\n' +
     '  n = mrLift(n * PI);\n' +
-    '  if (uW.w > .001) n += mrDec(lmD, uv) * (uS.w * uW.x * uW.w * PI);\n' +
+    '  if (uW.w > .001) n += mrDec(lmD, uv) * uDT * (uS.w * uW.x * uW.w * PI);\n' +
     '#else\n' +
     '  if (uW.w < .001) n = textureLod(lightMap, uv, 0.).rgb;\n' +
-    '  else if (uW.w > .999) n = textureLod(lmDay, uv, 0.).rgb;\n' +
-    '  else n = mix(textureLod(lightMap, uv, 0.).rgb, textureLod(lmDay, uv, 0.).rgb, uW.w);\n' +
+    '  else if (uW.w > .999) n = textureLod(lmDay, uv, 0.).rgb * uDT;\n' +
+    '  else n = mix(textureLod(lightMap, uv, 0.).rgb, textureLod(lmDay, uv, 0.).rgb * uDT, uW.w);\n' +
     '#endif\n' +
     '  return n; }\n';
   function setLive(G, v) {   // switch an area between the live and the pre-mixed shader (both are compiled up front)
@@ -226,21 +249,23 @@ import { makeSfx } from './lib/sfx.js';
     return pending || mixed;
   }
   var MAPS = ShaderChunk.lights_fragment_maps;
-  var MAPS_LM = MAPS.replace('vec3 lightMapIrradiance = lightMapTexel.rgb * lightMapIntensity;', 'vec3 lightMapIrradiance = mrLM( vLightMapUv );');
+  var MAPS_LM = MAPS.replace('vec3 lightMapIrradiance = lightMapTexel.rgb * lightMapIntensity;', 'vec3 lightMapIrradiance = mrLM( vLightMapUv ) + mrSun( vMrW, mrN() );');
   var HI = '#include <emissivemap_fragment>\n totalEmissiveRadiance += (uHi < 0. ? vec3(.86) : vec3(1.0, .8, .55)) * abs(uHi) * .05;';   // uHi > 0: a hotspot's warm glow; < 0: a soft grey one (the things you can use)
-  var VTX_PARS = LIFT_FN + 'attribute vec4 aLmN; attribute vec4 aLmP; attribute vec4 aLmL; attribute vec4 aLmD; uniform vec4 uW; uniform vec4 uVS; uniform float uDP; varying vec3 vLm;\n';
+  var VTX_PARS = LIFT_FN + 'attribute vec4 aLmN; attribute vec4 aLmP; attribute vec4 aLmL; attribute vec4 aLmD; uniform vec4 uW; uniform vec4 uVS; uniform float uDP; uniform vec3 uDT; varying vec3 vLm;\n';
   var VTX_MAIN = '#include <begin_vertex>\n vLm = mrLift(PI * (pow(aLmN.rgb, vec3(2.2)) * uVS.x * uW.x + pow(aLmP.rgb, vec3(2.2)) * uVS.y * uW.y * (1. - uDP * uW.w) + pow(aLmL.rgb, vec3(2.2)) * uVS.z * uW.z))\n' +
-    '  + PI * pow(aLmD.rgb, vec3(2.2)) * uVS.w * uW.x * uW.w;';
+    '  + PI * pow(aLmD.rgb, vec3(2.2)) * uDT * uVS.w * uW.x * uW.w;';
   // MeshBasicMaterial: with no live lights and no reflections, colour = albedo x baked light. Same pixels as the PBR shader, far less work per pixel.
   var B_LM = 'vec4 lightMapTexel = texture2D( lightMap, vLightMapUv );', B_LMADD = 'reflectedLight.indirectDiffuse += lightMapTexel.rgb * lightMapIntensity * RECIPROCAL_PI;';
   var B_ONE = 'reflectedLight.indirectDiffuse += vec3( 1.0 );', B_OUT = 'vec3 outgoingLight = reflectedLight.indirectDiffuse;';
+  function sunUniforms(sh) { sh.uniforms.uDT = uDT; sh.uniforms.uSunD = uSunD; sh.uniforms.uSunC = uSunC; }
   function patchBasic(sh, u) {
     var f = 'uniform float uHi;\n' + sh.fragmentShader.replace(B_OUT, B_OUT + '\n outgoingLight += (uHi < 0. ? vec3(.86) : vec3(1.0, .8, .55)) * abs(uHi) * .05;');
     if (u.kind === 'lm') {
-      sh.uniforms.lmN = u.lmN; sh.uniforms.lmP = u.lmP; sh.uniforms.lmL = u.lmL; sh.uniforms.lmD = u.lmD; sh.uniforms.lmDay = u.lmDay; sh.uniforms.uS = u.uS; sh.uniforms.uDP = uDP;
-      f = f.replace('#include <lightmap_pars_fragment>', '#include <lightmap_pars_fragment>\n' + LM_PARS).replace(B_LM, '').replace(B_LMADD, 'reflectedLight.indirectDiffuse += mrLM( vLightMapUv ) * RECIPROCAL_PI;');
+      sh.uniforms.lmN = u.lmN; sh.uniforms.lmP = u.lmP; sh.uniforms.lmL = u.lmL; sh.uniforms.lmD = u.lmD; sh.uniforms.lmDay = u.lmDay; sh.uniforms.uS = u.uS; sh.uniforms.uDP = uDP; sunUniforms(sh);
+      sh.vertexShader = 'varying vec3 vMrW;\n' + sh.vertexShader.replace(SUN_VTX[0], SUN_VTX[1]);
+      f = f.replace('#include <lightmap_pars_fragment>', '#include <lightmap_pars_fragment>\n' + LM_PARS).replace(B_LM, '').replace(B_LMADD, 'reflectedLight.indirectDiffuse += ( mrLM( vLightMapUv ) + mrSun( vMrW, mrN() ) ) * RECIPROCAL_PI;');
     } else if (u.kind === 'vtx') {
-      sh.uniforms.uVS = uVS; sh.uniforms.uDP = uDP;
+      sh.uniforms.uVS = uVS; sh.uniforms.uDP = uDP; sh.uniforms.uDT = uDT;
       sh.vertexShader = VTX_PARS + sh.vertexShader.replace('#include <begin_vertex>', VTX_MAIN);
       f = 'varying vec3 vLm;\n' + f.replace(B_ONE, 'reflectedLight.indirectDiffuse += vLm * RECIPROCAL_PI;');
     } else {
@@ -258,10 +283,11 @@ import { makeSfx } from './lib/sfx.js';
       if (this.isMeshBasicMaterial) return patchBasic(sh, u);
       sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'uniform float uHi;\nvoid main() {').replace('#include <emissivemap_fragment>', HI);
       if (u.kind === 'lm') {
-        sh.uniforms.lmN = u.lmN; sh.uniforms.lmP = u.lmP; sh.uniforms.lmL = u.lmL; sh.uniforms.lmD = u.lmD; sh.uniforms.lmDay = u.lmDay; sh.uniforms.uS = u.uS; sh.uniforms.uDP = uDP;
+        sh.uniforms.lmN = u.lmN; sh.uniforms.lmP = u.lmP; sh.uniforms.lmL = u.lmL; sh.uniforms.lmD = u.lmD; sh.uniforms.lmDay = u.lmDay; sh.uniforms.uS = u.uS; sh.uniforms.uDP = uDP; sunUniforms(sh);
+        sh.vertexShader = 'varying vec3 vMrW;\n' + sh.vertexShader.replace(SUN_VTX[0], SUN_VTX[1]);
         sh.fragmentShader = sh.fragmentShader.replace('#include <lightmap_pars_fragment>', '#include <lightmap_pars_fragment>\n' + LM_PARS).replace('#include <lights_fragment_maps>', MAPS_LM);
       } else if (u.kind === 'vtx') {
-        sh.uniforms.uVS = uVS; sh.uniforms.uDP = uDP;
+        sh.uniforms.uVS = uVS; sh.uniforms.uDP = uDP; sh.uniforms.uDT = uDT;
         sh.vertexShader = VTX_PARS + sh.vertexShader.replace('#include <begin_vertex>', VTX_MAIN);
         sh.fragmentShader = 'varying vec3 vLm;\n' + sh.fragmentShader.replace('#include <lights_fragment_maps>', MAPS + '\n irradiance += vLm;');
       } else {
@@ -341,6 +367,60 @@ import { makeSfx } from './lib/sfx.js';
     var a = clamp((h - 6) / 12, -.04, 1.04) * Math.PI;
     sky.material.uniforms.uDay.value = dayAmt; sky.material.uniforms.uDusk.value = duskAmt;
     sky.material.uniforms.uSun.value.set(Math.cos(a) * .8, .1 + Math.sin(a) * .95, -.6).normalize();
+    sunLight();
+  }
+
+  /* ------------------------------------------------------------ light for the sun patch and for things with no baked light
+     Colour temperatures (research, tmp/reports): the sun ~2200 K just over the horizon, ~3500 K at golden hour, ~5500 K
+     high; clear skylight ~7000 K and up. Kelvin -> RGB is Tanner Helland's fit, as three.js's ColorUtils.setKelvin. */
+  var SUN_K = +((q.match(/[?&]sun=([\d.]+)/) || [0, 8])[1]);   // the sun patch's strength (?sun=0 turns it off)
+  var sunCol = new Color(1, 1, 1), sunAmt = 0, golden = 0, kTmp = new Color();
+  function kelvin(k, out) {   // a colour temperature as a linear colour of luminance 1
+    var t = k / 100, r = t <= 66 ? 255 : 329.698727446 * Math.pow(t - 60, -.1332047592), g = t <= 66 ? 99.4708025861 * Math.log(t) - 161.1195681661 : 288.1221695283 * Math.pow(t - 60, -.0755148492), b = t >= 66 ? 255 : t <= 19 ? 0 : 138.5177312231 * Math.log(t - 10) - 305.0447927307;
+    out.setRGB(clamp(r, 0, 255) / 255, clamp(g, 0, 255) / 255, clamp(b, 0, 255) / 255, SRGBColorSpace);
+    return out.multiplyScalar(1 / Math.max(1e-4, .2126 * out.r + .7152 * out.g + .0722 * out.b));
+  }
+  function sunLight() {
+    var S = sky.material.uniforms.uSun.value, e = S.y;   // the sun's height: sin of its elevation
+    kelvin(lerp(2200, 5600, sstep(.05, .7, e)), sunCol);
+    sunAmt = dayAmt * sstep(.03, .2, e);
+    golden = dayAmt * (1 - sstep(.12, .5, e));   // low sun: the skylight that comes in warms too
+    uSunD.value.set(S.x, S.y, S.z, sunAmt * SUN_K); uSunC.value.copy(sunCol);
+    uDT.value.setRGB(1, 1, 1).lerp(kelvin(3400, kTmp), golden * .45);
+  }
+  function sunThrough(P) {   // the same test as the shader's (mrSun), on the CPU, without the soft edge: 1 when P is in the sun patch
+    var L = uSunD.value; if (sunAmt < .001 || L.z > -.02 || P.z < -.06) return 0;
+    var t = (-.085 - P.z) / L.z, qx = P.x + L.x * t, qy = P.y + L.y * t;
+    if (qx < 3.84 || qx > 5.26 || (qx > 4.53 && qx < 4.57) || qy < 1.35 || qy > 2.5) return 0;
+    var B = [[3.43, 0, -.1, 5.94, 1.08, .2], [3.43, 0, .2, 5.94, .56, 2.9], [2.99, 0, .12, 3.43, .55, .6]], d = [L.x, L.y, L.z], o = [P.x, P.y, P.z];
+    for (var i = 0; i < B.length; i++) {
+      var t0 = -Infinity, t1 = Infinity;
+      for (var a = 0; a < 3; a++) { var dd = Math.abs(d[a]) < 1e-5 ? 1e-5 : d[a], u0 = (B[i][a] - o[a]) / dd, u1 = (B[i][a + 3] - o[a]) / dd; t0 = Math.max(t0, Math.min(u0, u1)); t1 = Math.min(t1, Math.max(u0, u1)); }
+      if (t1 > Math.max(t0, .02) && t0 < t) return 0;
+    }
+    return 1;
+  }
+  /* the light at a point, for things with no baked light (the pet, the cube): which way it mostly comes from (world, unit),
+     its colour (luminance ~1: how bright stays the job of light()), the fill from above and from below, and whether the sun
+     falls on it. Built from the same weights as the lightmaps, so it always agrees with the room: the window's cool
+     skylight by day (and the sun if it reaches the point), the lamps' warm light at night, the desk lamp, a little moonlight. */
+  var LAMP_AT = [4.0, 2.4, 5.55], DESK_AT = [.75, 1.25, .47], WIN_AT = [4.55, 1.92, -.08];
+  var SKY_C = new Color(), LAMP_C = new Color(), DESK_C = new Color(), MOON_C = new Color(.62, .7, .9), WHITE_C = new Color(1, 1, 1);
+  kelvin(7000, SKY_C); kelvin(2700, LAMP_C); kelvin(3000, DESK_C);
+  function lightAt(P) {
+    var day = uW.value.w, lamps = uW.value.y * (1 - DAY_PRACTICAL * day), desk = uW.value.z, moon = uW.value.x * (1 - day), sun = sunThrough(P) * sunAmt;
+    var parts = [[day * 1.0, WIN_AT, SKY_C], [lamps * .9, LAMP_AT, LAMP_C], [desk * .3, DESK_AT, DESK_C], [moon * .2, WIN_AT, MOON_C]];
+    var dir = new Vector3(), col = new Color(0, 0, 0), sum = 0, v = new Vector3();
+    for (var i = 0; i < parts.length; i++) {
+      var w = parts[i][0]; if (w < 1e-4) continue; var A = parts[i][1];
+      v.set(A[0] - P.x, A[1] - P.y, A[2] - P.z).normalize(); dir.addScaledVector(v, w); col.r += parts[i][2].r * w; col.g += parts[i][2].g * w; col.b += parts[i][2].b * w; sum += w;
+    }
+    if (sun > 0) { var ws = sun * 2.2, S = uSunD.value; dir.addScaledVector(v.set(S.x, S.y, S.z), ws); col.r += sunCol.r * ws; col.g += sunCol.g * ws; col.b += sunCol.b * ws; sum += ws; }
+    if (sum < 1e-4) { dir.set(-.35, .8, .5); col.setRGB(1, .9, .78); sum = 1; } else col.multiplyScalar(1 / sum).lerp(WHITE_C, .6);   // a tint, not the full colour of the light
+    dir.normalize(); if (dir.y < .25) { dir.y = .25; dir.normalize(); }   // never from below the bed
+    var dw = clamp(day, 0, 1);
+    return { dir: dir, color: col, up: new Color(.46, .44, .42).lerp(new Color(.42, .46, .52), dw), down: new Color(.2, .17, .14).lerp(new Color(.24, .22, .2), dw),
+      sun: sun, day: dw, boost: 1 + .45 * sun };   // boost: how much brighter than light() a sunlit point is
   }
 
   /* ------------------------------------------------------------ load the room */
@@ -948,7 +1028,7 @@ import { makeSfx } from './lib/sfx.js';
   }
 
   /* the games: loaded the first time you start one (assets/js/play-cube.js, play-guitar.js) */
-  var PLAY_V = '10';
+  var PLAY_V = '11';
   function loadPlay(k) {
     var P = window.__mrPlay = window.__mrPlay || {};
     if (P[k]) return Promise.resolve(P[k]);
@@ -987,6 +1067,7 @@ import { makeSfx } from './lib/sfx.js';
       music: { claim: function (h) { claimMusic(kind, h); }, release: function () { releaseMusic(kind); } },   // h: { pause(), resume() }, called when another source starts / stops
       lit: function (m0, opt) { var m = litLike(m0, opt); U.mats.push(m); return m; },   // a material for the game's own parts, lit like m0 (glows with the rest on hover)
       light: function () { return clamp(.18 + .6 * on[2] + .35 * on[3] + .9 * dayAmt, .15, 1.15); },   // how bright the desk is right now, for objects with no baked light
+      lightAt: function (P) { return lightAt(P); },   // the light's direction and colour at P (see lightAt)
       exit: function () { stopPlay(); }
     };
     playSong = undefined;
@@ -1018,6 +1099,7 @@ import { makeSfx } from './lib/sfx.js';
         scene: scene, camera: camera, calm: calm, gltf: gltfLoader, kick: function () { dirty = true; kick(); },
         audio: audio, out: function () { return SND.output(); }, sound: function () { return SND.on; }, sfx: SFX,
         light: function () { return clamp(.18 + .6 * on[2] + .35 * on[3] + .9 * dayAmt, .15, 1.15); },
+        lightAt: function (P) { return lightAt(P); },
         register: function (U) { uses[U.key] = U; useList.push(U); return U; },
         use: function () { return use(uses.pet); },
         usable: function () { return !!uses.pet && canUse(uses.pet); },
