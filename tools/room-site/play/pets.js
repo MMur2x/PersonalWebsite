@@ -315,16 +315,20 @@ const CSS = `
 .pettag.is-on { visibility: visible; opacity: 1; transition: opacity .25s ease; }
 .pettag__box { transform: translate(-50%, -100%); display: grid; justify-items: center; gap: 4px; }
 .pettag.is-on .pettag__chip, .pettag.is-on .pettag__hint { pointer-events: auto; }
-.pettag__chip { display: flex; align-items: center; gap: 2px; min-height: 44px; padding: 0 2px 0 16px; border-radius: 999px; color: #14110e; background: #f7efe2; border: 2px solid #eeb26a; box-shadow: 0 10px 26px -10px rgba(0, 0, 0, .85), 0 0 0 4px rgba(20, 17, 14, .35); font: 700 .9rem/1 var(--sans, Inter, system-ui, sans-serif); white-space: nowrap; }
+/* the tag is drawn a little smaller than the chips (a 36 px pill, .78rem), but every target stays 44 px: the pencil button is
+   44 x 44 and reaches 4 px past the pill above and below; the hint's pill is 32 px inside a 44 px button (a clear border) */
+.pettag__chip { display: flex; align-items: center; gap: 1px; min-height: 36px; padding: 0 0 0 13px; border-radius: 999px; color: #14110e; background: #f7efe2; border: 1.5px solid #eeb26a; box-shadow: 0 8px 20px -10px rgba(0, 0, 0, .8), 0 0 0 3px rgba(20, 17, 14, .3); font: 700 .78rem/1 var(--sans, Inter, system-ui, sans-serif); white-space: nowrap; }
 .pettag__txt b { font-weight: 800; }
-.pettag__in { font: 700 .9rem/1 var(--sans, Inter, system-ui, sans-serif); color: #14110e; background: #fff; border: 1px solid #b98a52; border-radius: 8px; padding: 6px 8px; width: 13ch; min-height: 32px; }
+.pettag__in { font: 700 .78rem/1 var(--sans, Inter, system-ui, sans-serif); color: #14110e; background: #fff; border: 1px solid #b98a52; border-radius: 7px; padding: 4px 7px; width: 12ch; min-height: 28px; }
 .pettag__in:focus-visible { outline: 3px solid var(--focus, #2f6fd6); outline-offset: 1px; }
-.pettag__pen { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border: 0; border-radius: 50%; background: none; color: #5b3d12; cursor: pointer; }
-.pettag__pen svg { width: 18px; height: 18px; }
-.pettag__pen:hover { background: rgba(238, 178, 106, .35); }
-.pettag__pen:focus-visible, .pettag__hint:focus-visible { outline: 3px solid var(--focus, #2f6fd6); outline-offset: 2px; }
-.pettag__hint { min-height: 44px; padding: 0 14px; border: 0; border-radius: 999px; background: rgba(20, 17, 14, .78); color: #f7efe2; font: 600 .84rem/1 var(--sans, Inter, system-ui, sans-serif); cursor: pointer; }
-.pettag__hint:hover, .pettag.is-hot .pettag__hint { background: rgba(48, 42, 36, .95); text-decoration: underline; }
+.pettag__pen { position: relative; width: 44px; height: 44px; margin: -4px 0; flex: none; display: grid; place-items: center; border: 0; border-radius: 50%; background: none; color: #5b3d12; cursor: pointer; }
+.pettag__pen::before { content: ""; position: absolute; inset: 7px; border-radius: 50%; }
+.pettag__pen svg { position: relative; width: 15px; height: 15px; }
+.pettag__pen:hover::before { background: rgba(238, 178, 106, .35); }
+.pettag__pen:focus-visible { outline: 3px solid var(--focus, #2f6fd6); outline-offset: -3px; }
+.pettag__hint:focus-visible { outline: 3px solid var(--focus, #2f6fd6); outline-offset: -3px; }
+.pettag__hint { min-height: 44px; padding: 0 12px; border: 6px solid transparent; border-left: 0; border-right: 0; background-clip: padding-box; border-radius: 999px; background-color: rgba(20, 17, 14, .78); color: #f7efe2; font: 600 .74rem/1 var(--sans, Inter, system-ui, sans-serif); cursor: pointer; }
+.pettag__hint:hover, .pettag.is-hot .pettag__hint { background-color: rgba(48, 42, 36, .95); text-decoration: underline; }
 .playing .pettag { opacity: 0 !important; visibility: hidden !important; }
 @media (prefers-reduced-motion: reduce) { .pettag, .pettag.is-on { transition: none; } }
 .petui { position: fixed; inset: 0; z-index: 60; pointer-events: none; font-family: var(--sans, Inter, system-ui, sans-serif); color: #f4efe6; }
@@ -394,10 +398,12 @@ function placeTag() {
   let on = editing || (st.settled && !st.dim && !st.playing && !st.focus && ctx.usable() && inView());
   let x = 0, y = 0;
   if (on) {
-    const v = U.top.clone().project(ctx.camera); x = (v.x * .5 + .5) * st.VW; y = (1 - (v.y * .5 + .5)) * st.VH - 8;
+    const v = U.top.clone().project(ctx.camera); x = (v.x * .5 + .5) * st.VW; y = (1 - (v.y * .5 + .5)) * st.VH;   // 8 px closer to the pet than before (the hint's clear border keeps its pill 6 px above)
     const d = ctx.camera.position.distanceTo(U.top);
     if (!editing && (v.z > 1 || d > (st.free ? 4.5 : 7.5) || !ctx.inSight(U.top) || x < 8 || x > st.VW - 8 || y < 120 || y > st.VH - 10)) on = false;
   }
+  // near an edge (a phone): slide in rather than hide, also while you type a long name (it ran past a 360 px screen's edge)
+  if (on && editing) { const we = tag.firstChild.offsetWidth || 220; x = Math.max(we / 2 + 10, Math.min(st.VW - we / 2 - 10, x)); }
   if (on && !editing) {
     const w = tag.offsetWidth ? tag.firstChild.offsetWidth : 220, h = tag.firstChild.offsetHeight || 96;
     x = Math.max(w / 2 + 10, Math.min(st.VW - w / 2 - 10, x));   // near an edge (a phone): slide in rather than hide
@@ -418,7 +424,8 @@ function placeTag() {
       tag.alt = t;
     } else if (!keep) tag.alt = null;
   }
-  const held = tag.on && (tag.matches(':hover') || tag.contains(document.activeElement));   // the tour's view drifts with the mouse: hold the tag still while you are on it
+  let held = tag.on && (tag.matches(':hover') || tag.contains(document.activeElement));   // the tour's view drifts with the mouse: hold the tag still while you are on it
+  if (held) { const r = tag.firstChild.getBoundingClientRect(); if (r.left < 4 || r.right > st.VW - 4) held = false; }   // ... unless it is past the screen's edge (a longer name)
   if (on && !held) { const tf = 'translate3d(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px,0)'; if (tag.tf !== tf) { tag.tf = tf; tag.style.transform = tf; } }
   if (tag.on !== on) { tag.on = on; tag.classList.toggle('is-on', on); tag.querySelectorAll('button').forEach(b => { b.tabIndex = on ? 0 : -1; }); if (!on && tag.contains(document.activeElement) && !editing) document.activeElement.blur(); }
   tag.classList.toggle('is-hot', !!st.hot);
