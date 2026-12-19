@@ -1,7 +1,9 @@
 // The day/night switch on the window.
 //   node bench/daynight-check.mjs <url> [shotsDir] [--phone]
-// Checks: none on the landing page; at the bed stop it sits on the window's glass, 104 x 44 px, a real switch (role, name,
-// aria-checked = daytime), clear of chips, dots, the pet tag, Try me and the panels; a click or a tap flips it at once and
+// Checks: none on the landing page; at the bed stop it sits on the window's glass, small and quiet (the track at 68%, a
+// little see-through, no label; 76 x 44 px to press), a real switch (role, name, aria-checked = daytime), clear of chips,
+// dots, the pet tag, Try me and the panels; with the window's dot open it is full size (104 x 44, its label showing), clear
+// of the drawer, and still flips; closed, small again; a click or a tap flips it at once and
 // moves the time outside forward smoothly (through the sunset to night, through the sunrise to day) in about 2.5-3 s, then
 // holds it; Space and Enter work; it is remembered after a reload; with reduced motion the time changes at once; it hides
 // while a game is open; facing the window while walking it shows. No console errors.
@@ -40,7 +42,9 @@ const state = () => ev(() => {
   const P = [[3.84, 1.35], [5.26, 1.35], [3.84, 2.5], [5.26, 2.5]].map(([x, y]) => { const v = new __room.camera.position.constructor(x, y, -.08).project(__room.camera); return [(v.x * .5 + .5) * innerWidth, (1 - (v.y * .5 + .5)) * innerHeight]; });
   const glass = { l: Math.min(...P.map(q => q[0])), r: Math.max(...P.map(q => q[0])), t: Math.min(...P.map(q => q[1])), b: Math.max(...P.map(q => q[1])) };
   const cx = (box.l + box.r) / 2, cy = (box.t + box.b) / 2;
-  return { on: el.classList.contains("is-on"), w: Math.round(r.width), h: Math.round(r.height), trackH: Math.round(tr.height), role: el.getAttribute("role"), name: el.getAttribute("aria-label"), checked: el.getAttribute("aria-checked"), tab: el.tabIndex,
+  const d = document.getElementById("drawer"), dr = d && !d.hidden && d.classList.contains("is-open") ? R(d) : null;
+  const txt = el.querySelector(el.getAttribute("aria-checked") === "true" ? ".daynight__txt--day" : ".daynight__txt--night");
+  return { on: el.classList.contains("is-on"), big: el.classList.contains("is-big"), trackW: Math.round(tr.width), inOp: +getComputedStyle(el.querySelector(".daynight__in")).opacity, label: +getComputedStyle(txt).opacity > .5, underDrawer: !!(dr && hit(box, dr)), w: Math.round(r.width), h: Math.round(r.height), trackH: Math.round(tr.height), role: el.getAttribute("role"), name: el.getAttribute("aria-label"), checked: el.getAttribute("aria-checked"), tab: el.tabIndex,
     cx: Math.round(cx), cy: Math.round(cy), onGlass: cx > glass.l && cx < glass.r && cy > glass.t && cy < glass.b, glass, overlaps: others.filter(o => hit(box, o[1])).map(o => o[0]),
     hour: __room.hour(), day: Room.daylight(), uDay: __room.sky.material.uniforms.uDay.value };
 });
@@ -51,7 +55,8 @@ ok("on the landing page the switch is hidden and out of the tab order", s && !s.
 await ev(() => Room.goTo(4)); await wait(phone ? 4500 : 3500);
 s = await state();
 ok("at the bed stop it shows on the window's glass", s.on && s.onGlass, { on: s.on, at: [s.cx, s.cy], glass: s.glass });
-ok("a real switch: role switch, named, aria-checked says daytime, 104 x 44 px, in the tab order", s.role === "switch" && s.name === "Daytime outside" && s.checked === String(s.day) && s.w >= 104 && s.h >= 44 && s.tab === 0, { role: s.role, name: s.name, checked: s.checked, day: s.day, w: s.w, h: s.h, tab: s.tab });
+ok("a real switch: role switch, named, aria-checked says daytime, at least 44 px to press, in the tab order", s.role === "switch" && s.name === "Daytime outside" && s.checked === String(s.day) && s.w >= 76 && s.h >= 44 && s.tab === 0, { role: s.role, name: s.name, checked: s.checked, day: s.day, w: s.w, h: s.h, tab: s.tab });
+ok("small and quiet in the room: the track about 71 x 24 px, a little see-through, no label", !s.big && s.trackW < 80 && s.trackH < 28 && s.inOp < .9 && !s.label, { big: s.big, track: [s.trackW, s.trackH], opacity: s.inOp, label: s.label });
 ok("clear of chips, dots, the pet tag, Try me and the panels", !s.overlaps.length, s.overlaps);
 await shot(s.day ? "day" : "night");
 
@@ -84,6 +89,17 @@ ok("the room's daylight follows (none at night, full by day)", night ? f3.uDay <
 await p.reload({ waitUntil: "load" }); await p.waitForFunction(() => window.Room && Room.ready && Room.ready() && window.__room, { timeout: 180000 }); await wait(2500);
 const r1 = await ev(() => ({ hour: __room.hour(), day: Room.daylight() }));
 ok("after a reload it is still " + (night ? "night" : "day"), Math.abs(r1.hour - (night ? 22 : 12.5)) < .01 && r1.day === !night, r1);
+
+// the window's dot open: full size beside its drawer, and it still works; closed, small again
+await ev(() => document.querySelector('.spot[data-spot="window"]').click()); await wait(3500);
+s = await state();
+ok("with the window's dot open it is full size (104 x 44, its label showing), on the glass, clear of the drawer", s.on && s.big && s.w >= 104 && s.h >= 44 && s.trackW >= 100 && s.inOp > .99 && s.label && s.onGlass && !s.underDrawer, { on: s.on, big: s.big, w: s.w, h: s.h, track: [s.trackW, s.trackH], label: s.label, onGlass: s.onGlass, underDrawer: s.underDrawer });
+await shot("window-open");
+const g1 = await flip("click");
+ok("and a " + (phone ? "tap" : "click") + " there flips it", g1.after === !g1.before && Math.abs(g1.to - (g1.before ? 22 : 12.5)) < .01, g1);
+await ev(() => document.getElementById("drawerClose").click()); await wait(2500);
+s = await state();
+ok("with the drawer closed it is small again", s.on && !s.big && s.trackW < 80, { on: s.on, big: s.big, trackW: s.trackW });
 
 // walking, facing the window; and hidden while a game is open
 await ev(() => Room.goTo(4)); await wait(phone ? 4500 : 3500);
