@@ -68,8 +68,10 @@ await ev(() => __room.use("doorL")); await wait(1200);
 const tr = await ev(() => { const d = __room.uses.doorL, w = __room.walker(), tip = [d.hinge[0] + Math.sin(d.a0 + d.sign * d.a) * d.len, d.hinge[1] + Math.cos(d.a0 + d.sign * d.a) * d.len]; const vx = tip[0] - d.hinge[0], vz = tip[1] - d.hinge[1], t = Math.max(0, Math.min(1, ((w.pos[0] - d.hinge[0]) * vx + (w.pos[2] - d.hinge[1]) * vz) / (vx * vx + vz * vz))); return { deg: d.a * 180 / Math.PI, dist: Math.hypot(w.pos[0] - d.hinge[0] - vx * t, w.pos[2] - d.hinge[1] - vz * t) }; });
 ok("standing in the door's way: it stops short (or stays shut), never through you", tr.deg < 100 && tr.dist > .2, tr);
 await ev(() => { if (__room.uses.doorL.open) __room.use("doorL"); }); await wait(900);
-// tour mode: the doors still work
+// tour mode: the doors still work (past the landing page: at the very top nothing in the room reacts)
 await ev(() => { Room.explore(false); }); await wait(1500);
+ok("on the landing page (top of the tour) the doors do not open", await ev(() => Room.landing() && !__room.use("doorR") && !__room.uses.doorR.open));
+await ev(() => Room.goTo(1)); await wait(2500);
 ok("doors work from the tour too", await ev(() => { const r = __room.use("doorR"); return r; }));
 await wait(1000); await ev(() => __room.use("doorR")); await wait(900);
 ok("the cube and the guitar do not start from the tour", !(await ev(() => __room.use("cube"))) && !(await ev(() => __room.use("guitar"))));
@@ -106,11 +108,23 @@ await p.mouse.move(lc.x + lc.r * 3.2, lc.y); await p.mouse.down(); for (let i = 
 const c2c = await ev(() => __mrPlay.cube.debug());
 ok("dragging beside the cube turns the whole cube (not counted)", c2c.moves === 5 && !c2c.busy, { moves: c2c.moves });
 await shot("cube-drag");
+// Turn speed: Slow (0.85 s a quarter turn) by default, Fast 0.4 s, remembered; one turn timed at each
+const turnMs = async () => { const t0 = await ev(() => performance.now()); await p.keyboard.press("r"); await p.waitForFunction(() => __mrPlay.cube.debug().busy, { timeout: 2000, polling: 16 }).catch(() => {}); await p.waitForFunction(() => !__mrPlay.cube.debug().busy, { timeout: 5000, polling: 16 }); return Math.round((await ev(() => performance.now())) - t0); };
+const sp0 = await ev(() => ({ d: __mrPlay.cube.debug(), pressed: [...document.querySelectorAll(".cubeui [data-speed]")].map(b => b.getAttribute("data-speed") + ":" + b.getAttribute("aria-pressed")), sizes: [...document.querySelectorAll(".cubeui [data-speed]")].map(b => { const r = b.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; }), label: document.querySelector(".cubeui__speed").getAttribute("aria-labelledby") }));
+ok("Turn speed: three buttons, Slow pressed by default, 44 px targets, labelled", sp0.d.speed === "slow" && sp0.d.single === .85 && sp0.pressed.join() === "slow:true,normal:false,fast:false" && sp0.sizes.every(s => s[0] >= 44 && s[1] >= 44) && !!sp0.label, { speed: sp0.d.speed, single: sp0.d.single, pressed: sp0.pressed, sizes: sp0.sizes, label: sp0.label });
+const slowMs = await turnMs(); await wait(200);
+await click('.cubeui [data-speed="fast"]', { dom: true }); await wait(150);
+const fastMs = await turnMs(); await wait(200);
+const sp1 = await ev(() => ({ d: __mrPlay.cube.debug(), stored: (() => { try { return localStorage.getItem("mr-cube-speed"); } catch (e) { return "?"; } })(), pressed: document.querySelector('.cubeui [data-speed="fast"]').getAttribute("aria-pressed") }));
+ok("one quarter turn: ~850 ms at Slow, ~400 ms at Fast (the choice is remembered)", slowMs > 760 && slowMs < 1250 && fastMs > 330 && fastMs < 800 && sp1.d.speed === "fast" && sp1.stored === "fast" && sp1.pressed === "true", { slowMs, fastMs, ...sp1, d: undefined, single: sp1.d.single });
+await click('.cubeui [data-speed="slow"]', { dom: true }); await wait(150);
+ok("both test turns counted (moves 7), the cube still valid", await ev(() => { const d = __mrPlay.cube.debug(); return d.moves === 7 && new Set(d.state.map(c => c.p.join())).size === 26 && d.speed === "slow"; }));
+await shot("cube-speed");
 // rapid keys
 for (let i = 0; i < 30; i++) await p.keyboard.press("rufldb"[i % 6]);
 await cubeIdle(30000);
 const c3 = await ev(() => { const d = __mrPlay.cube.debug(); const pos = new Set(d.state.map(c => c.p.join())); return { n: pos.size, busy: d.busy, moves: d.moves }; });
-ok("rapid key presses: the cube stays a valid cube", c3.n === 26 && !c3.busy && c3.moves === 35, c3);
+ok("rapid key presses: the cube stays a valid cube", c3.n === 26 && !c3.busy && c3.moves === 37, c3);
 const walkDuring = await ev(() => __room.walker());
 ok("walking is off while playing (W held, keys pressed)", Math.hypot(walkDuring.pos[0] - before.pos[0], walkDuring.pos[2] - before.pos[2]) < .02 && Math.abs(walkDuring.yaw - before.yaw) < .01, { moved: Math.hypot(walkDuring.pos[0] - before.pos[0], walkDuring.pos[2] - before.pos[2]) });
 // scramble then reset/solved
