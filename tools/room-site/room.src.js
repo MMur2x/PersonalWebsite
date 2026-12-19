@@ -908,7 +908,7 @@ import { makeSfx } from './lib/sfx.js';
   }
 
   /* the games: loaded the first time you start one (assets/js/play-cube.js, play-guitar.js) */
-  var PLAY_V = '9';
+  var PLAY_V = '10';
   function loadPlay(k) {
     var P = window.__mrPlay = window.__mrPlay || {};
     if (P[k]) return Promise.resolve(P[k]);
