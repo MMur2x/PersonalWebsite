@@ -1,6 +1,6 @@
 /* Mayne's Room: service worker (plain JS, registered by assets/js/site.js).
    - The big files that never change under the same address are kept after the first visit and served from here (cache first):
-     the models and lightmaps (their addresses carry ?v=, the model version MV in room.src.js), the basis decoder and the font.
+     the models and lightmaps (their addresses carry ?v=, the model version MV in tools/room-site/room/renderer.js), the basis decoder and the font.
      A repeat visit then loads the room without downloading ~10 MB again.
    - Pages, CSS and JS always come from the network when it answers (network first), so an update shows at once; the stored
      copy is only a fallback when offline.

@@ -2,9 +2,17 @@
 
 Source files live in `art-source/` (git-ignored). These scripts turn `art-source/mayne-room_bake.blend` into the files in `assets/models/`.
 
+| Folder | What is in it |
+|---|---|
+| `pipeline/` | the steps below, run from this folder: bake, export, lightmaps, compress, trim, inspect; `render_art.mjs` (artwork drawn in a browser: the phone's screen), `records_audio.py` (the record player's MP3s) |
+| `pets/` | the pets: `pets_run.py` builds them in Blender, `pets_compress.mjs` makes `assets/models/pets/*.glb` |
+| `edits/` | the scene edits of past rounds (`room_v2_edits.py` ... `room_reach_edits.py`, the closet, the records) and the bake scripts that went with them, kept as history |
+
+The browser checks, measurements and screenshots are in `tools/checks/` (its own README).
+
 | Step | Command | Output |
 |---|---|---|
-| Bake | `bash run_bake.sh` (one Blender process per piece; skips finished pieces) | `art-source/bake/*_alb/rough/metal/nrm.png`, `*_lm_<layer>.exr`, plant vertex lighting saved in the .blend |
+| Bake | `bash pipeline/run_bake.sh` (one Blender process per piece; skips finished pieces) | `art-source/bake/*_alb/rough/metal/nrm.png`, `*_lm_<layer>.exr`, plant vertex lighting saved in the .blend |
 | Export | `blender -b mayne-room_bake.blend --python export_room.py -- <bake_dir> room_raw.glb` | raw GLB (~190 MB) + `mayne-room_export.blend` |
 | Lightmaps | `blender -b --factory-startup --python lm_convert.py -- <bake_dir> <lm_png_dir>` | 8-bit PNG lightmaps + `manifest.json` |
 | Compress | `node compress.mjs desktop\|mobile room_raw.glb <out.glb> <lm_png_dir> <lm_out_dir>` | `room.glb` / `room-mobile.glb`, KTX2 lightmaps |
@@ -13,19 +21,19 @@ Source files live in `art-source/` (git-ignored). These scripts turn `art-source
 
 ## What is in `assets/models/`
 
-- `room.glb`: desktop. 2K colour atlases, 228k triangles, 9.9 MB (room v4).
-- `room-mobile.glb`: phones. 1K atlases, same geometry, 5.5 MB.
+- `room.glb`: desktop. 2K colour atlases, 258k triangles, 248k vertices, 101 meshes, 62 materials, 43 textures (85 MB once on the GPU), 8.2 MB (December 2026).
+- `room-mobile.glb`: phones. 1K atlases, same geometry, 4.8 MB.
 - Both are simplified with meshopt at ratio 0.5, error 0.0005 (`SIMPLIFY="ratio,error"` overrides it for A/B tests). Tested on the Intel Iris Xe: no visible loss in close-ups.
 - Both have:
-  - about 139 draw calls (room v4: the string-light bulbs added 7), no live lights, no normal maps;
+  - 156 draw calls, no live lights, no normal maps, no vertex normals on anything unlit;
   - KTX2 textures (`KHR_texture_basisu`) and meshopt geometry (`EXT_meshopt_compression`).
-- `lightmaps/desktop/`: 1024 px. `lightmaps/mobile/`: 512 px.
-  - 13 areas × 4 lighting layers: `night`, `practical` (floor lamp + LED + fairy lights), `desklamp`, `day`.
+- `lightmaps/desktop/` (5.3 MB): 1024 px. `lightmaps/mobile/` (2.5 MB): 512 px.
+  - 15 areas (bed, books, center, closet, desk, deskwall, floor, frontwall, leftwall, libbooks, outdoor, pinboard, rightwall, walls, window) × 4 lighting layers: `night`, `practical` (floor lamp + LED + fairy lights), `desklamp`, `day`.
   - Outdoor has no practical or desklamp layer.
 
 ## Scene edit scripts
 
-- `room_v2_edits.py`, `room_v3_edits.py` and `room_v4_edits.py` are run inside Blender on both `mayne-room.blend` and `mayne-room_bake.blend`: `exec(open(r'<path>', encoding='utf-8').read())`. They can be run again safely.
+- `edits/room_v2_edits.py`, `room_v3_edits.py` and `room_v4_edits.py` are run inside Blender on both `mayne-room.blend` and `mayne-room_bake.blend`: `exec(open(r'<path>', encoding='utf-8').read())`. They can be run again safely.
 - Room v3:
   - the navy jacket on an oak hanger and the six-panel cap by the door;
   - 32-inch-class monitors (72 cm wide) on a dual arm, outer edges toed in 12.5°, with their lights, cables and `spot_monitor` moved to match;
@@ -42,11 +50,11 @@ Source files live in `art-source/` (git-ignored). These scripts turn `art-source
 - Play v1 (`room_play_edits.py`, run on both blends and saved; it also refreshes the blend's copy of `mr_step5.py`):
   - the wardrobe split into a carcass, a panel behind the doors (`closet_front`, drawn only while both doors are shut) and two doors, `closet_door_L` / `closet_door_R`, each with its origin on its hinge line (x 6.088, Blender y -3.770 / -4.930), three hinge knuckles and its handle; the back face of each door is its own object (`closet_door_*_in`, same pivot) so it can show only while open;
   - a modelled interior in a new `Closet` collection and lightmap group `closet` (512 px): back and side panels, a shelf at 1.70 m with folded clothes and a cardboard box, a steel rail with eight garments on wire hangers (shirts, tees, a flannel, a hoodie, a jacket), an orange shoebox and a pair of sneakers;
-  - closet v2 (`closet_parts.py`, `room_closet_edits.py`, `bash run_closet.sh edit|bake|export`): the clothes rebuilt as seven slim draped garments on matching velvet hangers plus chinos over a bar, softer folded stacks, and three pairs of shoes (white low-tops, high-tops, brown boots); the closet group now bakes at 1024 px (`mr_step5.py`); the research is in `docs/closet-research.md`;
+  - closet v2 (`closet_parts.py`, `room_closet_edits.py`, `bash run_closet.sh edit|bake|export`): the clothes rebuilt as seven slim draped garments on matching velvet hangers plus chinos over a bar, softer folded stacks, and three pairs of shoes (white low-tops, high-tops, brown boots); the closet group now bakes at 1024 px (`mr_step5.py`); the research is in `docs/research/closet.md`;
   - `bake_all.py` bakes the `closet` group with the doors hidden and the inside door faces turned open (100°), so the interior is lit as with the doors open; only this group was re-baked (all four layers).
 - Reach (`room_reach_edits.py`, run on both blends and saved; one shared bake with `run_bake_reach.sh`, the old EXRs moved to `art-source/bake/bake_before_reach/`):
   - room to reach the record player and the guitar: the guitar (`guitar`, `col_guitar`) moved 1.17 m along the right wall to z 2.93, at the bed's foot, with the same lean; the amp (`guitar_amp`, `col_amp`) beside the wardrobe at z 3.42; the floor lamp (`floor_lamp`, `floor_lamp_bulb`, `L_floor_lamp`, `col_floor_lamp`), the hamper (`hamper`, `hamper_clothes`, `col_hamper`) and the ball (`basketball`, `col_basketball`) from in front of the closet to the front wall beside the room door (lamp x 4.0, hamper x 3.45, ball x 2.95, three.js coordinates). The right-wall walkway is 0.85 m wide from the bed's foot to the record player. Neither the amp nor the floor lamp had a cable to move (`cable_lamp` is the desk lamp's);
-  - both closet doors still open to 110° clear: they swing out into the room from the hinge line (x 6.088), and the guitar and amp stand behind it (x 6.36 and up), while the right door stops 7 cm short of the sneaker boxes (`DOOR_MAX` in `room.src.js`, 105°);
+  - both closet doors still open to 110° clear: they swing out into the room from the hinge line (x 6.088), and the guitar and amp stand behind it (x 6.36 and up), while the right door stops 7 cm short of the sneaker boxes (`DOOR_MAX` in `tools/room-site/room/use.js`, 105°);
   - the phone's screen UVs along the phone's own axes, with `art-source/art/phone.png` drawn at the glass's proportions (`render_art.mjs phone`);
   - the degree (`diploma`, `diploma_glass`, `spot_diploma`) in a slim walnut frame (`frame_diploma` material) with a white mat, leaning on the shelf;
   - `spot_projects` at the top of the pinboard's frame (y 1.83) and `spot_pin1`–`4` on the four pinned cards.
@@ -121,13 +129,13 @@ Debug switches (URL query):
 
 `Room.bench(seconds)` returns measured frame times.
 
-Things you can use (play v1): the closet doors (click, tap or Enter; also from the tour), the Rubik's cube and the guitar (walk mode only). Game code loads on first use: `assets/js/play-cube.js` and `play-guitar.js`, built from `tools/room-site/play/` by `npm run build`, which first turns the song transcriptions (`play/songs.src.js`) into chart files (`play/charts/*.json`). Unit tests: `npm test` in `tools/room-site`. In the browser: `node bench/play-check.mjs <url> [shotsDir] [--phone]` (doors, cube and its turn speed, guitar, Esc, the found counter, console errors), `node bench/landing-check.mjs <url> [shotsDir] [--phone]` (the landing page), `node bench/tryme-check.mjs <url> [shotsDir] [--phone]` (the Try me labels), `node bench/daynight.mjs <url>` (dawn and dusk), `node bench/download.mjs <url>` (bytes by kind). With `?debug`, `__room.setClock(h)` runs the sky from hour `h` and `__room.stats()` counts re-mixes.
+Things you can use (play v1): the closet doors (click, tap or Enter; also from the tour), the Rubik's cube and the guitar (walk mode only). Game code loads on first use: `assets/js/play-cube.js` and `play-guitar.js`, built from `tools/room-site/play/` by `npm run build`, which first turns the song transcriptions (`play/songs.src.js`) into chart files (`play/charts/*.json`). Unit tests: `npm test` in `tools/room-site`. In the browser: `node checks/play-check.mjs <url> [shotsDir] [--phone]` (doors, cube and its turn speed, guitar, Esc, the found counter, console errors), `node checks/landing-check.mjs <url> [shotsDir] [--phone]` (the landing page), `node checks/tryme-check.mjs <url> [shotsDir] [--phone]` (the Try me labels), `node measure/daynight.mjs <url>` (dawn and dusk), `node measure/download.mjs <url>` (bytes by kind). With `?debug`, `__room.setClock(h)` runs the sky from hour `h` and `__room.stats()` counts re-mixes.
 
-No-WebGL / no-JavaScript fallback: `assets/images/room-still.webp` and `room-still-portrait.webp` are stills rendered from the live room at night (no interface): 22:30 with the desk lamp on, walk mode standing where the tour's first view stands, 1600 x 900 and 720 x 1599 webp. Re-render them if the room changes. The link-preview picture `assets/images/og-room.jpg` comes from `node bench/og-image.mjs http://127.0.0.1:8800/PersonalWebsite/index.html ../../assets/images/og-room.jpg --cam=4.9,1.9,4.95,2.9,0.45,0.2` (from the room door, the desk, window, bed and record player in view).
+No-WebGL / no-JavaScript fallback: `assets/images/room-still.webp` and `room-still-portrait.webp` are stills rendered from the live room at night (no interface): 22:30 with the desk lamp on, walk mode standing where the tour's first view stands, 1600 x 900 and 720 x 1599 webp. Re-render them if the room changes. The link-preview picture `assets/images/og-room.jpg` comes from `node look/og-image.mjs http://127.0.0.1:8800/PersonalWebsite/index.html ../../assets/images/og-room.jpg --cam=4.9,1.9,4.95,2.9,0.45,0.2` (from the room door, the desk, window, bed and record player in view).
 
 Lightmaps without mips (skills round): the site samples each lightmap at full size only, so `compress.mjs` writes new
 ones without mip levels, and `node lm-strip-mips.mjs <dir> [...]` removes them from files already made (level 0 kept
-byte for byte; it also updates the manifest's byte counts; safe to run twice). Bump `MV` in `room.src.js` and the
+byte for byte; it also updates the manifest's byte counts; safe to run twice). Bump `MV` in `tools/room-site/room/renderer.js` and the
 preloads in `index.html` afterwards.
 
 The cloth-draped closet is on the site since `?v=12` (closet only: `NAME=cloth_closet LMGROUPS=closet bash run_proposal.sh all`;
