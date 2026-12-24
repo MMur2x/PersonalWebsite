@@ -144,6 +144,7 @@
       sh.uniforms.uAmb = uAmb; f = 'uniform vec3 uAmb;\n' + f.replace(B_ONE, 'reflectedLight.indirectDiffuse += uAmb;');
     }
     sh.fragmentShader = f;
+    detPatch(sh, u, u.kind);   // the surface detail (room/detail.js)
   }
   function toBasic(m0) {   // keep what is visible: colour texture, tint, transparency, cut-out
     return new MeshBasicMaterial({ name: m0.name, map: m0.map, color: m0.color, transparent: m0.transparent, opacity: m0.opacity, alphaTest: m0.alphaTest, alphaMap: m0.alphaMap, side: m0.side, depthWrite: m0.depthWrite, blending: m0.blending });

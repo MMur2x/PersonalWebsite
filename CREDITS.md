@@ -20,6 +20,24 @@ Third-party assets used in the 3D room (`assets/models/room.glb`). Everything el
 | Wool Boucle | round rug weave (recoloured) | Rico Cilliers, colormass | CC0 | https://polyhaven.com/a/wool_boucle |
 | Poly Wool Herringbone | area rug weave, chair mesh, speaker grilles, desk mat (recoloured) | Rico Cilliers, colormass | CC0 | https://polyhaven.com/a/poly_wool_herringbone |
 
+## Surface detail layers (`assets/models/detail-512.ktx2`, `detail-256.ktx2`)
+
+Small greyscale tiles laid over the room's surfaces at their real size (built by `tools/room-build/pipeline/detail_maps.mjs`
+from each swatch's height and colour maps, filtered so only the weave or grain is left). All Poly Haven, CC0. Plaster,
+paper, brushed metal, cork, pebbled plastic, the knit and the fine grain are drawn by the same script.
+
+| Asset | Used for | Author(s) | Licence | Link |
+| --- | --- | --- | --- | --- |
+| Rough Linen | bedding, pillows, lampshade, chair seat, shirts in the closet, sheer curtains and tapestry (finer) | Rico Cilliers, colormass | CC0 | https://polyhaven.com/a/rough_linen |
+| Wool Boucle | the round rug, the accent pillow, the trees' leaves outside (much larger) | Rico Cilliers, colormass | CC0 | https://polyhaven.com/a/wool_boucle |
+| Velour Velvet | the navy rug's pile, the velvet hangers | Rico Cilliers, colormass | CC0 | https://polyhaven.com/a/velour_velvet |
+| White Oak Veneer | grain on every wooden piece and the floorboards, the guitar | Jenelle van Heerden | CC0 | https://polyhaven.com/a/white_oak_veneer |
+| Terlenka | the backpack's nylon, the bomber jacket | Rico Cilliers, colormass | CC0 | https://polyhaven.com/a/terlenka |
+| Waffle Pique Cotton | the chair's mesh back, speaker and amp grilles, sneaker uppers (scaled down) | Rico Cilliers, colormass | CC0 | https://polyhaven.com/a/waffle_pique_cotton |
+| Fabric Leather 02 | the beanbag, boots, the amp's tolex | Rob Tuytel | CC0 | https://polyhaven.com/a/fabric_leather_02 |
+| Caban | the headboard's upholstery, the blazer, the desk mat | Rico Cilliers, colormass | CC0 | https://polyhaven.com/a/caban |
+| Denim Fabric 03 | twill: the cap, jeans and chinos, the hamper's weave | Rico Cilliers, colormass | CC0 | https://polyhaven.com/a/denim_fabric_03 |
+
 ## Fonts
 
 Inter by Rasmus Andersson and the Inter Project Authors (SIL Open Font License 1.1, https://github.com/rsms/inter), self-hosted in `assets/fonts/` for the whole interface; licence in `assets/fonts/Inter-OFL.txt`.

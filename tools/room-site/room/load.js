@@ -45,6 +45,7 @@
   });
   Promise.all([glbP, manifestP]).then(function (r) {
     var gltf = r[0], man = r[1].groups, vsc = (gltf.parser.json.extras || {}).vertexLightmapScale || {};
+    if (!detTable((gltf.parser.json.extras || {}).detail)) DET_LEVEL = 0;   // a model without the detail numbers: the room as before
     uLG.value = r[1].gamma || 2.2;
     model = gltf.scene; uVS.value.set(vsc.night || 0, vsc.practical || 0, vsc.desklamp || 0, vsc.day || 0);
     var cache = {}, solids = [], nightJobs = [], laterJobs = [];
@@ -89,7 +90,8 @@
           }
           if (src) GLOWS.push({ m: m, base: src === 'string' ? STRING_GLOW : m.emissiveIntensity, src: src });
           if (hot) (hiMats[hot] = hiMats[hot] || []).push(m);
-          if (useK) (useMats[useK] = useMats[useK] || []).push(m);
+          if (useK) { (useMats[useK] = useMats[useK] || []).push(m); p = o; while (p && !USE_NODES[p.name]) p = p.parent; if (p) detMoving(m, p); }
+          if (m.map && DET_LEVEL) m.map.anisotropy = DET_ANISO;   // surfaces seen at a slant (the floor, the desk) stay sharp
         }
         return m;
       });
@@ -123,6 +125,7 @@
     renderer.compile(scene, camera);
     if (COMBINE) { var g0; for (g0 in groups) setLive(groups[g0], 0); renderer.compile(scene, camera); for (g0 in groups) setLive(groups[g0], 1); }   // both shader versions now, not mid-tour
     ready = true; root.classList.remove('room-wait'); kick(); try { performance.mark('room-first-frame'); } catch (e) {}
+    setTimeout(loadDetail, 400);   // the surface detail: after the first frames (room/detail.js)
     // the lamp and daylight layers come when the browser is idle after the first frames, one at a time (desk lamp, then the
     // other lamps, then daylight), so the first view is quick; each lamp fades on as its light arrives
     var ORDER = dayNow() > .001 ? [3, 2, 1] : [2, 1, 3];   // by day, daylight comes first of the rest

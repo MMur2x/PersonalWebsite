@@ -553,4 +553,6 @@ function init(c) {
 }
 window.__mrPlay = window.__mrPlay || {};
 window.__mrPlay.pets = { init, open: openPicker, close, state: () => ({ pet: { ...pet }, model: shown && shown.name, loading: !!loading, wake, open, picker: !!ui, tag: !!(tag && tag.on), anims: shown ? Object.keys(shown.acts).filter(k => shown.acts[k].isRunning()) : [] }), set: p => apply({ ...pet, ...p }),
+  debugPos: () => { if (!shown) return null; const v = shown.group.localToWorld(shown.mid.clone()); return [v.x, v.y, v.z]; },   // for the checks: where the pet is, and hide / show it
+  debugVisible: v => { if (shown) { shown.group.visible = !!v; ctx.kick && ctx.kick(); } },
   at: (x, y, z) => { BED[0] = x; BED[1] = y; BED[2] = z; bedGrid = null; if (shown) { const m = shown; shown = null; ctx.scene.remove(m.group); show(m); } return shown && shown.turn; } };   // for the checks: try another spot on the bed

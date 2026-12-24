@@ -11,7 +11,7 @@ import {
   UnsignedByteType, LinearFilter, NoColorSpace, RGBFormat, MeshBasicMaterial, FrontSide, OrthographicCamera, WebGLRenderTarget, HalfFloatType, PlaneGeometry, AgXToneMapping, SRGBColorSpace, ShaderChunk, Mesh, SphereGeometry,
   ShaderMaterial, BackSide, Object3D, MathUtils, CustomBlending, OneFactor, OneMinusSrcAlphaFactor,
   Raycaster, Vector2, Quaternion, Matrix4, Group, BufferGeometry, BufferAttribute, MeshMatcapMaterial, CanvasTexture, SrcAlphaFactor, AdditiveBlending,
-  MeshStandardMaterial, AnimationMixer, LoopOnce, LoopRepeat
+  MeshStandardMaterial, AnimationMixer, LoopOnce, LoopRepeat, DataArrayTexture, RedFormat, RepeatWrapping, LinearMipmapLinearFilter
 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
@@ -41,6 +41,7 @@ import { makeSfx } from './lib/sfx.js';
   //#include room/renderer.js
   //#include room/layout.js
   //#include room/baked-light.js
+  //#include room/detail.js
   //#include room/sky.js
   //#include room/light-at.js
   //#include room/load.js

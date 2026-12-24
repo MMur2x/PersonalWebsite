@@ -186,6 +186,7 @@
     shadeMat.uniforms.uMob.value = VW <= 980 ? 1 : 0; shadeMat.uniforms.uScrim.value = par;
     if (hi !== hiShown) { if (hiShown && hiMats[hiShown]) hiMats[hiShown].forEach(function (m) { m.userData.uHi.value = hoverU && hoverU.mats.indexOf(m) >= 0 ? -2.2 : 0; }); if (hi && hiMats[hi]) hiMats[hi].forEach(function (m) { m.userData.uHi.value = 1; }); hiShown = hi; }
 
+    if (detTick(dt)) dirty = true;
     renderer.render(scene, camera);
 
     // hotspots follow their objects
