@@ -1,5 +1,5 @@
 // watch #stick/#hud/#lookpad from the first byte: every moment they become visible, and why
-import { launch, UA as UAS, wait } from "./lib.mjs";
+import { launch, UA as UAS, wait } from "../lib/lib.mjs";
 const base = process.argv[2], dev = process.argv[3] || "iphone";
 const D = { iphone: [390, 844, false], landscape: [844, 390, true], android: [360, 740, false] }[dev];
 const b = await launch({ headless: false, args: ["--window-size=1000,1000"] });

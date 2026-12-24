@@ -1,11 +1,11 @@
 // Browser checks for the mobile-fixes round (real Edge, phone emulation with touch, and desktop). Exits 1 if any check fails.
-//   node bench/mf-check.mjs <site url> [--only=a,b] [--frames=<outDir> --tag=before|after]
+//   node checks/mf-check.mjs <site url> [--only=a,b] [--frames=<outDir> --tag=before|after]
 // checks: stick (joystick hidden on load, shown only while walking, hidden for drawers/games/back-forward cache),
 //         look (touch drag right looks right and up looks up; mouse unchanged), arrows (up/down change pitch, not position),
 //         chips (visible near the cube/guitar/doors; clicking or tapping the object starts it), guitar (How to play -> Play ->
 //         menu -> settings, colour modes change colours, left-handed mirrors, Esc goes back), cube (A1: a turn lasts ~0.5 s,
 //         a scramble ~0.15 s a move). --frames saves a frame strip of one face turn and of a scramble (before/after comparison).
-import { launch, UA as UAS, clickOn, wait } from "./lib.mjs";
+import { launch, UA as UAS, clickOn, wait } from "../lib/lib.mjs";
 const args = process.argv.slice(2), base = args.find(a => !a.startsWith("--"));
 const only = (args.find(a => a.startsWith("--only=")) || "").slice(7).split(",").filter(Boolean);
 const frames = (args.find(a => a.startsWith("--frames=")) || "").slice(9), tag = (args.find(a => a.startsWith("--tag=")) || "--tag=after").slice(6);

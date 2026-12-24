@@ -1,6 +1,6 @@
 // Colour audit (color-expert skill): WCAG 2 contrast and APCA Lc for the site's text/background token pairs, and how far apart the
 // guitar's five lane colours stay for each kind of colour blindness (Machado 2009 simulation, distance in OKLab).
-//   node qa/color-audit.mjs [path/to/site.css] [path/to/guitar-core.js]
+//   node checks/color-audit.mjs [path/to/site.css] [path/to/guitar-core.js]
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";

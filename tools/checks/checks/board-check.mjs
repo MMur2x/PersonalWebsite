@@ -1,12 +1,12 @@
 // The Projects pinboard in a real browser: one object with one dot until its drawer is open, then four cards you can pick.
-//   node bench/board-check.mjs <url> [shotsDir] [--phone]
+//   node checks/board-check.mjs <url> [shotsDir] [--phone]
 // Closed: one dot, no card targets, the found total is 19. Clicking the board itself opens the overview; the four cards are on
 // (with a grey glow on hover) only while the drawer is open; a card opens its own project; the overview tags read projects
 // "Viewed"; Tab reaches the cards from the drawer and Enter opens one; Esc hides them again and the board counts once.
 // Walk mode too. No console errors.
-import { launch, device, catchErrors, openRoom, checks, driver, wait } from "./lib.mjs";
+import { launch, device, catchErrors, openRoom, checks, driver, wait } from "../lib/lib.mjs";
 const args = process.argv.slice(2), url = args[0], shots = args[1] && !args[1].startsWith("--") ? args[1] : null, phone = args.includes("--phone");
-if (!url) { console.error("usage: node bench/board-check.mjs <url> [shotsDir] [--phone]"); process.exit(1); }
+if (!url) { console.error("usage: node checks/board-check.mjs <url> [shotsDir] [--phone]"); process.exit(1); }
 const b = await launch({ window: phone ? "430,900" : "1536,900", at00: true, gpu: true, awake: true, defaultViewport: null, protocolTimeout: 600000 });
 const p = (await b.pages())[0]; await p.bringToFront();
 if (phone) await device(p, "phone", { dpr: 3 }); else await device(p, "desk");

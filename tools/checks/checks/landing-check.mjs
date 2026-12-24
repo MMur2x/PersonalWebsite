@@ -1,15 +1,15 @@
 // The landing page (tour stop 0, before the first scroll, not walking): nothing in the room is clickable.
-//   node bench/landing-check.mjs <url> [shotsDir] [--phone]
+//   node checks/landing-check.mjs <url> [shotsDir] [--phone]
 // At the top: no dot, chip, pet tag, pinboard card or "Try me" shows; pointing at or clicking every object in view does nothing
 // (no glow, no pointer cursor, no door, game or drawer); Enter does nothing; Tab never reaches the room (only the page's own
 // controls). After one scroll step, everything comes back; scrolling back to the very top hides it again; "Walk around" brings
 // it back too. No console errors.
 import fs from "node:fs";
-import { launch, device, openRoom, wait, catchErrors, checks, driver } from "./lib.mjs";
+import { launch, device, openRoom, wait, catchErrors, checks, driver } from "../lib/lib.mjs";
 
 const args = process.argv.slice(2), url = args.find(a => !a.startsWith("--")), shots = args.filter(a => !a.startsWith("--"))[1];
 const phone = args.includes("--phone"), tag = phone ? "phone" : "desk";
-if (!url) { console.error("usage: node bench/landing-check.mjs <url> [shotsDir] [--phone]"); process.exit(1); }
+if (!url) { console.error("usage: node checks/landing-check.mjs <url> [shotsDir] [--phone]"); process.exit(1); }
 if (shots) fs.mkdirSync(shots, { recursive: true });
 
 const b = await launch({ awake: true, gpu: true });

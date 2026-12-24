@@ -1,7 +1,7 @@
 // The old page addresses (about.html, blog.html, ...) on a GitHub-Pages-like server: each has a real title, sends you to
 // its section of the one page, and you land there both while the room is still loading and once it has loaded;
-// resume.html opens the résumé dialog.   node bench/stubs-check.mjs <site root url> [--phone]
-import { launch, UA as UAS, wait } from "./lib.mjs";
+// resume.html opens the résumé dialog.   node checks/stubs-check.mjs <site root url> [--phone]
+import { launch, UA as UAS, wait } from "../lib/lib.mjs";
 const args = process.argv.slice(2), base = args[0], phone = args.includes("--phone");
 const STUBS = { about: ["About", "about"], blog: ["Blog", "top"], contact: ["Contact", "contact"], experience: ["Experience", "work"], projects: ["Projects", "projects"], resume: ["Résumé", "resume"], skills: ["Skills", "skills"] };
 const b = await launch({ headless: false, defaultViewport: null, args: ["--window-size=1460,1000", "--ignore-gpu-blocklist"] });

@@ -2,10 +2,10 @@
 // (a record playing, Keep playing off) again and again, the way a visitor does (Esc), then compares with how it was:
 //   event listeners, DOM nodes and JS heap (after a garbage collection), frame time standing still, the walker's place and
 //   view, the dimming, the chips, the found counter, the speaker, the time of day still moving, the walking keys.
-//   node bench/exit-check.mjs <url> [cycles=6] [--phone]
-import { launch, device, catchErrors, openRoom, checks, driver, wait } from "./lib.mjs";
+//   node checks/exit-check.mjs <url> [cycles=6] [--phone]
+import { launch, device, catchErrors, openRoom, checks, driver, wait } from "../lib/lib.mjs";
 const args = process.argv.slice(2), url = args[0], cycles = +(args.find(a => /^\d+$/.test(a)) || 6), phone = args.includes("--phone");
-if (!url) { console.error("usage: node bench/exit-check.mjs <url> [cycles] [--phone]"); process.exit(1); }
+if (!url) { console.error("usage: node checks/exit-check.mjs <url> [cycles] [--phone]"); process.exit(1); }
 const b = await launch({ window: "1536,920", at00: true, gpu: true, awake: true, args: ["--js-flags=--expose-gc"], defaultViewport: null, protocolTimeout: 600000 });
 const p = (await b.pages())[0]; await p.bringToFront();
 await device(p, phone ? "phone" : "desk", { ua: "android" });

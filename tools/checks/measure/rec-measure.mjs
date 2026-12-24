@@ -1,11 +1,11 @@
 // The record player, measured: how soon the music starts, clicks at every change, the level of each record against a guitar
 // song, and frame time with a record spinning against the guitar view (desktop, and a phone with a 4x slower CPU).
-//   node bench/rec-measure.mjs <url> [--audio] [--frames]        (both when neither is given)
+//   node measure/rec-measure.mjs <url> [--audio] [--frames]        (both when neither is given)
 // Clicks: an AudioWorklet on the site's master output keeps each 128-sample block's RMS. A change is clean when the sound
 // never drops to under half (or jumps to over three times) its level from one 2.7 ms block to the next while it is loud.
-import { launch as edge, device, catchErrors, openRoom, checks, clickOn, wait } from "./lib.mjs";
+import { launch as edge, device, catchErrors, openRoom, checks, clickOn, wait } from "../lib/lib.mjs";
 const args = process.argv.slice(2), url = args[0], doAudio = !args.includes("--frames") || args.includes("--audio"), doFrames = !args.includes("--audio") || args.includes("--frames");
-if (!url) { console.error("usage: node bench/rec-measure.mjs <url> [--audio] [--frames]"); process.exit(1); }
+if (!url) { console.error("usage: node measure/rec-measure.mjs <url> [--audio] [--frames]"); process.exit(1); }
 const { ok, fails, summary } = checks();
 const POSE = [5.6, 1.25, .67, -.72];
 

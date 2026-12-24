@@ -2,8 +2,8 @@
 // with its text made transparent, and the text colour is compared with the background pixels (the worst 2% of them), so
 // text over the room's still picture or a gradient is judged by its lightest/darkest patch, not a CSS colour.
 // Also checks prefers-reduced-motion: no transitions/animations left running on the new pieces.
-//   node bench/contrast-check.mjs <site root url> [--phone]
-import { launch, UA as UAS, wait } from "./lib.mjs";
+//   node checks/contrast-check.mjs <site root url> [--phone]
+import { launch, UA as UAS, wait } from "../lib/lib.mjs";
 import sharp from "sharp";
 const args = process.argv.slice(2), base = args[0], phone = args.includes("--phone");
 const b = await launch({ headless: false, defaultViewport: null, args: ["--window-size=1460,1000", "--ignore-gpu-blocklist"] });

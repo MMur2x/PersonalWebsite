@@ -1,7 +1,7 @@
 // Quick look at the record player while building it: walk up, open it, screenshot each screen.
-//   node bench/rec-look.mjs <url> <outDir> [--phone|--small|--land] [--calm]
+//   node look/rec-look.mjs <url> <outDir> [--phone|--small|--land] [--calm]
 import fs from "node:fs";
-import { launch, device, catchErrors, openRoom, driver, wait } from "./lib.mjs";
+import { launch, device, catchErrors, openRoom, driver, wait } from "../lib/lib.mjs";
 const args = process.argv.slice(2), url = args[0], out = args[1], phone = args.includes("--phone"), small = args.includes("--small"), land = args.includes("--land"), calmM = args.includes("--calm");
 fs.mkdirSync(out, { recursive: true });
 const b = await launch({ window: "1536,900", at00: true, gpu: true, autoplay: true, awake: true, defaultViewport: null, protocolTimeout: 600000 });

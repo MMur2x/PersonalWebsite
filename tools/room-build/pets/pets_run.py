@@ -1,8 +1,8 @@
 # Builds the pets headless and saves art-source/pets.blend:
-#   "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe" -b --factory-startup --python tools/room-build/pets_run.py -- cat_adult cat_kitten ...
+#   "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe" -b --factory-startup --python tools/room-build/pets/pets_run.py -- cat_adult cat_kitten ...
 # (no names: all of them). Raw GLBs go to art-source/pets/<name>_raw.glb; then `node pets_compress.mjs` for each.
 import bpy, sys, os, time
-HERE = os.path.dirname(os.path.abspath(__file__)); REPO = os.path.dirname(os.path.dirname(HERE))
+HERE = os.path.dirname(os.path.abspath(__file__)); REPO = os.path.dirname(os.path.dirname(os.path.dirname(HERE)))   # tools/room-build/pets -> the repo
 ART = os.path.join(REPO, 'art-source'); OUT = os.path.join(ART, 'pets'); BLEND = os.path.join(ART, 'pets.blend')
 if os.path.exists(BLEND): bpy.ops.wm.open_mainfile(filepath=BLEND)
 else:

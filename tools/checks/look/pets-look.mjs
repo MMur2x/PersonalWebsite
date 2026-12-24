@@ -1,8 +1,8 @@
 // Every pet model on the bed, close up: renders of its face (awake, eyes open) and how it sits on the bed. Each vertex, as
 // posed at that moment, is compared with the top of the bed straight below it (the duvet, sheet, mattress and pillows):
 // "sunk" is how far the deepest vertex is under that surface, "under" how many vertices are below it by over 2 mm.
-//   node bench/pets-look.mjs <url> <out-dir> [tag]
-import { launch, device, openRoom, wait } from "./lib.mjs";
+//   node look/pets-look.mjs <url> <out-dir> [tag]
+import { launch, device, openRoom, wait } from "../lib/lib.mjs";
 import fs from "node:fs";
 const [url, out, tag = "now"] = process.argv.slice(2); fs.mkdirSync(out, { recursive: true });
 const b = await launch({ gpu: true }); const p = await b.newPage(); await device(p, "desk");

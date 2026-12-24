@@ -1,7 +1,7 @@
 // The link-preview picture (assets/images/og-room.jpg): the room at night from the doorway, 1200 x 630, with
 // "Mayne Murray · Software Engineer" set in the site's own Inter and tan, rendered by the site itself.
-//   node bench/og-image.mjs <site root url> <out.jpg> [quality] [--cam=ex,ey,ez,tx,ty,tz]
-import { launch, wait } from "./lib.mjs";
+//   node look/og-image.mjs <site root url> <out.jpg> [quality] [--cam=ex,ey,ez,tx,ty,tz]
+import { launch, wait } from "../lib/lib.mjs";
 import sharp from "sharp";
 const args = process.argv.slice(2), [base, out, q = "82"] = args.filter(a => !a.startsWith("--"));
 const camArg = args.find(a => a.startsWith("--cam="));

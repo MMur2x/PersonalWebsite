@@ -1,5 +1,5 @@
 // A local server that behaves like GitHub Pages for this site, so local measurements match the live one:
-//   node bench/serve.mjs [port=8800] [--lan]
+//   node lib/serve.mjs [port=8800] [--lan]
 // - serves the repo at /PersonalWebsite/ (/ redirects there, any other path outside it is 404 like the live host), folders serve their index.html
 // - gzips what GitHub Pages gzips (html, css, js, json, glb, wasm, svg, txt, xml) and leaves the rest (ktx2, woff2, images, audio)
 // - Cache-Control: max-age=600, like GitHub Pages; missing files get 404.html with status 404

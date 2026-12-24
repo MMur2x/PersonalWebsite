@@ -1,8 +1,8 @@
 // Text colours on the page, measured with getComputedStyle: every visible text element, its colour, the background it sits on
 // (the nearest ancestor with an opaque-ish background colour), the contrast ratio and the font size. Opens the drawers, the
 // résumé, the reward card and the game screens too. Prints JSON lines: one per distinct (selector, colour, background).
-//   node bench/mf-contrast.mjs <url> [--phone] [--light-only]
-import { launch, UA as UAS, clickOn, wait } from "./lib.mjs";
+//   node measure/mf-contrast.mjs <url> [--phone] [--light-only]
+import { launch, UA as UAS, clickOn, wait } from "../lib/lib.mjs";
 const base = process.argv[2], phone = process.argv.includes("--phone"), lightOnly = process.argv.includes("--light-only");
 const b = await launch({ headless: false, args: ["--window-size=1460,1000"] });
 const p = await b.newPage();

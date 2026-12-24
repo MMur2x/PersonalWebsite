@@ -1,13 +1,13 @@
 // Render benchmark: GPU cost of the room standing still at a tour stop, with vsync off so the real headroom shows.
-//   node bench/render.mjs <rounds> name=url [name=url ...]
-//   e.g. node bench/render.mjs 2 v3=http://127.0.0.1:8781/index.html v4=https://mmur2x.github.io/PersonalWebsite/index.html
+//   node measure/render.mjs <rounds> name=url [name=url ...]
+//   e.g. node measure/render.mjs 2 v3=http://127.0.0.1:8781/index.html v4=https://mmur2x.github.io/PersonalWebsite/index.html
 // Headless Edge, uncapped frame rate. Each case runs Room.bench(8) in three views (night at the doorway, night at the wall
 // of frames, day at the doorway) for the desktop profile and for a phone viewport (the phone model, on this machine's GPU).
 // Sites alternate order each round. Differences under ~5% are within run-to-run noise.
-import { launch, wait } from "./lib.mjs";
+import { launch, wait } from "../lib/lib.mjs";
 const [rounds = "2", ...pairs] = process.argv.slice(2);
 const SITES = Object.fromEntries(pairs.map(s => { const i = s.indexOf("="); return [s.slice(0, i), s.slice(i + 1)]; }));
-if (!pairs.length) { console.error("usage: node bench/render.mjs <rounds> name=url [name=url ...]"); process.exit(1); }
+if (!pairs.length) { console.error("usage: node measure/render.mjs <rounds> name=url [name=url ...]"); process.exit(1); }
 const DEV = { desktop: { width: 1360, height: 742, deviceScaleFactor: 1.25 }, phone: { width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true } };
 // stop -1 = walking: walk mode with W held and E turning, so the camera keeps moving in a slow circle from the doorway
 const VIEWS = [[21.5, 0, "night doorway"], [21.5, 3, "night wall"], [13, 0, "day doorway"], [21.5, -1, "night walking"]];

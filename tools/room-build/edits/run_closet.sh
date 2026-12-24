@@ -12,7 +12,7 @@ idle() { "$@" & local pid=$!; powershell -NoProfile -Command "try { (Get-Process
 step="${1:-all}"
 if [ "$step" = edit ] || [ "$step" = all ]; then
   for f in mayne-room.blend mayne-room_bake.blend; do
-    idle "$B" -b "$A/$f" --python "$H/room_closet_edits.py" -- save 2>&1 | grep -E "^CLOSET|Error|Traceback|line [0-9]+" | tee -a "$A/bake/closet_edit_log.txt"
+    idle "$B" -b "$A/$f" --python "$H/edits/room_closet_edits.py" -- save 2>&1 | grep -E "^CLOSET|Error|Traceback|line [0-9]+" | tee -a "$A/bake/closet_edit_log.txt"
   done
 fi
 if [ "$step" = bake ] || [ "$step" = all ]; then
@@ -24,7 +24,7 @@ if [ "$step" = bake ] || [ "$step" = all ]; then
   for L in night practical desklamp day; do [ -f "$A/bake/closet_lm_$L.exr" ] && mv -f "$A/bake/closet_lm_$L.exr" "$P/"; done
   echo "CLOSET_BAKE_START $(date +%H:%M:%S)" >> "$A/bake/bake_log.txt"
   for st in mat night practical desklamp day; do
-    idle "$B" -b "$A/mayne-room_bake.blend" --python "$H/bake_all.py" -- "$OUT" $st closet >> "$A/bake/blender_stdout.txt" 2>&1 || echo "FAILED $st closet" >> "$A/bake/bake_log.txt"
+    idle "$B" -b "$A/mayne-room_bake.blend" --python "$H/pipeline/bake_all.py" -- "$OUT" $st closet >> "$A/bake/blender_stdout.txt" 2>&1 || echo "FAILED $st closet" >> "$A/bake/bake_log.txt"
   done
   echo "CLOSET_BAKE_DONE $(date +%H:%M:%S)" >> "$A/bake/bake_log.txt"
 fi
@@ -32,9 +32,9 @@ if [ "$step" = export ] || [ "$step" = all ]; then
   # Export, convert and compress through the normal pipeline into tmp/closet/export/ (git-ignored). Copy to assets/ by
   # hand after checking with inspect.mjs and qa/glb-deep.mjs.
   X="$A/../tmp/closet/export"; mkdir -p "$X"
-  idle "$B" -b "$A/mayne-room_bake.blend" --python "$H/export_room.py" -- "$OUT" "$X/room_raw.glb" > "$X/export_log.txt" 2>&1
-  idle "$B" -b --factory-startup --python "$H/lm_convert.py" -- "$OUT" "$X/lm_png" > "$X/lm_log.txt" 2>&1
-  cd "$H" && for t in desktop mobile; do
+  idle "$B" -b "$A/mayne-room_bake.blend" --python "$H/pipeline/export_room.py" -- "$OUT" "$X/room_raw.glb" > "$X/export_log.txt" 2>&1
+  idle "$B" -b --factory-startup --python "$H/pipeline/lm_convert.py" -- "$OUT" "$X/lm_png" > "$X/lm_log.txt" 2>&1
+  cd "$H/pipeline" && for t in desktop mobile; do
     g=room.glb; [ $t = mobile ] && g=room-mobile.glb
     rm -rf "$X/lm_$t"   # compress.mjs keeps a lightmap that already exists, so start clean
     idle node compress.mjs $t "$X/room_raw.glb" "$X/$g" "$X/lm_png" "$X/lm_$t" > "$X/compress_$t.txt" 2>&1

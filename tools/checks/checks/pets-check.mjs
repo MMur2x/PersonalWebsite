@@ -1,5 +1,5 @@
 // The pet on the bed in a real browser, the way a visitor meets it: mouse, touch or keys only.
-//   node bench/pets-check.mjs <url> [shotsDir] [--phone] [--calm] [--frames]
+//   node checks/pets-check.mjs <url> [shotsDir] [--phone] [--calm] [--frames]
 // --phone 390x844 (touch); --calm: reduced motion; --frames: also measures the frame time with the pet against the record player
 // spinning (Room.bench, 4 s each).
 // Checks: Osiris loads after the room's first view and from his own GLB (under 400 KB); asleep, breathing; the tag ("My cat:
@@ -10,11 +10,11 @@
 // animals; 'room:pet' with the species only; not a hotspot (the found total stays 19); nothing new blocks walking; on a phone
 // the sheet sits at the bottom and the pet above it; reduced motion: only the breathing; no console errors.
 import fs from "node:fs";
-import { launch, device, catchErrors, openRoom, checks, driver, wait } from "./lib.mjs";
+import { launch, device, catchErrors, openRoom, checks, driver, wait } from "../lib/lib.mjs";
 const args = process.argv.slice(2), url = args[0], shots = args[1] && !args[1].startsWith("--") ? args[1] : null;
 const phone = args.includes("--phone"), calmM = args.includes("--calm"), frames = args.includes("--frames"), touch = phone;
 const tag = (phone ? "phone" : "desk") + (calmM ? "-calm" : "");
-if (!url) { console.error("usage: node bench/pets-check.mjs <url> [shotsDir] [--phone] [--calm] [--frames]"); process.exit(1); }
+if (!url) { console.error("usage: node checks/pets-check.mjs <url> [shotsDir] [--phone] [--calm] [--frames]"); process.exit(1); }
 if (shots) fs.mkdirSync(shots, { recursive: true });
 const b = await launch({ window: phone ? "390,844" : "1536,920", at00: true, gpu: true, awake: true, autoplay: true, defaultViewport: null, protocolTimeout: 600000 });
 const p = (await b.pages())[0]; await p.bringToFront();

@@ -1,5 +1,5 @@
 // Load and run-time measurements for the room (Step 2a of the skills pass), on desktop and on a phone profile:
-//   node qa/measure.mjs <url> <out.json> [--dev=desktop,phone] [--runs=2] [--skip=load,frames,draws]
+//   node measure/measure.mjs <url> <out.json> [--dev=desktop,phone] [--runs=2] [--skip=load,frames,draws]
 // desktop: 1440x900, no throttling. phone: 390x844 @3x, touch, DevTools "Fast 4G" + 4x slower CPU (mid-range phone).
 // Each load is a fresh browser context (cold cache). Records, per profile:
 //   - every request in order with its start, end and bytes on the wire, and which of them finished before the first room frame;
@@ -10,7 +10,7 @@
 //   - draw calls and triangles of the room's own render at the five tour stops and inside the open closet.
 // Headed Edge on the real GPU (WebGL in headless Edge is software-rendered).
 import fs from "node:fs";
-import { chromium, EDGE, FAST_4G, PHONE, DESKTOP, wait, throttle } from "./pw.mjs";
+import { chromium, EDGE, FAST_4G, PHONE, DESKTOP, wait, throttle } from "../lib/pw.mjs";
 
 const [url, out] = process.argv.slice(2).filter(a => !a.startsWith("--"));
 const opt = k => (process.argv.find(a => a.startsWith("--" + k + "=")) || "").slice(k.length + 3);

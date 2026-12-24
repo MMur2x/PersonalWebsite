@@ -1,6 +1,6 @@
 // Scroll benchmark: how smoothly the ROOM redraws while you move through the tour.
-//   node bench/scroll.mjs <rounds> name=url [name=url ...]
-//   e.g. node bench/scroll.mjs 4 v3=http://127.0.0.1:8781/index.html v4=http://127.0.0.1:8780/index.html
+//   node measure/scroll.mjs <rounds> name=url [name=url ...]
+//   e.g. node measure/scroll.mjs 4 v3=http://127.0.0.1:8781/index.html v4=http://127.0.0.1:8780/index.html
 // Headed Edge on the real GPU with vsync, a fresh browser per run, sites alternated each round. Night is pinned.
 // Two ways of moving, both through the whole tour:
 //   wheel: 120 px mouse-wheel notches every 140 ms (real input events)
@@ -8,10 +8,10 @@
 // It times the room's own draws (renderer.render on the main camera), counting only draws where the camera moved,
 // so idle time between moves is not mistaken for dropped frames. A gap over 20 ms while moving is a dropped frame.
 // Keep the Edge window visible: a hidden or minimised window stops drawing and the run times out.
-import { launch, wait } from "./lib.mjs";
+import { launch, wait } from "../lib/lib.mjs";
 const [rounds = "2", ...pairs] = process.argv.slice(2);
 const SITES = Object.fromEntries(pairs.map(s => { const i = s.indexOf("="); return [s.slice(0, i), s.slice(i + 1)]; }));
-if (!pairs.length) { console.error("usage: node bench/scroll.mjs <rounds> name=url [name=url ...]"); process.exit(1); }
+if (!pairs.length) { console.error("usage: node measure/scroll.mjs <rounds> name=url [name=url ...]"); process.exit(1); }
 const log = (...a) => console.error(new Date().toTimeString().slice(0, 8), ...a);
 
 async function run(name) {

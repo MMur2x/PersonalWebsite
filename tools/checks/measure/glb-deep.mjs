@@ -1,6 +1,6 @@
 // Deeper look inside a room GLB (Step 4.3): every texture (format, size, bytes, which materials use it, duplicates by content),
 // and every vertex attribute with the bytes it takes, so unused data (extra UV sets, vertex colours, tangents, morph targets) shows up.
-//   node qa/glb-deep.mjs <file.glb>
+//   node measure/glb-deep.mjs <file.glb>
 import { NodeIO } from "@gltf-transform/core";
 import { ALL_EXTENSIONS } from "@gltf-transform/extensions";
 import { MeshoptDecoder } from "meshoptimizer";

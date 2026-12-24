@@ -1,13 +1,13 @@
 // Frame times over a 20-second walk, the way a visitor walks: forward, turning both ways, backing up, looking up and down.
-//   node bench/walk20.mjs <url> [--dev=desktop,mid] [--hour=23] [--json=out.json]
+//   node measure/walk20.mjs <url> [--dev=desktop,mid] [--hour=23] [--json=out.json]
 // desktop: 1440x900, the real GPU, no throttling. mid: a mid-range phone (390x844 @2x, touch, CPU slowed 4x).
 // Reports average fps, p95, the worst frame, and how many frames went over 33 ms (a missed 30 fps frame) and over 50 ms.
 // The first second after walk mode opens is not counted (the camera is still easing in).
 import fs from "node:fs";
-import { launch, UA, wait } from "./lib.mjs";
+import { launch, UA, wait } from "../lib/lib.mjs";
 const args = process.argv.slice(2), url = args.find(a => !a.startsWith("--"));
 const opt = k => (args.find(a => a.startsWith("--" + k + "=")) || "").slice(k.length + 3);
-if (!url) { console.error("usage: node bench/walk20.mjs <url> [--dev=desktop,mid] [--hour=23] [--json=out.json]"); process.exit(1); }
+if (!url) { console.error("usage: node measure/walk20.mjs <url> [--dev=desktop,mid] [--hour=23] [--json=out.json]"); process.exit(1); }
 const devs = (opt("dev") || "desktop,mid").split(","), hour = +(opt("hour") || 23), out = [];
 const b = await launch({ gpu: true, awake: true, window: "1460,1000" });
 try {

@@ -1,15 +1,15 @@
 // The open closet in a real browser: both doors open, night and day, what you see and what it costs.
-//   node bench/closet-check.mjs <url> [shotsDir] [--phone] [--tag=before|after] [--frames]
+//   node checks/closet-check.mjs <url> [shotsDir] [--phone] [--tag=before|after] [--frames]
 // Checks: the closet's lightmaps are not downloaded until you come to the closet (and are when you do); both doors swing
 // all the way open; the inside is drawn only while a door is open; no console errors. Screenshots (night and day): the
 // walk-mode view in front of the open closet, the rail, the shelf and the floor up close. --frames: frame time with both
 // doors open (Room.bench, 4 s) and the draw calls and triangles in that view.
 import fs from "node:fs";
-import { launch, device, openRoom, wait, catchErrors, checks, opt } from "./lib.mjs";
+import { launch, device, openRoom, wait, catchErrors, checks, opt } from "../lib/lib.mjs";
 
 const args = process.argv.slice(2), url = args.find(a => !a.startsWith("--")), shots = args.filter(a => !a.startsWith("--"))[1];
 const phone = args.includes("--phone"), frames = args.includes("--frames"), tag = (opt(args, "tag") || "now") + "-" + (phone ? "phone" : "desk");
-if (!url) { console.error("usage: node bench/closet-check.mjs <url> [shotsDir] [--phone] [--tag=before|after] [--frames]"); process.exit(1); }
+if (!url) { console.error("usage: node checks/closet-check.mjs <url> [shotsDir] [--phone] [--tag=before|after] [--frames]"); process.exit(1); }
 if (shots) fs.mkdirSync(shots, { recursive: true });
 
 const b = await launch({ awake: true, gpu: true });

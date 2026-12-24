@@ -10,7 +10,7 @@ import { launch } from "./bench/lib.mjs";
 const piece = process.argv[2];
 if (!piece) { console.error("usage: node render_art.mjs <piece> [out.png]"); process.exit(1); }
 const here = path.dirname(fileURLToPath(import.meta.url));
-const art = path.resolve(here, "../../art-source/art");
+const art = path.resolve(here, "../../../art-source/art");
 const out = process.argv[3] || path.join(art, piece + ".png");
 const b = await launch({ headless: true, args: ["--allow-file-access-from-files"] });
 const p = await b.newPage();

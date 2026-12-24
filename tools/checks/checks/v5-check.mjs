@@ -1,11 +1,11 @@
 // The v5 features in a real browser, the way a visitor would use them (mouse clicks / taps, keys):
-//   node bench/v5-check.mjs <url> [shotsDir] [--phone]
+//   node checks/v5-check.mjs <url> [shotsDir] [--phone]
 // Loading bar (never backwards, reaches 100, goes away), the tour stops, walk mode, every spot (incl. Projects, with
 // Previous / Next), the found total and the "You found everything" card, the résumé dialog, sound (off by default, nothing
 // made before a click, the speaker button, a song switches it on, muting keeps the game going), the bonus song, no console errors.
-import { launch, device, catchErrors, openRoom, checks, driver, wait } from "./lib.mjs";
+import { launch, device, catchErrors, openRoom, checks, driver, wait } from "../lib/lib.mjs";
 const args = process.argv.slice(2), url = args[0], shots = args[1] && !args[1].startsWith("--") ? args[1] : null, phone = args.includes("--phone");
-if (!url) { console.error("usage: node bench/v5-check.mjs <url> [shotsDir] [--phone]"); process.exit(1); }
+if (!url) { console.error("usage: node checks/v5-check.mjs <url> [shotsDir] [--phone]"); process.exit(1); }
 const b = await launch({ window: phone ? "430,900" : "1460,1000", at00: true, gpu: true, awake: true, defaultViewport: null, protocolTimeout: 600000 });
 const p = (await b.pages())[0]; await p.bringToFront();
 await device(p, phone ? "phone" : "desk", { dpr: 3 });

@@ -1,10 +1,10 @@
 // The still (sharp) frame at each tour stop, from two builds, compared pixel by pixel (pixelmatch).
-//   node qa/still-diff.mjs <urlA> <urlB> <outDir> [--dev=desktop|phone] [--hour=23] [--q=extra query] [--stops=0,1] [--side=a|b]
+//   node look/still-diff.mjs <urlA> <urlB> <outDir> [--dev=desktop|phone] [--hour=23] [--q=extra query] [--stops=0,1] [--side=a|b]
 import fs from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
 import os from "node:os";
-import { chromium, EDGE, DESKTOP, PHONE, wait } from "./pw.mjs";
+import { chromium, EDGE, DESKTOP, PHONE, wait } from "../lib/pw.mjs";
 const req = createRequire(path.join(process.env.PW_HOME || path.join(os.homedir(), ".claude/skill-repos/web-tools"), "x.js"));
 const { PNG } = req("pngjs"), pixelmatch = req("pixelmatch").default || req("pixelmatch");
 const [A, B, out] = process.argv.slice(2).filter(a => !a.startsWith("--"));

@@ -1,5 +1,5 @@
 """Room v4 model edits. Run inside mayne-room.blend AND mayne-room_bake.blend (same result in both):
-   exec(open(r'<repo>/tools/room-build/room_v4_edits.py', encoding='utf-8').read())
+   exec(open(r'<repo>/tools/room-build/edits/room_v4_edits.py', encoding='utf-8').read())
 1. the two monitors grow from 32-inch class (70.8 x 39.8 cm picture) to 86.6 x 48.7 cm (39-inch class, +22% each way, 16:9),
    on the same dual arm, raised 6.5 cm; the desk lamp moves 17 cm left to make room. Screen lights, note, cables and
    spot_monitor follow.
@@ -341,5 +341,5 @@ for name, _ in COLORS:
         s = s.replace("NIGHT_EMIT = {", "NIGHT_EMIT = {%s: %.1f, " % (k, BULB_NIGHT), 1).replace("DAY_EMIT = {", "DAY_EMIT = {%s: %.1f, " % (k, BULB_DAY), 1)
 if t: t.from_string(s)
 if 'mr_step5.py' in bpy.data.texts:   # only the bake file carries the bake helpers
-    bpy.data.texts['mr_step5.py'].from_string(open(os.path.join(REPO, 'tools', 'room-build', 'mr_step5.py'), encoding='utf-8').read())
+    bpy.data.texts['mr_step5.py'].from_string(open(os.path.join(REPO, 'tools', 'room-build', 'pipeline', 'mr_step5.py'), encoding='utf-8').read())
 print('\n'.join(LOG))

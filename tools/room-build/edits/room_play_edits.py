@@ -1,5 +1,5 @@
 """play-v1 model edits: the wardrobe gets working doors and a lit interior. Run inside mayne-room.blend AND mayne-room_bake.blend:
-   exec(open(r'<repo>/tools/room-build/room_play_edits.py', encoding='utf-8').read())
+   exec(open(r'<repo>/tools/room-build/edits/room_play_edits.py', encoding='utf-8').read())
    (headless: blender -b <file> --python room_play_edits.py -- save)
 1. The wardrobe mesh is split, keeping every existing UV (so the closed doors keep exactly the light they were baked with):
    - 'wardrobe': the carcass, with an opening cut into its front face;
@@ -20,11 +20,11 @@ from mathutils import Vector, Matrix
 
 LOG = []
 def log(*a): LOG.append(' '.join(str(x) for x in a)); print('PLAY', *a, flush=True)
-HERE = os.path.join(os.path.dirname(os.path.dirname(bpy.data.filepath)), 'tools', 'room-build')
+HERE = os.path.join(os.path.dirname(os.path.dirname(bpy.data.filepath)), 'tools', 'room-build', 'edits')   # this folder; the pipeline helpers are in ../pipeline
 if bpy.data.filepath.endswith('_bake.blend'):   # the bake file carries its own copy of the helpers: bring it up to date (new 'closet' group)
     t = bpy.data.texts.get('mr_step5.py') or bpy.data.texts.new('mr_step5.py')
-    t.from_string(open(os.path.join(HERE, 'mr_step5.py'), encoding='utf-8').read())
-exec(open(os.path.join(HERE, 'mr_step5.py'), encoding='utf-8').read())
+    t.from_string(open(os.path.join(HERE, '..', 'pipeline', 'mr_step5.py'), encoding='utf-8').read())
+exec(open(os.path.join(HERE, '..', 'pipeline', 'mr_step5.py'), encoding='utf-8').read())
 
 # the wardrobe (Blender coordinates: x into the right wall, y = minus three.js z, z up)
 X0, X1 = 6.10, 6.70            # carcass front / back (the back stands against the wall)

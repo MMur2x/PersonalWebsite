@@ -1,5 +1,5 @@
 // Re-encode PNG lightmaps (lm_convert.py output) to KTX2 exactly as compress.mjs does, with a chosen ETC1S quality per layer,
-// for size / quality experiments:  node qa/lm-encode.mjs <lm_png_dir> <out_dir> <desktop|mobile> [--q=160] [--layers=night,day] [--clevel=2]
+// for size / quality experiments:  node measure/lm-encode.mjs <lm_png_dir> <out_dir> <desktop|mobile> [--q=160] [--layers=night,day] [--clevel=2]
 import fs from "node:fs"; import path from "node:path";
 import sharp from "sharp"; import { encodeToKTX2 } from "ktx2-encoder";
 const [IN, OUT, PROFILE] = process.argv.slice(2).filter(a => !a.startsWith("--"));

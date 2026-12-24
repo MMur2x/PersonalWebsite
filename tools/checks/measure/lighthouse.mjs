@@ -1,6 +1,6 @@
 // Lighthouse (web-quality-skills) on the phone preset (Lighthouse's own mobile throttling: slow 4G, 4x CPU) and on desktop, in headed Edge
 // (the real GPU, so the room can draw). Scores per category and the Core Web Vitals lab numbers; full reports saved as JSON.
-//   node qa/lighthouse.mjs <url> <outDir> [--runs=1] [--form=mobile,desktop]
+//   node measure/lighthouse.mjs <url> <outDir> [--runs=1] [--form=mobile,desktop]
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";

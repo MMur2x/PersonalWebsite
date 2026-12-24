@@ -1,5 +1,5 @@
 // An exported room GLB checked against the one on the site (export-pipeline skill's checklist, for the web):
-//   node qa/export-check.mjs <new.glb> <current.glb>
+//   node checks/export-check.mjs <new.glb> <current.glb>
 // - every node the site looks up by name is still there (col_*, spot_*, closet_door_*, the record player, cube and guitar
 //   parts: in practice every named node of the current file), with nothing new and unexpected;
 // - transforms: no node with a scale other than its current one, no mesh node moved;
@@ -13,7 +13,7 @@ import { MeshoptDecoder } from "meshoptimizer";
 await MeshoptDecoder.ready;
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ "meshopt.decoder": MeshoptDecoder });
 const [NEW, CUR] = process.argv.slice(2);
-if (!NEW || !CUR) { console.error("usage: node qa/export-check.mjs <new.glb> <current.glb>"); process.exit(1); }
+if (!NEW || !CUR) { console.error("usage: node checks/export-check.mjs <new.glb> <current.glb>"); process.exit(1); }
 
 function tris(prim) { const i = prim.getIndices(), p = prim.getAttribute("POSITION"); return i ? i.getCount() / 3 : p.getCount() / 3; }
 function insideOut(prim) {   // closed islands with negative signed volume

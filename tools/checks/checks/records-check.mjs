@@ -1,5 +1,5 @@
 // The record player (records round) in a real browser, the way a visitor uses it: mouse, touch or keys only.
-//   node bench/records-check.mjs <url> [shotsDir] [--phone|--small|--land] [--calm] [--keys] [--smoke | --only=a,b]
+//   node checks/records-check.mjs <url> [shotsDir] [--phone|--small|--land] [--calm] [--keys] [--smoke | --only=a,b]
 // --phone 390x844, --small 360x740, --land 844x390 (touch); --calm: reduced motion; --keys: keyboard only after walking up.
 // --only=play,tonearm runs just those sections (each one first gets the record player into the state it starts from);
 // --smoke runs load, walk, open, play, pause and putback (about a minute): quick feedback while working; run it all before a push.
@@ -10,11 +10,11 @@
 // back; keep playing + the Now playing pill (pause, play, reopen, stop); Keep playing off; a guitar song pauses the record and it
 // carries on after; the bonus record; a hidden tab keeps playing; the "?" card and the first-walk tip; no console errors.
 import fs from "node:fs";
-import { launch, device, catchErrors, openRoom, checks, driver, wait, sections } from "./lib.mjs";
+import { launch, device, catchErrors, openRoom, checks, driver, wait, sections } from "../lib/lib.mjs";
 const args = process.argv.slice(2), url = args[0], shots = args[1] && !args[1].startsWith("--") ? args[1] : null;
 const phone = args.includes("--phone"), small = args.includes("--small"), land = args.includes("--land"), calmM = args.includes("--calm"), keysOnly = args.includes("--keys");
 const touch = phone || small || land, tag = (phone ? "phone" : small ? "small" : land ? "land" : "desk") + (calmM ? "-calm" : "") + (keysOnly ? "-keys" : "");
-if (!url) { console.error("usage: node bench/records-check.mjs <url> [shotsDir] [--phone|--small|--land] [--calm] [--keys] [--smoke | --only=a,b]"); process.exit(1); }
+if (!url) { console.error("usage: node checks/records-check.mjs <url> [shotsDir] [--phone|--small|--land] [--calm] [--keys] [--smoke | --only=a,b]"); process.exit(1); }
 const want = sections(args, ["load", "walk", "open", "play", "pause", "speed", "progress", "tonearm", "nextprev", "end", "putback", "hidden", "guitar", "reopen", "bonus", "controls", "sizes"],
   ["load", "walk", "open", "play", "pause", "putback"]);
 if (!want.all) console.log("sections: " + want.list.join(", "));

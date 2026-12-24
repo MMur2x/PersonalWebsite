@@ -1,7 +1,7 @@
 // Phone usability: at 360x740, 390x844 and 844x390 (touch), in the tour, in walk mode and down the details: tap targets under
 // 44x44 px, targets that overlap, horizontal scroll, body text under 16 px, and whether fixed controls respect the safe areas.
-//   node bench/mf-phone.mjs <url> [outDir tag]
-import { launch, UA as UAS, clickOn, wait } from "./lib.mjs";
+//   node checks/mf-phone.mjs <url> [outDir tag]
+import { launch, UA as UAS, clickOn, wait } from "../lib/lib.mjs";
 const [base, out, tag] = process.argv.slice(2);
 const UA = UAS.iphone;
 const DEV = { android: [360, 740, false], iphone: [390, 844, false], landscape: [844, 390, true] };

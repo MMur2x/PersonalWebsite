@@ -1,10 +1,10 @@
 // Lag benchmark: where the time goes while you use the site, on desktop and on a phone (4x slower CPU), for one or more versions.
-//   node bench/lag.mjs name=url [name=url ...] [--dev=desktop,phone] [--only=tour,walk,...] [--rounds=1]
+//   node measure/lag.mjs name=url [name=url ...] [--dev=desktop,phone] [--only=tour,walk,...] [--rounds=1]
 // Headed Edge on the real GPU with vsync. For each scenario it records a performance trace and the page's own frame times:
 //   fps, frames over 25 ms and over 50 ms, and main-thread time per frame split into script, style, layout, paint and other.
 // scenarios: idle (the landing page, nothing moving), dusk (standing still while the light changes), tour (wheel through the tour), walk (walk and turn), near (standing by the
 //   cube with its chip showing), details (scrolling the detail sections over the room).
-import { launch, UA as UAS, wait } from "./lib.mjs";
+import { launch, UA as UAS, wait } from "../lib/lib.mjs";
 const args = process.argv.slice(2);
 const sites = args.filter(a => a.includes("=") && !a.startsWith("--")).map(a => { const i = a.indexOf("="); return [a.slice(0, i), a.slice(i + 1)]; });
 const opt = k => (args.find(a => a.startsWith("--" + k + "=")) || "").slice(k.length + 3);

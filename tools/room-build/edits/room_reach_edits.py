@@ -1,6 +1,6 @@
 """Model edits: room to reach the record player and the guitar, the phone's screen, the degree frame on the bookshelf, and one
 hotspot per card on the projects pinboard. Run inside mayne-room.blend AND mayne-room_bake.blend:
-   exec(open(r'<repo>/tools/room-build/room_reach_edits.py', encoding='utf-8').read())
+   exec(open(r'<repo>/tools/room-build/edits/room_reach_edits.py', encoding='utf-8').read())
    (headless: blender -b <file> --python room_reach_edits.py -- save)
 
 1. Walkway to the record player and the guitar. The bed's right edge (col_bed x 5.85) was 0.15 m from the record player's
@@ -28,10 +28,10 @@ import bpy, bmesh, math, os, sys
 from mathutils import Vector, Matrix
 
 def log(*a): print('REACH', *a, flush=True)
-HERE = os.path.join(os.path.dirname(os.path.dirname(bpy.data.filepath)), 'tools', 'room-build')
+HERE = os.path.join(os.path.dirname(os.path.dirname(bpy.data.filepath)), 'tools', 'room-build', 'edits')   # this folder; the pipeline helpers are in ../pipeline
 ART = os.path.join(os.path.dirname(bpy.data.filepath), 'art')
 BAKE = bpy.data.filepath.endswith('_bake.blend')
-exec(open(os.path.join(HERE, 'mr_step5.py'), encoding='utf-8').read())
+exec(open(os.path.join(HERE, '..', 'pipeline', 'mr_step5.py'), encoding='utf-8').read())
 
 def lin(h):
     c = [int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)]

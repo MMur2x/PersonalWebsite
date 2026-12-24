@@ -1,14 +1,14 @@
-// Click through the whole site in a real browser (webapp-testing): it starts its own GitHub-Pages-like server (bench/serve.mjs),
+// Click through the whole site in a real browser (webapp-testing): it starts its own GitHub-Pages-like server (lib/serve.mjs),
 // then on each device: the tour's five stops, all 19 hotspots (each opens its drawer; the last brings the reward card), walk
 // mode (walks), both closet doors, the Rubik's cube (How to play, a turn, Esc), the guitar (How to play, menu, settings, a song,
 // Esc), the sound button, the résumé (opens, PDF reachable, closes), the contact links, the 404 page and every old-address stub.
 // Every console error or warning, page error and failed request is collected; the run fails on any.
-//   node qa/clickthrough.mjs [--dev=desktop,phone,small,landscape] [--shots=<dir>] [--url=<site root> (skips the server)]
+//   node checks/clickthrough.mjs [--dev=desktop,phone,small,landscape] [--shots=<dir>] [--url=<site root> (skips the server)]
 import { spawn } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { chromium, EDGE, PHONE, DESKTOP, wait } from "./pw.mjs";
+import { chromium, EDGE, PHONE, DESKTOP, wait } from "../lib/pw.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const opt = k => (process.argv.find(a => a.startsWith("--" + k + "=")) || "").slice(k.length + 3);
@@ -22,7 +22,7 @@ const devs = (opt("dev") || "desktop,phone,small,landscape").split(","), shots =
 let base = opt("url"), server = null;
 if (!base) {
   const port = 8810 + Math.floor(Math.random() * 80);
-  server = spawn(process.execPath, [path.join(HERE, "../bench/serve.mjs"), String(port)], { stdio: "ignore" });
+  server = spawn(process.execPath, [path.join(HERE, "../lib/serve.mjs"), String(port)], { stdio: "ignore" });
   base = `http://localhost:${port}/PersonalWebsite/`;
   for (let i = 0; i < 50; i++) { try { if ((await fetch(base)).ok) break; } catch {} await wait(100); }
 }

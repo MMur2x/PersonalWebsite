@@ -1,11 +1,11 @@
 // Checks the things you can use in the room (play-v1) in a real browser, the way a visitor would: mouse clicks, keys.
-//   node bench/play-check.mjs <url> [shotsDir] [--phone]
+//   node checks/play-check.mjs <url> [shotsDir] [--phone]
 // Closet doors (click, Enter, E only turns, no popup, the inside shows, collision, never trapped, tour mode),
 // the Rubik's cube (lift, How to play card, keys, Esc back to the desk with its state), the guitar (How to play, menu, a song played by the
 // debug bot, pause/resume, Esc, audio silenced), walking controls restored, "0 of 19 found" unchanged, no console errors.
-import { launch, device, catchErrors, openRoom, checks, driver, wait } from "./lib.mjs";
+import { launch, device, catchErrors, openRoom, checks, driver, wait } from "../lib/lib.mjs";
 const args = process.argv.slice(2), url = args[0], shots = args[1] && !args[1].startsWith("--") ? args[1] : null, phone = args.includes("--phone");
-if (!url) { console.error("usage: node bench/play-check.mjs <url> [shotsDir] [--phone]"); process.exit(1); }
+if (!url) { console.error("usage: node checks/play-check.mjs <url> [shotsDir] [--phone]"); process.exit(1); }
 const b = await launch({ window: phone ? "430,900" : "1536,900", at00: true, gpu: true, autoplay: true, awake: true, defaultViewport: null, protocolTimeout: 600000 });
 const p = (await b.pages())[0]; await p.bringToFront();
 if (phone) await device(p, "phone", { dpr: 3 });

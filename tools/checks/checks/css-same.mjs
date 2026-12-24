@@ -1,9 +1,9 @@
 // Checks that a CSS refactor changes nothing: loads the page twice per device, once with each stylesheet (served in place of
 // assets/css/site.css), walks through the same states, and compares the computed style of every element (and ::before/::after).
-//   node bench/css-same.mjs <site url> <old.css> <new.css> [device ...]      devices: desktop tablet iphone landscape (default all)
+//   node checks/css-same.mjs <site url> <old.css> <new.css> [device ...]      devices: desktop tablet iphone landscape (default all)
 // The stylesheet is swapped in the page once the room is ready (a <style> in place of the <link>).
 // Exits 1 if anything differs. Animations and transitions are frozen at their start so timing does not show up as a difference.
-import { launch, UA as UAS, clickOn, wait } from "./lib.mjs";
+import { launch, UA as UAS, clickOn, wait } from "../lib/lib.mjs";
 import fs from "fs";
 const [base, oldCss, newCss, ...devArg] = process.argv.slice(2);
 const UA = UAS.iphone;

@@ -1,5 +1,5 @@
 """Room v2 model edits. Run inside mayne-room.blend AND mayne-room_bake.blend (same result in both):
-   exec(open(r'<repo>/tools/room-build/room_v2_edits.py').read())
+   exec(open(r'<repo>/tools/room-build/edits/room_v2_edits.py').read())
 1. one ultrawide monitor -> two 27-inch class 16:9 monitors on a dual arm (screens: art/monitorL.png, art/monitorR.png)
 2. the hoodie on the desk chair is removed
 3. plant_corner (the potted plant next to the guitar) is removed; a small combo amp fills the spot

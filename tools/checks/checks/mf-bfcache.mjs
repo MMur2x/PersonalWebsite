@@ -1,5 +1,5 @@
 // Walk mode, leave the page (a link), come back with Back: is the joystick still up? (the back/forward cache restores the page as it was)
-import { launch, UA as UAS, clickOn, wait } from "./lib.mjs";
+import { launch, UA as UAS, clickOn, wait } from "../lib/lib.mjs";
 const base = process.argv[2], out = process.argv[3], tag = process.argv[4] || "x";
 const b = await launch({ headless: false, args: ["--window-size=1000,1000"] });
 const p = await b.newPage();

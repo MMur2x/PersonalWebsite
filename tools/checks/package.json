@@ -1,0 +1,19 @@
+{
+  "name": "room-checks",
+  "version": "1.0.0",
+  "description": "Browser checks, measurements and screenshots for the site (puppeteer-core with the installed Edge; Playwright from the user-level copy, see lib/pw.mjs)",
+  "scripts": {
+    "serve": "node lib/serve.mjs 8800"
+  },
+  "type": "module",
+  "dependencies": {
+    "@gltf-transform/core": "^4.5.1",
+    "@gltf-transform/extensions": "^4.5.1",
+    "@gltf-transform/functions": "^4.5.1",
+    "ktx2-encoder": "^0.6.0",
+    "meshoptimizer": "^1.3.0",
+    "puppeteer-core": "^25.19.0",
+    "sharp": "^0.35.5"
+  },
+  "private": true
+}

@@ -1,8 +1,8 @@
 // The page with JavaScript switched off, and the 404 page, on a GitHub-Pages-like server:
-//   node bench/nojs-check.mjs <site root url, e.g. http://localhost:8790/PersonalWebsite/> [shotsDir]
+//   node checks/nojs-check.mjs <site root url, e.g. http://localhost:8790/PersonalWebsite/> [shotsDir]
 // Every section (work, projects, skills, about, contact) must be on screen and readable: nothing left hidden by the
 // js class, data-reveal, [hidden] panels or stacked cards; the <noscript> note shows the still and links to each section.
-import { launch } from "./lib.mjs";
+import { launch } from "../lib/lib.mjs";
 const [base, shots] = process.argv.slice(2);
 const b = await launch({ headless: true });
 const R = [], ok = (name, pass, info = "") => { R.push(pass); console.log((pass ? "PASS " : "FAIL ") + name + (info !== "" ? "  " + JSON.stringify(info) : "")); };

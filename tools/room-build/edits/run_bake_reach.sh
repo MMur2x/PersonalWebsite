@@ -9,7 +9,7 @@
 # piece that already exists. Nothing is deleted.
 B="/c/Program Files/Blender Foundation/Blender 5.3/blender.exe"
 A="/c/Users/Owner/Project_s/Code Projects/Portfolio Personal Website/art-source"
-S="/c/Users/Owner/Project_s/Code Projects/Portfolio Personal Website/tools/room-build/bake_all.py"
+S="/c/Users/Owner/Project_s/Code Projects/Portfolio Personal Website/tools/room-build/pipeline/bake_all.py"
 OUT="C:/Users/Owner/Project_s/Code Projects/Portfolio Personal Website/art-source/bake"
 OLD="$A/bake/bake_before_reach"
 PRACTICAL="walls floor desk deskwall window bed leftwall rightwall frontwall center books libbooks closet pinboard"

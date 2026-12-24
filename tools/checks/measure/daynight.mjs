@@ -1,5 +1,5 @@
 // Dawn / dusk benchmark: what a visitor sees while the light outside changes.
-//   node bench/daynight.mjs <url> [label]      e.g. node bench/daynight.mjs http://127.0.0.1:8780/index.html after
+//   node measure/daynight.mjs <url> [label]      e.g. node measure/daynight.mjs http://127.0.0.1:8780/index.html after
 // Headed Edge on the real GPU with vsync. For dawn (clock set to 5.2) and dusk (17.4) it plays the whole transition
 // (36 s each) twice: standing still, then walking in a slow circle. Recorded over each window:
 //   remixes   lightmap re-mixes (__room.stats) - should be ~0 during a transition
@@ -9,9 +9,9 @@
 //   frames    page frames (rAF) over 20 ms, and the longest
 //   pr        pixel ratios the room was drawn at
 // Keep the window visible.
-import { launch, wait } from "./lib.mjs";
+import { launch, wait } from "../lib/lib.mjs";
 const [url, label = ""] = process.argv.slice(2);
-if (!url) { console.error("usage: node bench/daynight.mjs <url> [label]"); process.exit(1); }
+if (!url) { console.error("usage: node measure/daynight.mjs <url> [label]"); process.exit(1); }
 const SECONDS = +(process.env.SECONDS || 36);
 const b = await launch({ headless: false, defaultViewport: null, protocolTimeout: 300000,
   args: ["--window-size=1536,900", "--window-position=0,0", "--ignore-gpu-blocklist", "--disable-background-timer-throttling", "--disable-renderer-backgrounding", "--disable-backgrounding-occluded-windows"] });

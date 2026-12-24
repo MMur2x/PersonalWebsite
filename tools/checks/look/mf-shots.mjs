@@ -1,8 +1,8 @@
 // Screenshots for the mobile-fixes round (before / after), on phone sizes and desktop, with touch emulation on phones.
-//   node bench/mf-shots.mjs <site root url> <outDir> <tag: before|after> [device ...] [--only=a,b]
+//   node look/mf-shots.mjs <site root url> <outDir> <tag: before|after> [device ...] [--only=a,b]
 // devices: android (360x740), iphone (390x844), landscape (844x390), desktop (1440x900). Default: iphone android desktop.
 // Every scenario saves <outDir>/<tag>-<device>-<scenario>.png and prints what it checked as JSON lines.
-import { launch, UA as UAS, clickOn, wait } from "./lib.mjs";
+import { launch, UA as UAS, clickOn, wait } from "../lib/lib.mjs";
 import fs from "fs";
 const args = process.argv.slice(2), [base, out, tag] = args.filter(a => !a.startsWith("--")).slice(0, 3);
 const only = (args.find(a => a.startsWith("--only=")) || "").slice(7).split(",").filter(Boolean);

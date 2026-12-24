@@ -1,7 +1,7 @@
 // close-up walk-mode screenshots of points in the room (Blender coordinates), for checking objects by eye
-//   node qa/look-at.mjs <url> <outDir> '[["shot", bx, by, bz, dist?] | ["shot", "objectName", dist?], ...]' [--hour=23]
+//   node look/look-at.mjs <url> <outDir> '[["shot", bx, by, bz, dist?] | ["shot", "objectName", dist?], ...]' [--hour=23]
 import fs from "node:fs"; import path from "node:path";
-import { chromium, EDGE, DESKTOP, wait } from "./pw.mjs";
+import { chromium, EDGE, DESKTOP, wait } from "../lib/pw.mjs";
 const [url, out, list] = process.argv.slice(2).filter(a => !a.startsWith("--"));
 const opt = k => (process.argv.find(a => a.startsWith("--" + k + "=")) || "").slice(k.length + 3);
 fs.mkdirSync(out, { recursive: true });

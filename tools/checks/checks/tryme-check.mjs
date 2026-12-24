@@ -1,15 +1,15 @@
 // "Try me" above the cube, the guitar and the record player.
-//   node bench/tryme-check.mjs <url> [shotsDir] [--phone]
+//   node checks/tryme-check.mjs <url> [shotsDir] [--phone]
 // Checks: each label shows above its toy in the tour and while walking (arrow just above the toy, centred on it), from anywhere
 // in the room: far away and behind furniture too; it goes once that toy's "Click to play" chip shows; it never overlaps a chip,
 // a dot, the pet tag or the page's panels; it is a hint only (aria-hidden, no pointer); it floats (not with reduced motion); playing a toy removes its
 // label for the rest of the visit (also after a reload). No console errors.
 import fs from "node:fs";
-import { launch, device, openRoom, wait, catchErrors, checks, driver } from "./lib.mjs";
+import { launch, device, openRoom, wait, catchErrors, checks, driver } from "../lib/lib.mjs";
 
 const args = process.argv.slice(2), url = args.find(a => !a.startsWith("--")), shots = args.filter(a => !a.startsWith("--"))[1];
 const phone = args.includes("--phone"), tag = phone ? "phone" : "desk";
-if (!url) { console.error("usage: node bench/tryme-check.mjs <url> [shotsDir] [--phone]"); process.exit(1); }
+if (!url) { console.error("usage: node checks/tryme-check.mjs <url> [shotsDir] [--phone]"); process.exit(1); }
 if (shots) fs.mkdirSync(shots, { recursive: true });
 
 const b = await launch({ awake: true, gpu: true });

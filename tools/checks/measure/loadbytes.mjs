@@ -1,11 +1,11 @@
 // Bytes over the wire on a cold load: before the room's first frame, and before it is fully loaded (every lightmap layer).
-//   node bench/loadbytes.mjs <url> [--phone] [--runs=N] [--save-data|--2g] [--tz=Europe/London]
+//   node measure/loadbytes.mjs <url> [--phone] [--runs=N] [--save-data|--2g] [--tz=Europe/London]
 // --tz sets the page's time zone, so the room's clock (night or day) is the same for every build being compared.
 // Desktop is a 1440x900 window; --phone emulates an iPhone 13 (390x844 @3x, touch). The cache is off.
 // "First frame": the performance mark 'room-first-frame' (room.js v5+); older builds: the moment the first lightmap that is not
 // a night layer is requested (they started the lamp and daylight layers right after their first frame).
 // "Fully loaded": Room.ready() is true and the network has been quiet for 2 s. The closet's lazy lightmaps are not counted.
-import { launch, UA as UAS, wait } from "./lib.mjs";
+import { launch, UA as UAS, wait } from "../lib/lib.mjs";
 const args = process.argv.slice(2), url = args[0], phone = args.includes("--phone");
 const runs = +((args.find(a => a.startsWith("--runs=")) || "--runs=1").split("=")[1]);
 const out = [];

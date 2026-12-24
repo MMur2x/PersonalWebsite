@@ -1,5 +1,5 @@
 """Room v3 model edits. Run inside mayne-room.blend AND mayne-room_bake.blend (same result in both):
-   exec(open(r'<repo>/tools/room-build/room_v3_edits.py').read())
+   exec(open(r'<repo>/tools/room-build/edits/room_v3_edits.py').read())
 1. the two monitors become 32-inch class (71 cm wide) on a longer dual arm: 2 cm apart, outer edges toed in 12.5 degrees
 2. the desk chair's backrest reclines to 102 degrees from the seat, about the hinge where the back post meets the seat
 3. the bed: pillows squared against the headboard, accent pillow upright in front; bedding recoloured to the room

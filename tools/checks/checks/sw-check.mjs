@@ -1,10 +1,10 @@
 // Service worker check (sw.js): first visit, repeat visit (measured), and visits after an update, on desktop and phone.
-//   node qa/sw-check.mjs <url served from this working copy> <out.json> [--dev=desktop,phone]
+//   node checks/sw-check.mjs <url served from this working copy> <out.json> [--dev=desktop,phone]
 // The update cases edit the served files for a moment (sw.js VERSION; the model version in room.js and index.html) and
 // always put them back.
 import fs from "node:fs"; import path from "node:path"; import { fileURLToPath } from "node:url";
 process.env.PW_EXPERIMENTAL_SERVICE_WORKER_NETWORK_EVENTS = "1";   // see the worker's own requests to the network
-const { chromium, EDGE, PHONE, DESKTOP, FAST_4G, wait, throttle } = await import("./pw.mjs");
+const { chromium, EDGE, PHONE, DESKTOP, FAST_4G, wait, throttle } = await import("../lib/pw.mjs");
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
 const [url, out] = process.argv.slice(2).filter(a => !a.startsWith("--"));
 const opt = k => (process.argv.find(a => a.startsWith("--" + k + "=")) || "").slice(k.length + 3);

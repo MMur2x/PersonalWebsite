@@ -1,5 +1,5 @@
 """records model edits: the record player on the nightstand becomes playable. Run inside mayne-room.blend AND mayne-room_bake.blend:
-   exec(open(r'<repo>/tools/room-build/room_records_edits.py', encoding='utf-8').read())
+   exec(open(r'<repo>/tools/room-build/edits/room_records_edits.py', encoding='utf-8').read())
    (headless: blender -b <file> --python room_records_edits.py -- save)
 The one 'record_player' mesh is split by its loose parts, keeping every existing UV (so each piece keeps exactly the light and
 colour it was baked with; nothing needs re-baking and nothing looks different until something moves):

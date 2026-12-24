@@ -13,12 +13,12 @@ from mathutils import Vector
 
 LOG = []
 def log(*a): LOG.append(' '.join(str(x) for x in a)); print('CLOSET', *a, flush=True)
-HERE = os.path.join(os.path.dirname(os.path.dirname(bpy.data.filepath)), 'tools', 'room-build')
+HERE = os.path.join(os.path.dirname(os.path.dirname(bpy.data.filepath)), 'tools', 'room-build', 'edits')   # this folder; the pipeline helpers are in ../pipeline
 BAKE = bpy.data.filepath.endswith('_bake.blend')
 if BAKE:   # the bake file carries its own copy of the helpers (bake_all.py execs it): bring it up to date (closet 1024)
     t = bpy.data.texts.get('mr_step5.py') or bpy.data.texts.new('mr_step5.py')
-    t.from_string(open(os.path.join(HERE, 'mr_step5.py'), encoding='utf-8').read())
-exec(open(os.path.join(HERE, 'mr_step5.py'), encoding='utf-8').read())
+    t.from_string(open(os.path.join(HERE, '..', 'pipeline', 'mr_step5.py'), encoding='utf-8').read())
+exec(open(os.path.join(HERE, '..', 'pipeline', 'mr_step5.py'), encoding='utf-8').read())
 sys.path.insert(0, HERE)
 import closet_parts as CP; importlib.reload(CP)
 

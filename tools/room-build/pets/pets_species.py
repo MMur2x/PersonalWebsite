@@ -1,5 +1,5 @@
 # The pets other than the cat (and the cat's spec on the shared recipe). Run after pets_build.py, in its globals
-# (pets_run.py does both). Shapes, poses and proportions: docs/pets-research.md.
+# (pets_run.py does both). Shapes, poses and proportions: docs/research/pets.md.
 
 
 # ================================================================================================ every curled furry pet
@@ -93,7 +93,7 @@ def cat_spec(kitten=False):
 # ------------------------------------------------------------------------------------------------ the dog
 def dog_graph(puppy=False, long=False):
     """The curled dog ("donut"): legs tucked, the nose on the hind legs and tail. Puppy: rounder, bigger head for the body,
-    short muzzle, big paws (docs/pets-research.md). Long coat: a fuller neck and chest, fringes behind the legs, a plumed tail."""
+    short muzzle, big paws (docs/research/pets.md). Long coat: a fuller neck and chest, fringes behind the legs, a plumed tail."""
     k = puppy
     R = .112 if k else .148; g = .6 if k else .84; sink = .016 * g   # adult: a medium dog (a Labrador's head on a smaller body reads as a puppy)
     hr = .052 if k else .064

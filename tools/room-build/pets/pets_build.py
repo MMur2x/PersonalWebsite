@@ -1,6 +1,6 @@
 # Pets on the bed: builds each pet in the "Pets" scene of art-source/mayne-room.blend, rigs it, animates it and exports one
 # GLB per species and age. Run inside Blender (MCP or the Python console):
-#   exec(open(r'<repo>/tools/room-build/pets_build.py', encoding='utf-8').read()); build('cat_adult')
+#   exec(open(r'<repo>/tools/room-build/pets/pets_build.py', encoding='utf-8').read()); build('cat_adult')
 #   build_all(out_dir)  ->  <out_dir>/<name>_raw.glb, then `node pets_compress.mjs` makes assets/models/pets/*.glb
 #
 # How a pet is made (one recipe for the furry ones, see docs/pets-research.md for the looks):

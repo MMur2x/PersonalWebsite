@@ -1,10 +1,10 @@
 // Download size: what the page transfers until the room is ready (the night light first, then the other lightmaps), per profile.
-//   node bench/download.mjs <url>
+//   node measure/download.mjs <url>
 // Headless Edge, cache off. Sizes are the bytes on the wire (encoded), grouped by kind. "lazy" counts requests for the
 // games (play-*.js), which should be 0: they load only when you start one.
-import { launch, wait } from "./lib.mjs";
+import { launch, wait } from "../lib/lib.mjs";
 const [url] = process.argv.slice(2);
-if (!url) { console.error("usage: node bench/download.mjs <url>"); process.exit(1); }
+if (!url) { console.error("usage: node measure/download.mjs <url>"); process.exit(1); }
 const b = await launch({ headless: "new", args: ["--enable-gpu", "--use-angle=d3d11", "--ignore-gpu-blocklist"] });
 const DEV = { desktop: { width: 1360, height: 742, deviceScaleFactor: 1.25 }, phone: { width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true } };
 for (const [dev, vp] of Object.entries(DEV)) {

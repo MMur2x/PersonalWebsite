@@ -6,12 +6,12 @@
 //   keyboard: Tab order through the page, every stop visible and not hidden under the fixed bar (2.4.7, 2.4.11);
 //   reduced motion: endless animations left running;
 //   phone headlines: words never broken mid-word and nothing running off the screen.
-//   node qa/a11y-audit.mjs <url> <out.json> [--dev=desktop,phone] [--shots=<dir>]
+//   node checks/a11y-audit.mjs <url> <out.json> [--dev=desktop,phone] [--shots=<dir>]
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import sharp from "sharp";
-import { chromium, EDGE, PHONE, DESKTOP, wait } from "./pw.mjs";
+import { chromium, EDGE, PHONE, DESKTOP, wait } from "../lib/pw.mjs";
 
 const [url, out] = process.argv.slice(2).filter(a => !a.startsWith("--"));
 const opt = k => (process.argv.find(a => a.startsWith("--" + k + "=")) || "").slice(k.length + 3);

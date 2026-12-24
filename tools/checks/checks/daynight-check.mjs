@@ -1,5 +1,5 @@
 // The day/night switch on the window.
-//   node bench/daynight-check.mjs <url> [shotsDir] [--phone]
+//   node checks/daynight-check.mjs <url> [shotsDir] [--phone]
 // Checks: none on the landing page; at the bed stop it sits on the window's glass, small and quiet (the track at 68%, a
 // little see-through, no label; 76 x 44 px to press), a real switch (role, name, aria-checked = daytime), clear of chips,
 // dots, the pet tag, Try me and the panels; with the window's dot open it is full size (104 x 44, its label showing), clear
@@ -8,11 +8,11 @@
 // holds it; Space and Enter work; it is remembered after a reload; with reduced motion the time changes at once; it hides
 // while a game is open; facing the window while walking it shows. No console errors.
 import fs from "node:fs";
-import { launch, device, openRoom, wait, catchErrors, checks, driver } from "./lib.mjs";
+import { launch, device, openRoom, wait, catchErrors, checks, driver } from "../lib/lib.mjs";
 
 const args = process.argv.slice(2), url = args.find(a => !a.startsWith("--")), shots = args.filter(a => !a.startsWith("--"))[1];
 const phone = args.includes("--phone"), tag = phone ? "phone" : "desk";
-if (!url) { console.error("usage: node bench/daynight-check.mjs <url> [shotsDir] [--phone]"); process.exit(1); }
+if (!url) { console.error("usage: node checks/daynight-check.mjs <url> [shotsDir] [--phone]"); process.exit(1); }
 if (shots) fs.mkdirSync(shots, { recursive: true });
 
 const b = await launch({ awake: true, gpu: true });

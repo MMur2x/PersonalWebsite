@@ -1,5 +1,5 @@
 """v5 model edits. Run inside mayne-room.blend AND mayne-room_bake.blend:
-   exec(open(r'<repo>/tools/room-build/room_v5_edits.py', encoding='utf-8').read())
+   exec(open(r'<repo>/tools/room-build/edits/room_v5_edits.py', encoding='utf-8').read())
    (headless: blender -b <file> --python room_v5_edits.py -- save)
 1. The photo on the nightstand ('portrait', material 'portrait_photo') rendered black: its picture face sat 1 mm BEHIND the
    frame's solid front board (a 26 mm slab), facing forward, so the board covered it everywhere (in Blender too). The face is
@@ -17,12 +17,12 @@ from mathutils import Vector, Matrix
 from mathutils.bvhtree import BVHTree
 
 def log(*a): print('V5', *a, flush=True)
-HERE = os.path.join(os.path.dirname(os.path.dirname(bpy.data.filepath)), 'tools', 'room-build')
+HERE = os.path.join(os.path.dirname(os.path.dirname(bpy.data.filepath)), 'tools', 'room-build', 'edits')   # this folder; the pipeline helpers are in ../pipeline
 ART = os.path.join(os.path.dirname(bpy.data.filepath), 'art')
 if bpy.data.filepath.endswith('_bake.blend'):   # the bake file carries its own copy of the helpers: bring it up to date (new 'pinboard' group)
     t = bpy.data.texts.get('mr_step5.py') or bpy.data.texts.new('mr_step5.py')
-    t.from_string(open(os.path.join(HERE, 'mr_step5.py'), encoding='utf-8').read())
-exec(open(os.path.join(HERE, 'mr_step5.py'), encoding='utf-8').read())
+    t.from_string(open(os.path.join(HERE, '..', 'pipeline', 'mr_step5.py'), encoding='utf-8').read())
+exec(open(os.path.join(HERE, '..', 'pipeline', 'mr_step5.py'), encoding='utf-8').read())
 
 def coll(name):
     c = bpy.data.collections.get(name)

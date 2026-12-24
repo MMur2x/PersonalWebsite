@@ -3,7 +3,7 @@
 # moved in front of its frame board) and the walls (the board's contact shadow on the left wall). Old EXRs were moved to bake_pre_v5/.
 B="/c/Program Files/Blender Foundation/Blender 5.3/blender.exe"
 A="/c/Users/Owner/Project_s/Code Projects/Portfolio Personal Website/art-source"
-S="/c/Users/Owner/Project_s/Code Projects/Portfolio Personal Website/tools/room-build/bake_all.py"
+S="/c/Users/Owner/Project_s/Code Projects/Portfolio Personal Website/tools/room-build/pipeline/bake_all.py"
 OUT="C:/Users/Owner/Project_s/Code Projects/Portfolio Personal Website/art-source/bake"
 run() { "$B" -b "$A/mayne-room_bake.blend" --python "$S" -- "$OUT" "$1" "$2" >> "$A/bake/blender_stdout.txt" 2>&1 || echo "FAILED $1 $2" >> "$A/bake/bake_log.txt"; }
 run mat pinboard

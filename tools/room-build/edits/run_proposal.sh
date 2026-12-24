@@ -20,23 +20,23 @@ step="${1:-all}"
 if [ "$step" = edit ] || [ "$step" = all ]; then
   mkdir -p "$A/proposals" "$T/renders-before" "$T/renders-after"
   cp "$A/mayne-room_bake.blend" "$PB"
-  idle "$B" -b "$PB" --python "$H/proposal_cloth.py" -- look "$T/renders-before" 2>&1 | grep -E "Error|Traceback"
-  idle "$B" -b "$PB" --python "$H/proposal_cloth.py" -- "$T/report.json" "$T/renders-after" 2>&1 | grep -E "PROPOSAL|Error|Traceback"
+  idle "$B" -b "$PB" --python "$H/edits/proposal_cloth.py" -- look "$T/renders-before" 2>&1 | grep -E "Error|Traceback"
+  idle "$B" -b "$PB" --python "$H/edits/proposal_cloth.py" -- "$T/report.json" "$T/renders-after" 2>&1 | grep -E "PROPOSAL|Error|Traceback"
 fi
 if [ "$step" = bake ] || [ "$step" = all ]; then
   mkdir -p "$OUT"
   for f in "$A"/bake/*; do b=$(basename "$f"); [ -f "$f" ] || continue; g0=${b%%_*}; case " $LMGROUPS " in *" $g0 "*) continue;; esac; case "$b" in *.txt) ;; *) [ -f "$OUT/$b" ] || cp "$f" "$OUT/";; esac; done
   echo "PROPOSAL_BAKE_START $(date +%H:%M:%S)" >> "$OUT/bake_log.txt"
   for g in $LMGROUPS; do for st in mat night practical desklamp day; do
-    idle "$B" -b "$PB" --python "$H/bake_all.py" -- "$OUT" $st $g >> "$OUT/blender_stdout.txt" 2>&1 || echo "FAILED $st $g" >> "$OUT/bake_log.txt"
+    idle "$B" -b "$PB" --python "$H/pipeline/bake_all.py" -- "$OUT" $st $g >> "$OUT/blender_stdout.txt" 2>&1 || echo "FAILED $st $g" >> "$OUT/bake_log.txt"
   done; done
   echo "PROPOSAL_BAKE_DONE $(date +%H:%M:%S)" >> "$OUT/bake_log.txt"
 fi
 if [ "$step" = export ] || [ "$step" = all ]; then
   X="$T/export"; mkdir -p "$X"
-  idle "$B" -b "$PB" --python "$H/export_room.py" -- "$OUT" "$X/room_raw.glb" > "$X/export_log.txt" 2>&1
-  idle "$B" -b --factory-startup --python "$H/lm_convert.py" -- "$OUT" "$X/lm_png" > "$X/lm_log.txt" 2>&1
-  cd "$H" && for t in desktop mobile; do
+  idle "$B" -b "$PB" --python "$H/pipeline/export_room.py" -- "$OUT" "$X/room_raw.glb" > "$X/export_log.txt" 2>&1
+  idle "$B" -b --factory-startup --python "$H/pipeline/lm_convert.py" -- "$OUT" "$X/lm_png" > "$X/lm_log.txt" 2>&1
+  cd "$H/pipeline" && for t in desktop mobile; do
     g=room.glb; [ $t = mobile ] && g=room-mobile.glb
     rm -rf "$X/lm_$t"
     idle node compress.mjs $t "$X/room_raw.glb" "$X/$g" "$X/lm_png" "$X/lm_$t" > "$X/compress_$t.txt" 2>&1
