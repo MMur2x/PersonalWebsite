@@ -105,7 +105,7 @@ nothing at the bottom right. Feels the most "product UI" of the set.
 ```
 
 - Legibility: 10.9:1 where the room behind is dark; over the brightest part of the room (the window by day) it is lower
-  and has to be measured over the live room (`qa/a11y-audit.mjs`). The `.low-gpu` fallback keeps it solid.
+  and has to be measured over the live room (`checks/a11y-audit.mjs`). The `.low-gpu` fallback keeps it solid.
 - Motion and cost: `backdrop-filter` re-blurs whenever the room behind moves (scrolling the tour), which costs GPU time on
   integrated graphics and phones; that is why the fallback switches it off there.
 
@@ -146,7 +146,7 @@ legibility. The lightest-weight option; it lets the 3D room show through the mos
 ```
 
 - Legibility: depends on the room behind it, so it cannot be given as one number; the scrim darkens the room under the
-  text, but measure it by night and by day with `qa/a11y-audit.mjs`, which grades text over the live room.
+  text, but measure it by night and by day with `checks/a11y-audit.mjs`, which grades text over the live room.
 - Motion and cost: none.
 
 ## 7. Spotlight
@@ -228,4 +228,4 @@ date into structure and gives every card the same strong left edge, whatever its
 - For more personality: 5 (polaroid), 8 (walnut) or 10 (amber spine).
 - Avoid 4 (smoked glass) on phones unless the `.low-gpu` fallback is kept, and check 6 (outline) over the room by day.
 
-After switching, run `node qa/color-audit.mjs` and `node qa/a11y-audit.mjs <url> <out.json>` from `tools/room-build`.
+After switching, run `node checks/color-audit.mjs` and `node checks/a11y-audit.mjs <url> <out.json>` from `tools/checks`.

@@ -4,6 +4,27 @@
    details below it sit on panels above the room, in a warm tan palette set in Inter.
    Colors are tokens: the room uses the dark block below (data-theme="dark" on <html>).
    ===================================================================== */
+/* CONTENTS. One file on purpose (one request, one cache entry). The sections stay in the order they were written:
+   moving a rule can change which of two equal rules wins, so the groups below point to them instead. Search for the
+   quoted heading.
+
+   1. Tokens and base     "@font-face" and ":root" (colours, fonts, sizes), "base", "keys: every button", "panels"
+   2. Page chrome         "nav", "the menu on narrow screens", "the phone menu", "fixed controls", "nothing fixed covers"
+   3. The room            "MAYNE'S ROOM" (hero copy, the note at each stop, "hotspots", "drawer", the pinboard
+                          overview), "after the film", "free walking", "phones and tablets only", "the walk controls"
+   4. Lamplight look      "LAMPLIGHT", "DOTS", "SMOOTHNESS", "LOW-POWER GPUS", "WALK BUTTON", "ROOM v4"
+   5. Things to use       "play-v1" (chips, "Try me", the day/night switch, the landing page, the pinboard's cards),
+                          "records round" (the controls card, the first-walk note, "How to card")
+   6. Loading, fallbacks  "v5" (the still picture, the loading bar, Save-Data, no JavaScript, the speaker, the
+                          reward), "no WebGL, or no JavaScript"
+   7. The details below   "hero", "sections", "experience", "project showcase", "skill cloud", "about + deck",
+                          "contact", "résumé sheet + toast", "Previous Project / Next Project", "Projects on a wide
+                          screen", "About & leadership", "About: the three facts", "More details", "Projects on a
+                          phone", "About & leadership on a phone", "no empty columns on wide screens"
+   8. Screen sizes        "responsive", "mobile-fixes: phones", "a short landscape phone", and the @media blocks
+                          inside each section above
+   9. Reduced motion      "prefers-reduced-motion" (several blocks, next to what they calm down)
+*/
 @font-face { font-family: "Inter"; font-style: normal; font-weight: 100 900; font-display: swap; src: url("../fonts/inter-latin-wght-normal.woff2") format("woff2"); }
 
 :root {

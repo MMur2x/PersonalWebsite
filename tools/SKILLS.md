@@ -35,7 +35,7 @@ load only when picked. All already as the skill recommends. Added a loading stat
 Skipped: the repo's npm installer (only this one folder was copied), AnimationMixer cross-fades (the pets' clips are separate
 one-shots by design), the `window.scene` debug hook.
 
-**3. threejs-asset-pipeline.** Second opinion on `tools/room-build/compress.mjs`. Followed: lightmaps are stored without mip
+**3. threejs-asset-pipeline.** Second opinion on `tools/room-build/pipeline/compress.mjs`. Followed: lightmaps are stored without mip
 levels (the site samples level 0 only: `minFilter = LinearFilter`), via `lm-strip-mips.mjs` for the files already made (level 0
 kept byte for byte) and `mips: false` in compress.mjs for new ones: 25% off every lightmap. Not followed: re-encoding at a
 higher ETC1S `compressionLevel` (not bit-identical), `join`/`palette`/`flatten`/`instance` (they break the names and
@@ -90,4 +90,4 @@ Also used this round, already installed: ux-ui-a11y-audit (focus order, the menu
 label-in-name for the renamed buttons and the "you are here" button), ux-ui-design-qa and web-quality-skills accessibility /
 core-web-vitals (no layout shift from the screenshot control: its caption keeps a fixed two-line height; lazy thumbnails;
 IntersectionObserver and CSS sticky instead of scroll handlers), and color-expert (the accent tones and their contrast,
-checked by `qa/color-audit.mjs`).
+checked by `checks/color-audit.mjs`).
