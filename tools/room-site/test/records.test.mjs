@@ -5,6 +5,7 @@ import { existsSync, statSync, readFileSync } from 'node:fs';
 import { RECORDS, visibleRecords, fmtTime, rateFor, spinPeriod, ARM, radiusAt, angleForRadius, armAngleFor, timeForArmAngle, needleAt, angleToward, Deck, keyAction, backOf, MusicLock } from '../play/records-core.js';
 
 import { fakeAC, withFakeAudioElement } from './fake-audio.mjs';
+import { joinRoom } from '../build-room.mjs';   // room.src.js with its parts (room/*.js) joined in, as the build sees it
 
 const near = (a, b, e, msg) => assert.ok(Math.abs(a - b) <= e, `${msg || ''} ${a} vs ${b}`);
 function fakeEnv(locked = true) {
@@ -120,7 +121,7 @@ test('one music source at a time: a guitar song pauses the record, which carries
   // the record paused by its own button first: nothing to resume
   L.claim('records'); L.release('records'); L.claim('guitar'); assert.equal(L.release('guitar'), null);
   // the room uses the same lock (one instance)
-  const room = readFileSync(new URL('../room.src.js', import.meta.url), 'utf8'), gtr = readFileSync(new URL('../play/guitar.js', import.meta.url), 'utf8');
+  const room = joinRoom(), gtr = readFileSync(new URL('../play/guitar.js', import.meta.url), 'utf8');
   assert.match(room, /new MusicLock\(\)/); assert.match(gtr, /ctx\.music\.claim/); assert.match(gtr, /ctx\.music\.release/);
 });
 
