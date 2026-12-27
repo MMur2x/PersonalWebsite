@@ -20,7 +20,7 @@ Third-party assets used in the 3D room (`assets/models/room.glb`). Everything el
 | Wool Boucle | round rug weave (recoloured) | Rico Cilliers, colormass | CC0 | https://polyhaven.com/a/wool_boucle |
 | Poly Wool Herringbone | area rug weave, chair mesh, speaker grilles, desk mat (recoloured) | Rico Cilliers, colormass | CC0 | https://polyhaven.com/a/poly_wool_herringbone |
 
-## Surface detail layers (`assets/models/detail-512.ktx2`, `detail-256.ktx2`)
+## Surface detail layers (`assets/models/detail-512.webp`, `detail-256.webp`)
 
 Small greyscale tiles laid over the room's surfaces at their real size (built by `tools/room-build/pipeline/detail_maps.mjs`
 from each swatch's height and colour maps, filtered so only the weave or grain is left). All Poly Haven, CC0. Plaster,

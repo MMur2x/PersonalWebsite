@@ -14,8 +14,12 @@ The browser checks, measurements and screenshots are in `tools/checks/` (its own
 |---|---|---|
 | Bake | `bash pipeline/run_bake.sh` (one Blender process per piece; skips finished pieces) | `art-source/bake/*_alb/rough/metal/nrm.png`, `*_lm_<layer>.exr`, plant vertex lighting saved in the .blend |
 | Export | `blender -b mayne-room_bake.blend --python export_room.py -- <bake_dir> room_raw.glb` | raw GLB (~190 MB) + `mayne-room_export.blend` |
-| Lightmaps | `blender -b --factory-startup --python lm_convert.py -- <bake_dir> <lm_png_dir>` | 8-bit PNG lightmaps + `manifest.json` |
+| Lightmaps | `blender -b <bake .blend> --python lm_convert.py -- <bake_dir> <lm_png_dir> [group,group]` | 8-bit PNG lightmaps + `manifest.json`; unlit texels filled, pillow and bag light smoothed |
 | Compress | `node compress.mjs desktop\|mobile room_raw.glb <out.glb> <lm_png_dir> <lm_out_dir>` | `room.glb` / `room-mobile.glb`, KTX2 lightmaps |
+| Even out | `blender -b <bake .blend> --python atlas_flat.py -- <bake_dir>` | plain-coloured regions of the colour atlases made flat (dark ones compressed into blotches) |
+| Detail tiles | `node detail_maps.mjs <src_dir> <out_dir>` | `detail-512.webp` / `detail-256.webp`: 16 greyscale tiles (linen, oak, plaster...) |
+| Detail numbers | `detail_dump.py`, then `node detail_ids.mjs dump.bin <in.glb> <out.glb> [--phone]` | the GLB with `_DETAIL` per vertex and the `extras.detail` table (how strong each material is) |
+| Install | `node install.mjs <export_dir> <group,group>` | copies the models, tiles and those groups' lightmaps to `assets/models/`; other lightmaps stay untouched |
 | Trim | `node trim.mjs <in.glb> <out.glb>` (also run inside compress.mjs) | drops ORM textures the site never reads and the light/camera helper empties, re-encoding nothing else |
 | Check | `node inspect.mjs <file.glb>` | draw calls, triangles, texture memory, hotspot names |
 

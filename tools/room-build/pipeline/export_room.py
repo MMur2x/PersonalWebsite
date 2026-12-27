@@ -155,26 +155,60 @@ def lm_islands(o):
         r = find(f.index); bx = box[r]; ext = max(bx[2] - bx[0], bx[3] - bx[1]) * LM_SIZE
         out.append((ext, area[r] / max(ext, 1e-6)))   # (length, mean width) in texels
     bm.free(); return out
-def borrow_light(objs, min_px=8.0, min_w=2.5):
-    big, small = [], []
-    for o in objs:
+def owners(objs, n=1024):
+    """which object each lightmap texel belongs to (-1: none)"""
+    own = np.full((n, n), -1, dtype=np.int32)
+    for oi, o in enumerate(objs):
         uv = o.data.uv_layers.get('LM')
         if not uv: continue
-        mw = o.matrix_world; nm = mw.to_3x3().inverted().transposed(); ext = lm_islands(o)
+        o.data.calc_loop_triangles()
+        for t in o.data.loop_triangles:
+            q = np.array([uv.data[l].uv for l in t.loops]) * n - .5; (ax, ay), (bx, by), (cx, cy) = q; d = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay)
+            if abs(d) < 1e-9: continue
+            x0, y0 = np.maximum(np.floor(q.min(0)).astype(int), 0); x1, y1 = np.minimum(np.ceil(q.max(0)).astype(int) + 1, n)
+            Y, X = np.mgrid[y0:y1, x0:x1]; u = ((X - ax) * (cy - ay) - (cx - ax) * (Y - ay)) / d; v = ((bx - ax) * (Y - ay) - (X - ax) * (by - ay)) / d
+            own[y0:y1, x0:x1][(u > -.02) & (v > -.02) & (u + v < 1.02)] = oi
+    return own
+CLOTH = {'pillow', 'pillow.001', 'bag'}   # (the same list as lm_convert.py)
+def borrow_light(objs, smooth, min_px=8.0, min_w=2.5):
+    """smooth (the bed: big soft faces): each corner of a small face takes the light at its own place on the big face, not one value for the whole face: a
+    crumpled pillow used to come out in flat blocks. A face of the same object wins over a neighbour's.
+    Elsewhere the whole face takes the light at that face's middle: they are a few mm wide, and a point each costs nothing to download."""
+    big, small = [], []; own = owners(objs) if smooth else None
+    for oi, o in enumerate(objs):
+        uv = o.data.uv_layers.get('LM')
+        if not uv: continue
+        mw = o.matrix_world; nm = mw.to_3x3().inverted().transposed(); ext = lm_islands(o); vs = o.data.vertices
         for p in o.data.polygons:
-            pts = [uv.data[li].uv for li in p.loop_indices]
-            rec = (mw @ p.center, (nm @ p.normal).normalized(), sum((q for q in pts), mathutils.Vector((0, 0))) / len(pts))
-            L, W = ext[p.index]
-            if L >= 16.0 and W >= 6.0: big.append(rec)
-            elif L < min_px or (W < min_w and L < 40): small.append((o, p.index, rec))
+            L, W = ext[p.index]; c, n = mw @ p.center, (nm @ p.normal).normalized()
+            if smooth and o.name in CLOTH:   # beside another object's light (within 3 texels): compression would mix the two, a bright dash on the pillow
+                q = [uv.data[i].uv * 1024 for i in p.loop_indices]; xs, ys = [int(a[0]) for a in q], [int(a[1]) for a in q]
+                w = own[max(min(ys) - 3, 0):max(ys) + 4, max(min(xs) - 3, 0):max(xs) + 4]
+                if ((w >= 0) & (w != oi)).any(): small.append((o, oi, p.index, c, n)); continue
+            if L >= 16.0 and W >= 6.0:
+                li = list(p.loop_indices)[:3]
+                big.append((c, n, oi, [mw @ vs[o.data.loops[i].vertex_index].co for i in li], [uv.data[i].uv.copy() for i in li]))
+            elif L < min_px or (W < min_w and L < 40): small.append((o, oi, p.index, c, n))
     if not big or not small: return 0
     kd = mathutils.kdtree.KDTree(len(big))
     for i, r in enumerate(big): kd.insert(r[0], i)
     kd.balance()
-    for o, fi, (c, n, u) in small:
-        hits = kd.find_n(c, 12); pick = next((h for h in hits if big[h[1]][1].dot(n) > -.3), hits[0])   # nearest surface it sits on, unless that faces away
-        uv = o.data.uv_layers['LM']
-        for li in o.data.polygons[fi].loop_indices: uv.data[li].uv = big[pick[1]][2]
+    for o, oi, fi, c, n in small:
+        hits = kd.find_n(c, 24)
+        def cost(h): b = big[h[1]]; return (h[2] + .002) * (1 + 1.5 * (1 - b[1].dot(n))) * (1 if b[2] == oi else 3)
+        ok = [h for h in hits if big[h[1]][1].dot(n) > -.3] or hits[:1]
+        b = big[min(ok, key=cost)[1]]; P, T = b[3], b[4]
+        e1, e2 = P[1] - P[0], P[2] - P[0]; d11, d12, d22 = e1.dot(e1), e1.dot(e2), e2.dot(e2); det = d11 * d22 - d12 * d12
+        mid = (T[0] + T[1] + T[2]) / 3; uv = o.data.uv_layers['LM']
+        for li in o.data.polygons[fi].loop_indices:
+            t = mid
+            if smooth and det > 1e-14:
+                q = o.matrix_world @ o.data.vertices[o.data.loops[li].vertex_index].co - P[0]; x, y = q.dot(e1), q.dot(e2)
+                a, k = (d22 * x - d12 * y) / det, (d11 * y - d12 * x) / det
+                t = T[0] + (T[1] - T[0]) * a + (T[2] - T[0]) * k
+                far = max((T[i] - mid).length for i in range(3)) + 1.5 / LM_SIZE   # stay on (or just beside) that face
+                if (t - mid).length > far: t = mid + (t - mid) * (far / (t - mid).length)
+            uv.data[li].uv = t
     return len(small)
 # 1c. play-v1: the objects the site moves stay separate nodes; give each one a single slot per material (all their atlas slots
 #     point at the same group material, and the glTF exporter would otherwise make one primitive, one draw call, per slot)
@@ -193,7 +227,7 @@ def merge_slots(o):
     for m in mats: me.materials.append(m)
     return len(remap) - len(keep)
 print('MERGED_SLOTS', {o.name: merge_slots(o) for o in bpy.context.scene.objects if o.name in PLAY_NODES and o.type == 'MESH'}, flush=True)
-print('BORROWED', {g: borrow_light(objs) for g, objs in G.items() if g not in ('books', 'libbooks')}, flush=True)   # book spines are thin by nature; their gaps are real shading
+print('BORROWED', {g: borrow_light(objs, g == 'bed') for g, objs in G.items() if g not in ('books', 'libbooks')}, flush=True)   # book spines are thin by nature; their gaps are real shading
 # 2. UV order
 for o in bpy.context.scene.objects:
     if o.type == 'MESH' and not o.name.startswith('col_'): set_uvs(o)

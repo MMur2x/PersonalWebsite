@@ -39,7 +39,7 @@
       hook: function (f) { if (f) hooks[kind] = f; else delete hooks[kind]; kick(); },   // f(dt) is called every frame (one per game, kept after the game closes until it passes null); return true while anything is still moving
       music: { claim: function (h) { claimMusic(kind, h); }, release: function () { releaseMusic(kind); } },   // h: { pause(), resume() }, called when another source starts / stops
       lit: function (m0, opt) { var m = litLike(m0, opt); U.mats.push(m); return m; },   // a material for the game's own parts, lit like m0 (glows with the rest on hover)
-      light: function () { return clamp(.18 + .6 * on[2] + .35 * on[3] + .9 * dayAmt, .15, 1.15); },   // how bright the desk is right now, for objects with no baked light
+      light: function () { return lightLevel(DAYL[1]); },   // how bright the desk is right now, for objects with no baked light
       lightAt: function (P) { return lightAt(P); },   // the light's direction and colour at P (see lightAt)
       exit: function () { stopPlay(); }
     };

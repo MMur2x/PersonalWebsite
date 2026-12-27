@@ -3,12 +3,11 @@
 // leather, wool, twill, paper, metal, cork, pebble, fine), mid-grey = no change. The renderer uses each as a small
 // brightness change and as a height for bump lighting. Scanned layers come from Poly Haven (CC0, CREDITS.md):
 // their Displacement and Diffuse maps, high-passed so only the weave or grain is left. The rest are drawn here.
-// Writes <out_dir>/detail-<512|256>.ktx2: the layers in a 4 x 4 grid (ETC1S, linear, no mips). The renderer decodes it
-// once to plain pixels, cuts out the layers into a texture array and builds the mipmaps on the GPU that the renderer splits into a texture array, and detail-<size>.png to look at.
+// Writes <out_dir>/detail-<512|256>.webp: the layers in a 4 x 4 grid. The renderer decodes it once to plain pixels, cuts out
+// the layers into a texture array and builds the mipmaps on the GPU. detail-<size>.png: the same, to look at.
 import sharp from "sharp";
 import fs from "node:fs";
 import path from "node:path";
-import { encodeToKTX2 } from "ktx2-encoder";
 
 const [SRC, OUT] = process.argv.slice(2);
 if (!SRC || !OUT) { console.error("usage: node detail_maps.mjs <src_dir> <out_dir>"); process.exit(1); }
@@ -77,8 +76,8 @@ function blobs(count, rmin, rmax, seed) {   // random round bumps on the torus (
   return o;
 }
 const DRAW = {
-  // eggshell paint rolled on: an orange peel of ~1 mm cells over a 30 cm tile, and faint roller laps
-  plaster: () => { const peel = highpass(fbm(96, 3, 11), 2), lap = fbm(2, 2, 17, 1, 0.5); return norm(peel).map((v, i) => v + .35 * (lap[i] - .5) * 4); },
+  // eggshell paint rolled on: a soft, low stipple of ~2 mm (never sharp grains: that reads as stucco), and the faint bands of the roller's laps
+  plaster: () => { const st = norm(blurWrap(highpass(fbm(110, 2, 11), 5), 2)), lap = norm(fbm(3, 2, 17, 1, 1)); return st.map((v, i) => .85 * v + .5 * lap[i]); },
   paper: () => { const f = norm(highpass(fbm(128, 3, 23), 3)), s = norm(highpass(fbm(256, 1, 29, 1, .125), 2)); return f.map((v, i) => .7 * v + .5 * s[i]); },
   metal: () => { const w = fbm(8, 2, 37); return norm(highpass(fbm(512, 1, 31, 1 / 64, 1), 1)).map((v, i) => v + .25 * (w[i] - .5)); },
   cork: () => { const b = blobs(9000, 2, 6, 41), n = fbm(64, 3, 43); return norm(highpass(b, 8)).map((v, i) => v + .6 * (n[i] - .9)); },
@@ -110,22 +109,27 @@ for (const L of LAYERS) {
     const c = norm(highpass(await grey(path.join(SRC, `${id}_Diffuse_1k.jpg`)), hp));
     d = h.map((v, i) => wh * v + wc * c[i]);
   } else d = DRAW[L.draw]();
-  d = norm(d);
+  if (L.name === "leather") {   // the scan has a sewn seam down it: cover it with plain hide from further along, blended at the edges
+    const o = d.slice(), at = Math.round(N * .395), half = 60, from = 330;
+    for (let y = 0; y < N; y++) for (let x = at - half; x <= at + half; x++) { const w = Math.min(1, (half - Math.abs(x - at)) / 25); o[y * N + x] = d[y * N + x] * (1 - w) + d[y * N + (x + from) % N] * w; }
+    d = o;
+  }
+  d = norm(norm(d).map(v => Math.max(-3, Math.min(3, v))));   // a few stray scan marks must not set the scale (they left the nylon almost blank)
   layers.push(Uint8ClampedArray.from(d, v => 128 + v * 40));   // mid-grey 128, one standard deviation = 40 levels
   console.log("layer", layers.length - 1, L.name);
 }
 const COLS = 4, ROWS = Math.ceil(LAYERS.length / COLS);   // a 4 x 4 grid: layer i at column i % 4, row i / 4
+const Q = { 512: 34, 256: 38 };   // WebP: the relief needs smooth slopes, and ETC1S keeps only one per 4x4 block
 for (const S of [512, 256]) {
   const W = S * COLS, H = S * ROWS, grid = Buffer.alloc(W * H, 128);
   for (let li = 0; li < layers.length; li++) {
-    const t = await sharp(Buffer.from(layers[li].buffer), { raw: { width: N, height: N, channels: 1 } }).resize(S, S, { kernel: "lanczos3" }).raw().toBuffer();
+    const t = await sharp(Buffer.from(layers[li].buffer), { raw: { width: N, height: N, channels: 1 } }).resize(S, S, { kernel: "lanczos3" }).extractChannel(0).raw().toBuffer();   // one channel: sharp hands back three after a resize
+    if (t.length !== S * S) throw new Error(`${LAYERS[li].name}: ${t.length} bytes for ${S} x ${S}`);   // three read as one squashed every tile into lines
     const ox = (li % COLS) * S, oy = Math.floor(li / COLS) * S;
     for (let y = 0; y < S; y++) t.copy(grid, (oy + y) * W + ox, y * S, y * S + S);
   }
   fs.writeFileSync(path.join(OUT, `detail-${S}.png`), await sharp(grid, { raw: { width: W, height: H, channels: 1 } }).png().toBuffer());
-  const rgba = new Uint8Array(W * H * 4); for (let i = 0; i < W * H; i++) { rgba[4 * i] = rgba[4 * i + 1] = rgba[4 * i + 2] = grid[i]; rgba[4 * i + 3] = 255; }
-  const k = await encodeToKTX2(rgba, { isUASTC: false, qualityLevel: S === 512 ? 160 : 192, compressionLevel: 2, generateMipmap: false, isSetKTX2SRGBTransferFunc: false,
-    imageDecoder: async () => ({ data: rgba, width: W, height: H }) });
-  fs.writeFileSync(path.join(OUT, `detail-${S}.ktx2`), Buffer.from(k));
-  console.log(`detail-${S}.ktx2`, (k.byteLength / 1024).toFixed(0), "KB,", layers.length, "layers of", S, "px");
+  const k = await sharp(grid, { raw: { width: W, height: H, channels: 1 } }).webp({ quality: Q[S], effort: 6 }).toBuffer();
+  fs.writeFileSync(path.join(OUT, `detail-${S}.webp`), k);
+  console.log(`detail-${S}.webp`, (k.byteLength / 1024).toFixed(0), "KB,", layers.length, "layers of", S, "px");
 }

@@ -1,4 +1,4 @@
-// node detail_ids.mjs <dump.bin> <in.glb> <out.glb>
+// node detail_ids.mjs <dump.bin> <in.glb> <out.glb> [--phone]   (--phone: no smooth normals, to keep the download small)
 // The room's detail layers (detail_maps.mjs) need to know what each surface is made of, and export_room.py has swapped
 // the materials for baked atlases by then. This step puts it back: every triangle of the finished room GLB is matched to
 // the nearest triangle of the Blender scene (detail_dump.py: original material and object), and each vertex gets
@@ -20,11 +20,11 @@ import fs from "node:fs";
 export const LAYER = { linen: 0, knit: 1, boucle: 2, pile: 3, plaster: 4, oak: 5, nylon: 6, mesh: 7, leather: 8, wool: 9, twill: 10, paper: 11, metal: 12, cork: 13, pebble: 14, fine: 15 };
 export const DETAIL = [
   { name: "none", layer: "fine", size: 1, col: 0, bump: 0 },
-  { name: "wall", layer: "plaster", size: .6, col: .035, bump: .55 },
-  { name: "ceiling", layer: "plaster", size: .6, col: .025, bump: .35 },
+  { name: "wall", layer: "plaster", size: .45, col: .01, bump: .1 },
+  { name: "ceiling", layer: "plaster", size: .45, col: .008, bump: .07 },
   { name: "paint", layer: "fine", size: .25, col: .02, bump: .3, sheen: .1, gloss: 24 },           // trim, doors, sash: satin paint
-  { name: "oak", layer: "oak", size: .5, col: .09, bump: .35, sheen: .08, gloss: 20, tone: .07, grain: 1 },
-  { name: "floor", layer: "oak", size: .6, col: .07, bump: .3, sheen: .16, gloss: 30, tone: 0, grain: 1 },
+  { name: "oak", layer: "oak", size: .5, col: .075, bump: .16, sheen: .08, gloss: 20, tone: .07, grain: 1 },
+  { name: "floor", layer: "oak", size: .6, col: .06, bump: .18, sheen: .16, gloss: 30, tone: 0, grain: 1 },
   { name: "linen", layer: "linen", size: .27, col: .085, bump: .55, sheen: .035, gloss: 4, soft: 1 },
   { name: "throw", layer: "knit", size: .5, col: .13, bump: .8, soft: 1 },
   { name: "upholstery", layer: "wool", size: .3, col: .09, bump: .6, soft: 1 },
@@ -38,7 +38,7 @@ export const DETAIL = [
   { name: "roundrug", layer: "boucle", size: .22, col: .15, bump: .85 },
   { name: "metal", layer: "metal", size: .12, col: .05, bump: .2, sheen: .3, gloss: 30 },
   { name: "plastic", layer: "pebble", size: .06, col: .025, bump: .25, sheen: .16, gloss: 36 },
-  { name: "varnish", layer: "oak", size: .35, col: .06, bump: .2, sheen: .3, gloss: 48, tone: .04, grain: 1 },
+  { name: "varnish", layer: "oak", size: .35, col: .05, bump: .1, sheen: .3, gloss: 48, tone: .04, grain: 1 },
   { name: "paper", layer: "paper", size: .2, col: .035, bump: .3 },
   { name: "card", layer: "paper", size: .3, col: .05, bump: .4 },
   { name: "cork", layer: "cork", size: .14, col: .12, bump: .6 },
@@ -78,14 +78,19 @@ const RULES = [
   [/^potted_plant_02_pot/, "terracotta"], [/^(potted_plant_02_leaves|potted_plant_04|leaf_green)/, "leaf"],
   [/^sheer_curtain/, "sheer"], [/^(ceramic_mug|lamp_sage|bottle_sage|fan_globe)/, "ceramic"], [/^desk_mat_felt/, "felt"],
   [/^closet_melamine/, "melamine"], [/^cl2_hanger_velvet/, "velvet"],
-  [/^siding_/, "siding"], [/^(foliage_)/, "foliage"]
+  [/^siding_/, "siding"], [/^(foliage_)/, "foliage"],
+  [/^(vinyl$|guitar_bone|car_paint|clock_red|cl2_zip_dark|laptop_deck)/, "plastic"], [/^(vinyl_label|tape)/, "paper"], [/^jacket_button/, "metal"],
+  [/^(cl2_.*lace|cl2_cord|sneaker_accent|cl2_low_heel_tab)/, "twill"], [/^cl2_.*lining/, "felt"], [/^fairy_wire/, "rubber"], [/^lamp_inner/, "paint"],
+  // smooth on purpose: glass, liquids, lights and screens, and the street, which is always past the distance the detail fades at
+  [/^(car_glass|car_headlight|car_taillight|window_|frame_glass|lava_|streetlamp_glass|coffee|fairy_bulb|lamp_bulb|led_strip|console_led|phone_screen|screen_|road_paint|bark|front_door|chimney_brick|roof_pbr|concrete_walk|grass_night|asphalt_02|moon)/, "none"]
 ];
 const GRAIN_OVERRIDE = { floor_wood_pbr: 2 };   // the floor's boards run along z (the atlas's own boards)
 
-const [DUMP, IN, OUT] = process.argv.slice(2);
+const PHONE = process.argv.includes("--phone"), [DUMP, IN, OUT] = process.argv.slice(2).filter(a => !a.startsWith("--"));
 if (!DUMP || !IN || !OUT) { console.error("usage: node detail_ids.mjs <dump.bin> <in.glb> <out.glb>"); process.exit(1); }
 const ENTRY = Object.fromEntries(DETAIL.map((d, i) => [d.name, i]));
-function entryOf(mat, obj) { for (const [re, e] of RULES) if (re.test(mat) || re.test("object:" + obj)) return ENTRY[e]; return 0; }
+function entryOf(mat, obj) { for (const [re, e] of RULES) if (re.test(mat) || re.test("object:" + obj)) return ENTRY[e]; unknown.add(mat); return 0; }
+const unknown = new Set();
 
 // ---- the Blender scene's triangles
 const buf = fs.readFileSync(DUMP), hl = buf.readUInt32LE(0), H = JSON.parse(buf.subarray(4, 4 + hl)), T = H.triangles;
@@ -110,7 +115,7 @@ for (let t = 0; t < T; t++) {
   const mat = H.materials[DM[t]], obj = H.objects[DO[t]], e = entryOf(mat, obj), d = DETAIL[e];
   let g = 3;
   if (d.grain) { const a = pmin.get(piece[t]), b = pmax.get(piece[t]), s = [b[0] - a[0], b[1] - a[1], b[2] - a[2]]; g = s[0] >= s[1] && s[0] >= s[2] ? 0 : s[1] >= s[2] ? 1 : 2; if (mat in GRAIN_OVERRIDE) g = GRAIN_OVERRIDE[mat]; }
-  tri[t] = [e, hash(piece[t] + 7919 * DO[t]) & 255, g];
+  tri[t] = [e, d.grain ? hash(piece[t] + 7919 * DO[t]) & 255 : 0, g];   // (only wood tells its pieces apart: a constant byte costs nothing to download)
 }
 // a grid over the triangles' centres; big triangles (walls, floor, the yard) in a list of their own
 const CELL = .08, grid = new Map(), big = [];
@@ -168,7 +173,7 @@ await Promise.all([MeshoptEncoder.ready, MeshoptDecoder.ready]);
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ "meshopt.encoder": MeshoptEncoder, "meshopt.decoder": MeshoptDecoder });
 const doc = await io.read(IN), root = doc.getRoot();
 const stats = { tris: 0, far: 0, split: 0, soft: 0, byEntry: {} };
-const done = new Set();
+const done = new Set(), none = {};   // none: triangles of materials no rule names, listed in extras.detail.unassigned (checks/detail-check.mjs wants it empty)
 for (const node of root.listNodes()) {
   const mesh = node.getMesh(); if (!mesh || /^col_/.test(node.getName())) continue;
   if (done.has(mesh)) { console.warn("mesh used twice, kept the first node's numbers:", node.getName()); continue; }
@@ -190,7 +195,8 @@ for (const node of root.listNodes()) {
       if (best < 0 && only >= 0) [best, d] = nearest(p, [nx / l, ny / l, nz / l], -1);
       stats.tris++; if (best < 0 || d > .03 * .03) stats.far++;
       const [e, h, g] = best < 0 ? [0, 0, 3] : tri[best];
-      tv[t] = [e, h, g, DETAIL[e].soft ? 0 : 1];
+      tv[t] = [e, h, g, DETAIL[e].soft && !PHONE ? 0 : 1];
+      const k = best < 0 ? "?" : H.materials[DM[best]]; if (best < 0 || unknown.has(k)) { none[k] = (none[k] || 0) + 1; }
       const nm = DETAIL[e].name; stats.byEntry[nm] = (stats.byEntry[nm] || 0) + 1;
     }
     // split vertices whose triangles disagree
@@ -230,8 +236,8 @@ for (const node of root.listNodes()) {
     }
   }
 }
-root.setExtras(Object.assign({}, root.getExtras(), { detail: { layers: Object.keys(LAYER), entries: DETAIL.map(d => [LAYER[d.layer], d.size, d.col || 0, d.bump || 0, d.sheen || 0, d.gloss || 1, d.tone || 0, d.grain ? 1 : 0]), names: DETAIL.map(d => d.name) } }));
+root.setExtras(Object.assign({}, root.getExtras(), { detail: { layers: Object.keys(LAYER), entries: DETAIL.map(d => [LAYER[d.layer], d.size, d.col || 0, d.bump || 0, d.sheen || 0, d.gloss || 1, d.tone || 0, d.grain ? 1 : 0]), names: DETAIL.map(d => d.name), unassigned: none } }));
 await doc.transform(prune({ keepLeaves: true, keepAttributes: true, keepExtras: true }));
 doc.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.FILTER });
 await io.write(OUT, doc);
-console.log(JSON.stringify({ ...stats, inMB: +(fs.statSync(IN).size / 1e6).toFixed(3), outMB: +(fs.statSync(OUT).size / 1e6).toFixed(3) }));
+console.log(JSON.stringify({ ...stats, none, inMB: +(fs.statSync(IN).size / 1e6).toFixed(3), outMB: +(fs.statSync(OUT).size / 1e6).toFixed(3) }));
