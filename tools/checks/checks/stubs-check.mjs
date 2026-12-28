@@ -21,13 +21,13 @@ for (const [f, [title, id]] of Object.entries(STUBS)) {
   const where = () => p.evaluate(id => {
     if (id === "resume") return { open: document.getElementById("resume").open };
     const el = document.getElementById(id), top = el.getBoundingClientRect().top;
-    return { top: Math.round(top), y: Math.round(scrollY), loading: document.documentElement.classList.contains("room-loading"), ready: !!(window.Room && Room.ready && Room.ready()) };
+    return { top: Math.round(top), y: Math.round(scrollY), end: scrollY >= document.documentElement.scrollHeight - innerHeight - 2, h: innerHeight, loading: document.documentElement.classList.contains("room-loading"), ready: !!(window.Room && Room.ready && Room.ready()) };
   }, id);
   const early = await where();
   await p.waitForFunction(() => window.Room && Room.ready && Room.ready(), { timeout: 240000 }).catch(() => {});
   await wait(1500);
   const late = await where();
-  const good = w => id === "resume" ? w.open : id === "top" ? w.y < 10 : Math.abs(w.top) < 140;
+  const good = w => id === "resume" ? w.open : id === "top" ? w.y < 10 : Math.abs(w.top) < 140 || (w.end && w.top > 0 && w.top < w.h / 2);   // the last section is shorter than the screen: the page stops at its end
   ok(`${f}.html → index.html#${id}: lands there while the room loads and after`, good(early) && good(late) && !errs.length, { early, late, errs });
   p.off("pageerror", onErr);
 }

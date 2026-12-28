@@ -735,6 +735,8 @@ body.dim .layers, body.dim .spots, body.dim .steps { opacity: 0; pointer-events:
 .layer--hero::before { content: ""; position: absolute; inset: 0 45% 0 0; background: linear-gradient(90deg, rgba(12, 10, 8, .62), rgba(12, 10, 8, .38) 60%, transparent); pointer-events: none; opacity: var(--hs, 1); }
 @media (max-width: 980px) { .layer--hero::before { inset: 38% 0 0 0; background: linear-gradient(180deg, transparent, rgba(12, 10, 8, .7) 30%); } }
 .exploring .layer--hero::before { opacity: 0; }
+/* the plain page (no 3D, no JavaScript): the hero is not a positioned box there, so this gradient would lie over the whole first screen and dim its text; the still picture has its own */
+.no-webgl .layer--hero::before, html:not(.js) .layer--hero::before { display: none; }
 
 /* ==================================================================== LAMPLIGHT: the interface as real things in the room.
    Type: Inter throughout, heavier for headings. No italics, no monospace.
@@ -1013,7 +1015,7 @@ html:not(.js) .skills { grid-template-columns: minmax(0, 1fr); }
 @media (max-width: 640px) {
   .reward { left: 10px; right: 10px; width: auto; top: calc(var(--nav-h) + 8px); bottom: auto; transform: translateY(-18px); gap: 5px; padding: 12px 14px 14px; }
   .reward .eyebrow { display: none; }   /* the dock already shows 19 of 19 */
-  .reward h2 { font-size: 1.08rem; padding-right: 48px; } .reward p { line-height: 1.4; font-size: 1rem; }
+  .reward h2 { font-size: 1.08rem; padding-right: 48px; } .reward p { line-height: 1.4; font-size: 1rem; } .reward h2 + p { padding-right: 48px; }   /* clear of the close button */
   .reward__links a { padding: 3px 0; } .reward .iconbtn { top: 6px; right: 6px; }
 }
 @media (prefers-reduced-motion: reduce) {
