@@ -14,8 +14,12 @@ The browser checks, measurements and screenshots are in `tools/checks/` (its own
 |---|---|---|
 | Bake | `bash pipeline/run_bake.sh` (one Blender process per piece; skips finished pieces) | `art-source/bake/*_alb/rough/metal/nrm.png`, `*_lm_<layer>.exr`, plant vertex lighting saved in the .blend |
 | Export | `blender -b mayne-room_bake.blend --python export_room.py -- <bake_dir> room_raw.glb` | raw GLB (~190 MB) + `mayne-room_export.blend` |
-| Lightmaps | `blender -b --factory-startup --python lm_convert.py -- <bake_dir> <lm_png_dir>` | 8-bit PNG lightmaps + `manifest.json` |
+| Lightmaps | `blender -b <bake .blend> --python lm_convert.py -- <bake_dir> <lm_png_dir> [group,group]` | 8-bit PNG lightmaps + `manifest.json`; unlit texels filled, pillow and bag light smoothed |
 | Compress | `node compress.mjs desktop\|mobile room_raw.glb <out.glb> <lm_png_dir> <lm_out_dir>` | `room.glb` / `room-mobile.glb`, KTX2 lightmaps |
+| Even out | `blender -b <bake .blend> --python atlas_flat.py -- <bake_dir>` | plain-coloured regions of the colour atlases made flat (dark ones compressed into blotches) |
+| Detail tiles | `node detail_maps.mjs <src_dir> <out_dir>` | `detail-512.webp` / `detail-256.webp`: 16 greyscale tiles (linen, oak, plaster...) |
+| Detail numbers | `detail_dump.py`, then `node detail_ids.mjs dump.bin <in.glb> <out.glb> [--phone]` | the GLB with `_DETAIL` per vertex and the `extras.detail` table (how strong each material is) |
+| Install | `node install.mjs <export_dir> <group,group>` | copies the models, tiles and those groups' lightmaps to `assets/models/`; other lightmaps stay untouched |
 | Trim | `node trim.mjs <in.glb> <out.glb>` (also run inside compress.mjs) | drops ORM textures the site never reads and the light/camera helper empties, re-encoding nothing else |
 | Check | `node inspect.mjs <file.glb>` | draw calls, triangles, texture memory, hotspot names |
 
@@ -131,7 +135,7 @@ Debug switches (URL query):
 
 Things you can use (play v1): the closet doors (click, tap or Enter; also from the tour), the Rubik's cube and the guitar (walk mode only). Game code loads on first use: `assets/js/play-cube.js` and `play-guitar.js`, built from `tools/room-site/play/` by `npm run build`, which first turns the song transcriptions (`play/songs.src.js`) into chart files (`play/charts/*.json`). Unit tests: `npm test` in `tools/room-site`. In the browser: `node checks/play-check.mjs <url> [shotsDir] [--phone]` (doors, cube and its turn speed, guitar, Esc, the found counter, console errors), `node checks/landing-check.mjs <url> [shotsDir] [--phone]` (the landing page), `node checks/tryme-check.mjs <url> [shotsDir] [--phone]` (the Try me labels), `node measure/daynight.mjs <url>` (dawn and dusk), `node measure/download.mjs <url>` (bytes by kind). With `?debug`, `__room.setClock(h)` runs the sky from hour `h` and `__room.stats()` counts re-mixes.
 
-No-WebGL / no-JavaScript fallback: `assets/images/room-still.webp` and `room-still-portrait.webp` are stills rendered from the live room at night (no interface): 22:30 with the desk lamp on, walk mode standing where the tour's first view stands, 1600 x 900 and 720 x 1599 webp. Re-render them if the room changes. The link-preview picture `assets/images/og-room.jpg` comes from `node look/og-image.mjs http://127.0.0.1:8800/PersonalWebsite/index.html ../../assets/images/og-room.jpg --cam=4.9,1.9,4.95,2.9,0.45,0.2` (from the room door, the desk, window, bed and record player in view).
+No-WebGL / no-JavaScript fallback: `assets/images/room-still.webp` and `room-still-portrait.webp` are stills rendered from the live room at night (no interface): 22:30 with the desk lamp on, walk mode standing where the tour's first view stands, 1600 x 900 and 720 x 1599 webp. Re-render them if the room changes: `node look/stills.mjs <site url> <out dir>`. The link-preview picture `assets/images/og-room.jpg` comes from `node look/og-image.mjs http://127.0.0.1:8800/PersonalWebsite/index.html ../../assets/images/og-room.jpg --cam=4.9,1.9,4.95,2.9,0.45,0.2` (from the room door, the desk, window, bed and record player in view).
 
 Lightmaps without mips (skills round): the site samples each lightmap at full size only, so `compress.mjs` writes new
 ones without mip levels, and `node lm-strip-mips.mjs <dir> [...]` removes them from files already made (level 0 kept

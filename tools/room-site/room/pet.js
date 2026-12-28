@@ -14,7 +14,7 @@
              AnimationMixer: AnimationMixer, LoopOnce: LoopOnce, LoopRepeat: LoopRepeat },
         scene: scene, camera: camera, calm: calm, gltf: gltfLoader, kick: function () { dirty = true; kick(); },
         audio: audio, out: function () { return SND.output(); }, sound: function () { return SND.on; }, sfx: SFX,
-        light: function () { return clamp(.18 + .6 * on[2] + .35 * on[3] + .9 * dayAmt, .15, 1.15); },
+        light: function () { return lightLevel(DAYL[0]); },
         lightAt: function (P) { return lightAt(P); },
         register: function (U) { uses[U.key] = U; useList.push(U); return U; },
         use: function () { return use(uses.pet); },

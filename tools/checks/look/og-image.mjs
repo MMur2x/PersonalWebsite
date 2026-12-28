@@ -10,7 +10,7 @@ const p = (await b.pages())[0]; await p.setViewport({ width: 1200, height: 630, 
 await p.goto(base + "?debug&gpu=high", { waitUntil: "load" });
 await p.waitForFunction(() => window.Room && Room.ready && Room.ready() && window.__room && (!__room.layers || __room.layers().got.every((g, i) => g === __room.layers().need[i])), { timeout: 240000 });
 await p.evaluate(cam => { Room.time(22.5); if (!Room.lamp()) Room.lamp(); if (cam) { const c = cam.split(",").map(Number); window.__cam = [c.slice(0, 3), c.slice(3)]; } __room.kick(); }, camArg ? camArg.slice(6) : null);
-await wait(4500);
+await wait(4500); await p.evaluate(() => { const P = window.__mrPlay && __mrPlay.pets; if (P && P.debugVisible) P.debugVisible(false); __room.kick(); }); await wait(500);   // no pet: visitors choose their own
 await p.addStyleTag({ content: `
   body *:not(canvas):not(#og):not(#og *) { opacity: 0 !important; } .spots, .plays { display: none !important; }
   html, body { overflow: hidden !important; scrollbar-width: none !important; } ::-webkit-scrollbar { display: none; }

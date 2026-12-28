@@ -22,6 +22,7 @@ line per test and exit 1 if any failed. Run browser checks one at a time (this P
 - `contrast-check.mjs`: WCAG AA contrast for the text added in v5, measured against what is really behind it
 - `css-same.mjs`: Checks that a CSS refactor changes nothing
 - `daynight-check.mjs`: The day/night switch on the window.
+- `detail-check.mjs`: The surface detail: every surface has a layer, the download stays in budget, anisotropy is on, and the room still runs without the tiles.
 - `exit-check.mjs`: every toy leaves the room as it found it (the cube, the guitar with a song on, the record player)
 - `export-check.mjs`: An exported room GLB checked against the one on the site (export-pipeline skill's checklist, for the web)
 - `landing-check.mjs`: The landing page (tour stop 0, before the first scroll, not walking): nothing in the room is clickable.
@@ -52,6 +53,8 @@ line per test and exit 1 if any failed. Run browser checks one at a time (this P
 - `measure.mjs`: Load and run-time measurements for the room (Step 2a of the skills pass), on desktop and on a phone profile
 - `mf-contrast.mjs`: Text colours on the page, measured with getComputedStyle
 - `mf-stickdiag.mjs`: watch #stick/#hud/#lookpad from the first byte: every moment they become visible, and why
+- `pair.mjs`: Two versions side by side, taking turns in short bursts, so a warm or busy PC slows both alike (use this one to compare frame times)
+- `pet-bright.mjs`: How bright the pet is against the duvet, hour by hour
 - `rec-measure.mjs`: the record player, measured: how soon the music starts, clicks, levels, frame time
 - `render.mjs`: Render benchmark: GPU cost of the room standing still at a tour stop, with vsync off so the real headroom shows.
 - `scroll.mjs`: Scroll benchmark: how smoothly the ROOM redraws while you move through the tour.
@@ -64,6 +67,9 @@ line per test and exit 1 if any failed. Run browser checks one at a time (this P
 - `og-image.mjs`: The link-preview picture (assets/images/og-room.jpg)
 - `pets-look.mjs`: Every pet model on the bed, close up
 - `rec-look.mjs`: Quick look at the record player while building it: walk up, open it, screenshot each screen.
+- `montage.mjs`: Pictures side by side, two to a row
+- `stills.mjs`: The still pictures of the room (assets/images/room-still*.webp)
+- `views.mjs`: 25 fixed views at chosen hours, desktop and phone, for before/after pairs
 - `still-diff.mjs`: The still (sharp) frame at each tour stop, from two builds, compared pixel by pixel (pixelmatch).
 
 ## lib/: shared

@@ -12,6 +12,7 @@
     lazy: function () { return { asked: !!lazyP, done: lazyDone }; },
     cards: function () { return cardEls.map(function (b, n) { var r = b.getBoundingClientRect(); return { on: !!b.shown, hot: cardHot === n, glow: !!(cardFx[n] && cardFx[n].visible), x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height }; }); }, boardOpen: function () { return boardOpen; },
     place: function (x, z, yw, pt) { fpos[0] = x; fpos[2] = z; if (yw !== undefined) yaw = yw; if (pt !== undefined) pitch = pt; collide(fpos); kick(); }, collide: function (x, z) { return collide([x, EYE, z]); },
+    detail: function () { var mats = {}; scene.traverse(function (o) { if (o.isMesh) [].concat(o.material).forEach(function (m) { if (m.map && m.userData.kind) mats[m.uuid] = m.map.anisotropy; }); }); return { level: DET_LEVEL, on: uDetOn.value, aniso: DET_ANISO, tiles: uDetT.value.image.depth, tilesAniso: uDetT.value.anisotropy, maps: Object.keys(mats).map(function (k) { return mats[k]; }) }; },   // checks/detail-check.mjs
     pixelRatio: function () { return renderer.getPixelRatio(); }, packed: PACKED,
     sound: function () { return { on: SND.on, made: SND.made, gain: SND.made ? SND.output().gain.value : null }; }, layers: function () { return { need: layerNeed.slice(), got: layerGot.slice() }; }, focusPose: focusPose };
   window.Room = {

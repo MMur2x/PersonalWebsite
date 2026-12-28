@@ -143,7 +143,7 @@ if (LM_IN) {
   const man = JSON.parse(fs.readFileSync(path.join(LM_IN, "manifest.json")));
   for (const [g, layers] of Object.entries(man.groups)) for (const [l, e] of Object.entries(layers)) {
     const dst = path.join(LM_OUT, e.file.replace(".png", ".ktx2"));
-    if (!fs.existsSync(dst)) fs.writeFileSync(dst, (await ktx(fs.readFileSync(path.join(LM_IN, e.file)), { srgb: false, normal: false, max: SIZE.lightmap, mips: false })).out);
+    if (!fs.existsSync(dst) || fs.statSync(dst).mtimeMs < fs.statSync(path.join(LM_IN, e.file)).mtimeMs) fs.writeFileSync(dst, (await ktx(fs.readFileSync(path.join(LM_IN, e.file)), { srgb: false, normal: false, max: SIZE.lightmap, mips: false })).out);
     e.file = path.basename(dst); e.size = Math.min(e.size, SIZE.lightmap); e.bytes = fs.statSync(dst).size; total += e.bytes;
   }
   man.glb = { [PROFILE]: fs.statSync(OUT).size };   // for the loading bar (room.js), with each lightmap's bytes

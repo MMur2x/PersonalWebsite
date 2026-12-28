@@ -12,7 +12,7 @@
      needs no bump: storing room.glb?v=8 drops the stored room.glb?v=7, and so on for every file.
    - Fails safe: any error here falls through to a plain network request. ?sw=0 on any page removes the worker. */
 var VERSION = 'room-1';
-var BIG = /\/assets\/(models\/.+\.(glb|ktx2|json)\?v=|vendor\/basis\/|fonts\/)/;
+var BIG = /\/assets\/(models\/.+\.(glb|ktx2|webp|json)\?v=|vendor\/basis\/|fonts\/)/;
 var CODE = /\/assets\/(css|js)\/|\.html$|\/$/;
 var AUDIO = /\/assets\/audio\/records\/[\w-]+\.mp3\?v=/;
 
