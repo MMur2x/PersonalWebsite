@@ -25,6 +25,7 @@ line per test and exit 1 if any failed. Run browser checks one at a time (this P
 - `detail-check.mjs`: The surface detail: every surface has a layer, the download stays in budget, anisotropy is on, and the room still runs without the tiles.
 - `exit-check.mjs`: every toy leaves the room as it found it (the cube, the guitar with a song on, the record player)
 - `export-check.mjs`: An exported room GLB checked against the one on the site (export-pipeline skill's checklist, for the web)
+- `load-check.mjs`: The loading screen always ends: a hung, missing or failed file, a lost graphics context
 - `landing-check.mjs`: The landing page (tour stop 0, before the first scroll, not walking): nothing in the room is clickable.
 - `mf-bfcache.mjs`: Walk mode, leave the page (a link), come back with Back: is the joystick still up? (the back/forward cache restores the page as it was)
 - `mf-check.mjs`: Browser checks for the mobile-fixes round (real Edge, phone emulation with touch, and desktop). Exits 1 if any check fails.

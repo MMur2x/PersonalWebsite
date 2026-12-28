@@ -128,7 +128,7 @@
     var dt = idle ? .016 : Math.min(.12, (now - last) / 1000 || .016), i; last = now; idle = false;   // real elapsed time, so a slow machine keeps up with the scroll instead of playing in slow motion
     // dynamic resolution: a slow GPU draws fewer pixels only while the view moves; the frame you stop on is drawn sharp
     var tt = wantSharp ? (SHARP ? -1 : 0) : skyStill ? 4 : tier; if (retier || tt !== applied) { retier = false; applied = tt; resize(); }   // dawn/dusk while you stand still: the screen's own resolution, never a dynamic drop (supersampling every frame was measured: 120-190 late frames on Iris Xe)
-    if (!ready) { renderer.render(scene, camera); return; }
+    if (!ready) { if (!model) renderer.render(scene, camera); return; }   // while the room's shaders compile, drawing it would wait for them
     if (!calm) time += dt;
     p = progress();
     if (calm) { pShown = p; pVel = 0; } else {   // critically damped spring towards p (time-based: the same motion at 30 or 144 fps)
@@ -277,5 +277,5 @@
   window.addEventListener('blur', function () { keys = {}; joy[0] = joy[1] = 0; });
   new MutationObserver(function () { todPause(document.hidden || document.body.classList.contains('dim') || !!playing); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });   // the moment a game or dialog dims the room
   document.addEventListener('visibilitychange', function () { visible = !document.hidden; todPause(!visible || document.body.classList.contains('dim')); if (visible) { last = performance.now(); kick(); } });
-  canvas.addEventListener('webglcontextlost', function (e) { e.preventDefault(); noWebGL('WebGL context lost'); });
+  canvas.addEventListener('webglcontextlost', function (e) { e.preventDefault(); giveUp('WebGL context lost'); });
 

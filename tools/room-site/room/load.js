@@ -9,14 +9,38 @@
      when the room can be drawn. role="progressbar" in index.html. */
   var loaderEl = $('#loader'), loaderPct = $('#loaderPct'), meter = null, glbSeen = null, shownPct = -1;
   function showProgress(v) {
+    if (!ready) v = Math.min(v, 99);   // full only when the room can be drawn (its shaders compile after the last byte)
     if (!loaderEl || v === shownPct) return; shownPct = v;
     loaderEl.setAttribute('aria-valuenow', String(v)); loaderEl.style.setProperty('--p', (v / 100).toFixed(3)); if (loaderPct) loaderPct.textContent = v + '%';
     if (v >= 100) { loaderEl.classList.add('is-done'); setTimeout(function () { loaderEl.hidden = true; }, calm ? 0 : 700); }
   }
   function partProgress(k) { return function (e) { if (meter && e && e.loaded) showProgress(meter.update(k, e.loaded, e.lengthComputable ? e.total : 0)); }; }
+  /* never stuck: a file that fails, or is still missing after STALL quiet seconds, is asked for once more (under another address,
+     or the loader would join the stuck request); if it still does not come, giveUp() shows the page on the still picture with a
+     button. Quiet: no bytes and no finished file anywhere, so a file waiting its turn behind others is not taken for a stuck one.
+     Counted in one-second ticks, so time in which the page itself was frozen or in the background does not count. */
+  var STALL = +((/[?&]stall=(\d+)/.exec(q) || [])[1]) || 25, beats = 0;
+  function sure(load) {   // load(extra, onBytes) -> Promise
+    return new Promise(function (res, rej) {
+      var tries = 0, over = false, tick = null;
+      function win(v) { beats++; if (!over) { over = true; clearInterval(tick); res(v); } }
+      function go() {
+        var n = ++tries, quiet = 0, seen = beats;
+        function fail(e) { if (n !== tries || over) return; clearInterval(tick); if (n < 2) go(); else { over = true; rej(e); } }
+        tick = setInterval(function () { if (document.hidden || beats !== seen) { seen = beats; quiet = 0; } else if (++quiet >= STALL) fail(new Error('a file did not arrive')); }, 1000);
+        load(n > 1 ? '&again=' + n : '', function () { beats++; }).then(win, fail);
+      }
+      go();
+    });
+  }
+  var gaveUp = false;
+  function giveUp(why) {
+    if (gaveUp) return; gaveUp = true; var note = $('.hero__hold'); if (note) note.textContent = 'The 3D room could not load just now, so this is a picture of it.';
+    root.classList.add('room-hold'); noWebGL(why);
+  }
   var lmTex = {};   // file -> Promise<texture>
   function loadLM(file, first) {
-    if (!lmTex[file]) lmTex[file] = ktx2.loadAsync(LMDIR + file + MV, first ? partProgress(file) : undefined).then(function (t) {
+    if (!lmTex[file]) lmTex[file] = sure(function (x, bytes) { var pr = first ? partProgress(file) : null; return ktx2.loadAsync(LMDIR + file + MV + x, function (e) { bytes(); if (pr) pr(e); }); }).then(function (t) {
       t.channel = 1; t.flipY = false; t.colorSpace = NoColorSpace; t.minFilter = LinearFilter; t.generateMipmaps = false;
       if (first && meter) showProgress(meter.done(file)); return t;
     });
@@ -29,7 +53,7 @@
   var loadStarted = false;
   function startLoad() {
   if (loadStarted) return; loadStarted = true;
-  var manifestP = fetch(LMDIR + 'manifest.json' + MV).then(function (r) { if (!r.ok) throw new Error('manifest ' + r.status); return r.json(); }).then(function (m) {
+  var manifestP = sure(function (x) { return fetch(LMDIR + 'manifest.json' + MV + x).then(function (r) { if (!r.ok) throw new Error('manifest ' + r.status); return r.json(); }); }).then(function (m) {
     // the first view: the model and every area's night layer. Sizes from the manifest. Lamps and daylight follow at idle.
     var parts = { glb: (m.glb && m.glb[PROFILE]) || 1 };
     for (var g in m.groups) if (!LAZY_GROUPS[g]) { var e0 = m.groups[g][LAYERS[0]]; if (e0) parts[e0.file] = e0.bytes || 1; }
@@ -39,10 +63,10 @@
     if (!/[?&]early=0/.test(q)) for (var g1 in parts) if (g1 !== 'glb') loadLM(g1, true);
     return m;
   });
-  var glbP = new Promise(function (res, rej) {
-    gltfLoader.load(GLB, function (g) { if (meter) showProgress(meter.done('glb')); else glbSeen = [1, 1]; res(g); },
-      function (e) { if (!e || !e.loaded) return; glbSeen = [e.loaded, e.lengthComputable ? e.total : 0]; if (meter) showProgress(meter.update('glb', glbSeen[0], glbSeen[1])); }, rej);
-  });
+  var glbP = sure(function (x, bytes) { return new Promise(function (res, rej) {
+    gltfLoader.load(GLB + x, function (g) { if (meter) showProgress(meter.done('glb')); else glbSeen = [1, 1]; res(g); },
+      function (e) { bytes(); if (!e || !e.loaded) return; glbSeen = [e.loaded, e.lengthComputable ? e.total : 0]; if (meter) showProgress(meter.update('glb', glbSeen[0], glbSeen[1])); }, rej);
+  }); });
   Promise.all([glbP, manifestP]).then(function (r) {
     var gltf = r[0], man = r[1].groups, vsc = (gltf.parser.json.extras || {}).vertexLightmapScale || {};
     if (!detTable((gltf.parser.json.extras || {}).detail)) DET_LEVEL = 0;   // a model without the detail numbers: the room as before
@@ -122,9 +146,11 @@
     return Promise.all(nightJobs).then(function () { return laterJobs; });
   }).then(function (laterJobs) {
     if (meter) showProgress(meter.value()); setDay(); refreshLights();
-    renderer.compile(scene, camera);
-    if (COMBINE) { var g0; for (g0 in groups) setLive(groups[g0], 0); renderer.compile(scene, camera); for (g0 in groups) setLive(groups[g0], 1); }   // both shader versions now, not mid-tour
-    ready = true; root.classList.remove('room-wait'); kick(); try { performance.mark('room-first-frame'); } catch (e) {}
+    // the shaders compile beside the page, not inside it (it used to freeze for seconds with the bar full); at most 20 s, then draw anyway
+    return Promise.race([renderer.compileAsync(scene, camera), new Promise(function (r) { setTimeout(r, 20000); })]).then(function () { return laterJobs; });
+  }).then(function (laterJobs) {
+    if (gaveUp) return;
+    ready = true; showProgress(100); root.classList.remove('room-wait'); kick(); try { performance.mark('room-first-frame'); } catch (e) {}
     setTimeout(loadDetail, 400);   // the surface detail: after the first frames (room/detail.js)
     // the lamp and daylight layers come when the browser is idle after the first frames, one at a time (desk lamp, then the
     // other lamps, then daylight), so the first view is quick; each lamp fades on as its light arrives
@@ -132,12 +158,21 @@
     laterJobs.sort(function (a, b) { return ORDER.indexOf(a.layer) - ORDER.indexOf(b.layer); });
     var ric = window.requestIdleCallback || function (f) { return setTimeout(f, 120); };
     var i = 0; ric(function next() { if (i >= laterJobs.length) { later = true; dirty = true; kick(); return; } laterJobs[i++]().then(function () { dirty = true; kick(); next(); }, next); }, { timeout: 1500 });
-  }).catch(function (e) { noWebGL(e && e.message ? e.message : String(e)); });
+    // the second version of the shaders (pre-mixed light), used once you stand still: now, before anything asks for it
+    if (COMBINE) setTimeout(function () {
+      var was = {}, g0; for (g0 in groups) { was[g0] = groups[g0].live.value; setLive(groups[g0], 0); }
+      var done = renderer.compileAsync(scene, camera); for (g0 in groups) setLive(groups[g0], was[g0]);
+      Promise.race([done, new Promise(function (r) { setTimeout(r, 20000); })]).then(function () { mixOk = true; dirty = true; kick(); });
+    }, 2800);
+  }).catch(function (e) { giveUp(e && e.message ? e.message : String(e)); });
   }
+  // after giving up, the button on the still picture starts again from a fresh page (what did arrive is kept, so it is quicker)
+  $$('[data-room-load]').forEach(function (b) { b.addEventListener('click', function () { if (gaveUp) { var u = new URL(location.href); u.searchParams.set('room', 'load'); location.replace(u.href); } }); });
   if (!HOLD) startLoad();
   else {   // the still picture until asked; the button sits under the hero text (index.html #roomLoad)
     settle();
     $$('[data-room-load]').forEach(function (b) { b.addEventListener('click', function () {
+      if (gaveUp) return;
       root.classList.remove('no-webgl', 'room-hold'); root.classList.add('has-webgl', 'room-loading', 'room-wait'); window.scrollTo(0, 0);
       settled = false;   // the page waits for this load: room:settled fires again once the 3D room's first view is on (site.js whenReady)
       if (loaderEl) { loaderEl.hidden = false; loaderEl.classList.remove('is-done'); }
