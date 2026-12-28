@@ -31,11 +31,11 @@
     return 1;
   }
   /* how bright the room is for things with no baked light: the lamps, crossfading to daylight. By day the camera's exposure
-     halves (refreshLights) while the baked light under the window grows about twentyfold, so daylight has to count for more
+     halves (refreshLights) while the baked light on the bed, under the window, grows far more, so daylight has to count for more
      than the lamps do; at a flat 1.15 the pet went dark at noon. DAYL: daylight at the bed, daylight at the desk, set so
      the pet keeps the same brightness against the duvet all day (tools/checks/measure/pet-bright.mjs). ?dayl=bed,desk */
-  var DAYL = (/[?&]dayl=([\d.]+),([\d.]+)/.exec(q) || [0, 2.4, 1.6]).slice(1).map(Number);
-  function lightLevel(day) { var d = dayAmt * dayIn; return clamp((.18 + .6 * on[2] + .35 * on[3]) * (1 - d) + day * d, .15, 4); }
+  var DAYL = (/[?&]dayl=([\d.]+),([\d.]+)/.exec(q) || [0, 7, 2.4]).slice(1).map(Number);
+  function lightLevel(day) { var d = dayAmt * dayIn; return clamp((.18 + .6 * on[2] + .35 * on[3]) * (1 - d) + day * d, .15, 14); }
   /* the light at a point, for things with no baked light (the pet, the cube): which way it mostly comes from (world, unit),
      its colour (luminance ~1: how bright stays the job of light()), the fill from above and from below, and whether the sun
      falls on it. Built from the same weights as the lightmaps, so it always agrees with the room: the window's cool

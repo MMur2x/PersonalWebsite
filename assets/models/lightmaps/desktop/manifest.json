@@ -5,31 +5,31 @@
   "bed": {
    "day": {
     "file": "bed_lm_day.ktx2",
-    "scale": 3.545998,
+    "scale": 3.51059,
     "clipped": 0.00442,
     "size": 1024,
-    "bytes": 121946
+    "bytes": 121609
    },
    "desklamp": {
     "file": "bed_lm_desklamp.ktx2",
-    "scale": 0.025114,
-    "clipped": 0.00309,
+    "scale": 0.024382,
+    "clipped": 0.00321,
     "size": 512,
-    "bytes": 42359
+    "bytes": 42531
    },
    "night": {
     "file": "bed_lm_night.ktx2",
-    "scale": 0.255002,
-    "clipped": 0.00395,
+    "scale": 0.246452,
+    "clipped": 0.00397,
     "size": 1024,
-    "bytes": 118417
+    "bytes": 118717
    },
    "practical": {
     "file": "bed_lm_practical.ktx2",
-    "scale": 0.194539,
+    "scale": 0.193384,
     "clipped": 0.00442,
     "size": 1024,
-    "bytes": 138821
+    "bytes": 137170
    }
   },
   "books": {
@@ -128,28 +128,28 @@
     "scale": 1.375118,
     "clipped": 0.00464,
     "size": 1024,
-    "bytes": 145540
+    "bytes": 146168
    },
    "desklamp": {
     "file": "desk_lm_desklamp.ktx2",
     "scale": 134.851273,
     "clipped": 0.00444,
     "size": 512,
-    "bytes": 34416
+    "bytes": 34670
    },
    "night": {
     "file": "desk_lm_night.ktx2",
     "scale": 1.19249,
     "clipped": 0.00457,
     "size": 1024,
-    "bytes": 135214
+    "bytes": 135762
    },
    "practical": {
     "file": "desk_lm_practical.ktx2",
     "scale": 0.783013,
     "clipped": 0.00458,
     "size": 1024,
-    "bytes": 138981
+    "bytes": 140311
    }
   },
   "deskwall": {
@@ -215,31 +215,31 @@
   "frontwall": {
    "day": {
     "file": "frontwall_lm_day.ktx2",
-    "scale": 6.200315,
+    "scale": 6.200304,
     "clipped": 0.00429,
     "size": 1024,
-    "bytes": 102432
+    "bytes": 99887
    },
    "desklamp": {
     "file": "frontwall_lm_desklamp.ktx2",
-    "scale": 0.009477,
-    "clipped": 0.00307,
+    "scale": 0.009075,
+    "clipped": 0.00339,
     "size": 512,
-    "bytes": 45292
+    "bytes": 44460
    },
    "night": {
     "file": "frontwall_lm_night.ktx2",
-    "scale": 0.075779,
-    "clipped": 0.00411,
+    "scale": 0.075767,
+    "clipped": 0.00414,
     "size": 1024,
-    "bytes": 122710
+    "bytes": 117228
    },
    "practical": {
     "file": "frontwall_lm_practical.ktx2",
-    "scale": 2.040642,
-    "clipped": 0.00371,
+    "scale": 1.965751,
+    "clipped": 0.0039,
     "size": 1024,
-    "bytes": 106191
+    "bytes": 104447
    }
   },
   "leftwall": {
@@ -411,35 +411,35 @@
   "window": {
    "day": {
     "file": "window_lm_day.ktx2",
-    "scale": 4.73522,
-    "clipped": 0.00377,
+    "scale": 4.735016,
+    "clipped": 0.00378,
     "size": 1024,
-    "bytes": 105853
+    "bytes": 104170
    },
    "desklamp": {
     "file": "window_lm_desklamp.ktx2",
-    "scale": 0.011079,
-    "clipped": 0.00284,
+    "scale": 0.010501,
+    "clipped": 0.00319,
     "size": 512,
-    "bytes": 42561
+    "bytes": 43817
    },
    "night": {
     "file": "window_lm_night.ktx2",
-    "scale": 0.327402,
-    "clipped": 0.00364,
+    "scale": 0.327265,
+    "clipped": 0.00366,
     "size": 1024,
-    "bytes": 112506
+    "bytes": 111512
    },
    "practical": {
     "file": "window_lm_practical.ktx2",
-    "scale": 5.257038,
-    "clipped": 0.00351,
+    "scale": 5.108605,
+    "clipped": 0.0036,
     "size": 1024,
-    "bytes": 88232
+    "bytes": 88192
    }
   }
  },
  "glb": {
-  "desktop": 8241204
+  "desktop": 8241244
  }
 }

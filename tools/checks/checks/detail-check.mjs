@@ -23,6 +23,8 @@ for (const [prof, glb, tiles] of [["desktop", "room.glb", "detail-512.webp"], ["
   const add = size(glb) + size(tiles) + dir("lightmaps/" + prof + "/") - BASE[prof];
   ok(prof + `: download +${Math.round(add / 1e3)} KB, at most ${MORE[prof] / 1e3}`, add <= MORE[prof]);
 }
+{ const read = f => fs.readFileSync(new URL("../../../" + f, import.meta.url), "utf8"), mv = /MV = '(\?v=\d+)'/.exec(read("tools/room-site/room/renderer.js"))[1];
+  const pre = [...read("index.html").matchAll(/(?:\.glb|manifest\.json)[^?]*(\?v=\d+)/g)].map(m => m[1]); ok("the page preloads the same model version as the room asks for", pre.length >= 2 && pre.every(v => v === mv), { room: mv, page: pre }); }
 const b = await launch({ awake: true, gpu: true }), p = (await b.pages())[0]; await device(p, phone ? "phone" : "desk", { ua: "android" });
 const errs = catchErrors(p, { warn: false }), { ev, until } = driver(p, {});
 await openRoom(p, url, { revealed: true }); await until(() => __room.detail().on === 1, 20000);

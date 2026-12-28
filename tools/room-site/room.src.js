@@ -11,7 +11,7 @@ import {
   UnsignedByteType, LinearFilter, NoColorSpace, RGBFormat, MeshBasicMaterial, FrontSide, OrthographicCamera, WebGLRenderTarget, HalfFloatType, PlaneGeometry, AgXToneMapping, SRGBColorSpace, ShaderChunk, Mesh, SphereGeometry,
   ShaderMaterial, BackSide, Object3D, MathUtils, CustomBlending, OneFactor, OneMinusSrcAlphaFactor,
   Raycaster, Vector2, Quaternion, Matrix4, Group, BufferGeometry, BufferAttribute, MeshMatcapMaterial, CanvasTexture, SrcAlphaFactor, AdditiveBlending,
-  MeshStandardMaterial, AnimationMixer, LoopOnce, LoopRepeat, DataArrayTexture, RedFormat, RepeatWrapping, LinearMipmapLinearFilter
+  MeshStandardMaterial, AnimationMixer, LoopOnce, LoopRepeat, DataArrayTexture, RedFormat, RGFormat, RepeatWrapping, LinearMipmapLinearFilter
 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';

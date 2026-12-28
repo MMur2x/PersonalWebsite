@@ -43,23 +43,28 @@ def fill(a, bad, used):
 # cloth whose unwrap is many thin strips: a stray texel shows as a dash and the strips' edges as smudges. Their light is
 # averaged over the cloth itself (texels within r metres that face the same way), so it runs smoothly from strip to strip.
 CLOTH = {'pillow': .03, 'pillow.001': .03, 'bag': .012}
+def texels(o, n):
+    """{(row, column): (how far outside its triangle, place, facing)} for every texel an object uses, and the ones beside it"""
+    me = o.data; me.calc_loop_triangles(); uvl = me.uv_layers['LM'].data; mw = o.matrix_world; tex = {}
+    for t in me.loop_triangles:
+        q = np.array([uvl[l].uv for l in t.loops]) * n - .5; P = np.array([mw @ me.vertices[v].co for v in t.vertices])
+        (ax, ay), (bx, by), (cx, cy) = q; d = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay); N = np.cross(P[1] - P[0], P[2] - P[0]); L = np.linalg.norm(N)
+        if abs(d) < 1e-9 or L < 1e-12: continue
+        for y in range(int(np.floor(q[:, 1].min() - .7)), int(np.ceil(q[:, 1].max() + .7)) + 1):
+            for x in range(int(np.floor(q[:, 0].min() - .7)), int(np.ceil(q[:, 0].max() + .7)) + 1):
+                u = ((x - ax) * (cy - ay) - (cx - ax) * (y - ay)) / d; v = ((bx - ax) * (y - ay) - (x - ax) * (by - ay)) / d; ex = max(-u, -v, u + v - 1)
+                if ex > .02 + 1.2 / max(np.sqrt(abs(d)), 1) or not (0 <= x < n and 0 <= y < n): continue
+                k = (y, x)
+                if k not in tex or ex < tex[k][0]: tex[k] = (ex, P[0] + (P[1] - P[0]) * u + (P[2] - P[0]) * v, N / L)
+    return tex
+def ours(name, g): o = bpy.data.objects.get(name); return o if o and o.users_collection and group_of(o) == g else None
 def cloth(g, n):
     import mathutils
     out = []
     for name, r in CLOTH.items():
-        o = bpy.data.objects.get(name)
-        if not o or not o.users_collection or group_of(o) != g: continue
-        me = o.data; me.calc_loop_triangles(); uvl = me.uv_layers['LM'].data; mw = o.matrix_world; tex = {}
-        for t in me.loop_triangles:
-            q = np.array([uvl[l].uv for l in t.loops]) * n - .5; P = np.array([mw @ me.vertices[v].co for v in t.vertices])
-            (ax, ay), (bx, by), (cx, cy) = q; d = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay); N = np.cross(P[1] - P[0], P[2] - P[0]); L = np.linalg.norm(N)
-            if abs(d) < 1e-9 or L < 1e-12: continue
-            for y in range(int(np.floor(q[:, 1].min() - .7)), int(np.ceil(q[:, 1].max() + .7)) + 1):
-                for x in range(int(np.floor(q[:, 0].min() - .7)), int(np.ceil(q[:, 0].max() + .7)) + 1):
-                    u = ((x - ax) * (cy - ay) - (cx - ax) * (y - ay)) / d; v = ((bx - ax) * (y - ay) - (x - ax) * (by - ay)) / d; ex = max(-u, -v, u + v - 1)
-                    if ex > .02 + 1.2 / max(np.sqrt(abs(d)), 1) or not (0 <= x < n and 0 <= y < n): continue
-                    k = (y, x)
-                    if k not in tex or ex < tex[k][0]: tex[k] = (ex, P[0] + (P[1] - P[0]) * u + (P[2] - P[0]) * v, N / L)
+        o = ours(name, g)
+        if not o: continue
+        tex = texels(o, n)
         ks = list(tex); kd = mathutils.kdtree.KDTree(len(ks)); NN = np.array([tex[k][2] for k in ks])
         for i, k in enumerate(ks): kd.insert(tex[k][1], i)
         kd.balance(); idx = np.array(ks); near = []
@@ -68,6 +73,23 @@ def cloth(g, n):
             near.append((j, w / max(w.sum(), 1e-9)))
         out.append((idx, near))
     return out
+def margin(g, n):
+    """the empty texels within 5 of the cloth. The bake's own margin there holds light from elsewhere (the pillow's sunny back),
+    which compression mixes into the cloth's edge: they take the cloth's own edge light instead."""
+    objs = [o for o in (ours(k, g) for k in CLOTH) if o]
+    if not objs: return None
+    used = np.zeros((n, n), bool); mine = np.zeros((n, n), bool)
+    for o in bpy.context.scene.objects:
+        if o.type != 'MESH' or not o.data.uv_layers.get('LM') or not o.users_collection or group_of(o) != g: continue
+        i = np.array([k for k, t in texels(o, n).items() if t[0] < .02]).reshape(-1, 2); used[i[:, 0], i[:, 1]] = True
+        if o in objs: mine[i[:, 0], i[:, 1]] = True
+    return used, mine
+def spread(a, M):
+    used, have = M[0], M[1].copy()
+    for _ in range(5):
+        k = have.astype(np.float32); w = blur(k, 1); f = blur(a * k[..., None], 1); hit = ~used & ~have & (w > .05)
+        a[hit] = f[hit] / w[hit][:, None]; have |= hit
+    return a
 def smooth(a, C):
     b = a.copy()
     for idx, near in C:
@@ -75,6 +97,14 @@ def smooth(a, C):
         v = np.minimum(v, med * 1.6 + 1e-5)   # a stray bright texel
         b[idx[:, 0], idx[:, 1]] = np.array([(v[j] * w[:, None]).sum(0) for j, w in near])
     return b
+# white things whose bake has holes that are dim rather than black (so fill() leaves them): never darker than this share of their own well-lit parts (hidden faces are half their texels, so not the middle value)
+FLOOR = {'controller': .14, 'door': .75, 'window': .7}
+def floors(g, n): return [(np.array(list(texels(o, n))), k) for o, k in ((ours(name, g), k) for name, k in FLOOR.items()) if o]
+def lift(a, F):
+    for idx, k in F:
+        v = a[idx[:, 0], idx[:, 1]]; m = v.max(axis=1); mid = np.percentile(v[m > 1e-6], 70, axis=0) * k if (m > 1e-6).any() else 0
+        a[idx[:, 0], idx[:, 1]] = np.maximum(v, mid)
+    return a
 if 'mr_step5.py' in bpy.data.texts: exec(bpy.data.texts['mr_step5.py'].as_string())   # the scene is open: CLOTH can be found
 CL = {}
 BAD = {}
@@ -84,8 +114,9 @@ for p in sorted(glob.glob(os.path.join(BAKE, '*_lm_*.exr'))):
     if g not in BAD: BAD = {g: buried(g)}
     a = fill(read(p), *BAD[g]); h, w = a.shape[:2]
     if 'group_of' in globals():
-        if (g, h) not in CL: CL[g, h] = cloth(g, h)
-        a = smooth(a, CL[g, h])
+        if (g, h) not in CL: CL[g, h] = (cloth(g, h), floors(g, h), margin(g, h))
+        a = lift(smooth(a, CL[g, h][0]), CL[g, h][1])
+        if CL[g, h][2]: a = spread(a, CL[g, h][2])
     if g == 'outdoor':   # the street: the bake left shaded house fronts and tree crowns black; sky light reaches them all
         m = a.max(axis=2); amb = np.median(m[m > 1e-6]) * .45; a = a + (amb / (1 + 6 * m / max(amb, 1e-6)))[..., None] * np.array([.92, .98, 1.08], np.float32)
     mx = a.max(axis=2); lit = mx[mx > 1e-6]

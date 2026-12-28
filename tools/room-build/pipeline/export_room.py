@@ -156,18 +156,18 @@ def lm_islands(o):
         out.append((ext, area[r] / max(ext, 1e-6)))   # (length, mean width) in texels
     bm.free(); return out
 def owners(objs, n=1024):
-    """which object each lightmap texel belongs to (-1: none)"""
-    own = np.full((n, n), -1, dtype=np.int32)
+    """where in the room each lightmap texel lies (the middle of its triangle; nan: unused)"""
+    own = np.full((n, n, 3), np.nan, dtype=np.float32)
     for oi, o in enumerate(objs):
         uv = o.data.uv_layers.get('LM')
         if not uv: continue
         o.data.calc_loop_triangles()
         for t in o.data.loop_triangles:
-            q = np.array([uv.data[l].uv for l in t.loops]) * n - .5; (ax, ay), (bx, by), (cx, cy) = q; d = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay)
+            q = np.array([uv.data[l].uv for l in t.loops]) * n - .5; at = o.matrix_world @ t.center; (ax, ay), (bx, by), (cx, cy) = q; d = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay)
             if abs(d) < 1e-9: continue
             x0, y0 = np.maximum(np.floor(q.min(0)).astype(int), 0); x1, y1 = np.minimum(np.ceil(q.max(0)).astype(int) + 1, n)
             Y, X = np.mgrid[y0:y1, x0:x1]; u = ((X - ax) * (cy - ay) - (cx - ax) * (Y - ay)) / d; v = ((bx - ax) * (Y - ay) - (X - ax) * (by - ay)) / d
-            own[y0:y1, x0:x1][(u > -.02) & (v > -.02) & (u + v < 1.02)] = oi
+            own[y0:y1, x0:x1][(u > -.02) & (v > -.02) & (u + v < 1.02)] = at
     return own
 CLOTH = {'pillow', 'pillow.001', 'bag'}   # (the same list as lm_convert.py)
 def borrow_light(objs, smooth, min_px=8.0, min_w=2.5):
@@ -181,10 +181,10 @@ def borrow_light(objs, smooth, min_px=8.0, min_w=2.5):
         mw = o.matrix_world; nm = mw.to_3x3().inverted().transposed(); ext = lm_islands(o); vs = o.data.vertices
         for p in o.data.polygons:
             L, W = ext[p.index]; c, n = mw @ p.center, (nm @ p.normal).normalized()
-            if smooth and o.name in CLOTH:   # beside another object's light (within 3 texels): compression would mix the two, a bright dash on the pillow
+            if smooth and o.name in CLOTH:   # beside the light of some other place (within 3 texels, over 12 cm off): compression would mix the two, a bright dash on the pillow
                 q = [uv.data[i].uv * 1024 for i in p.loop_indices]; xs, ys = [int(a[0]) for a in q], [int(a[1]) for a in q]
                 w = own[max(min(ys) - 3, 0):max(ys) + 4, max(min(xs) - 3, 0):max(xs) + 4]
-                if ((w >= 0) & (w != oi)).any(): small.append((o, oi, p.index, c, n)); continue
+                if (np.linalg.norm(w - np.array(c), axis=2) > .12).any(): small.append((o, oi, p.index, c, n)); continue
             if L >= 16.0 and W >= 6.0:
                 li = list(p.loop_indices)[:3]
                 big.append((c, n, oi, [mw @ vs[o.data.loops[i].vertex_index].co for i in li], [uv.data[i].uv.copy() for i in li]))
