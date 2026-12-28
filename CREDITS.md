@@ -29,7 +29,6 @@ paper, brushed metal, cork, pebbled plastic, the knit and the fine grain are dra
 | Asset | Used for | Author(s) | Licence | Link |
 | --- | --- | --- | --- | --- |
 | Rough Linen | bedding, pillows, lampshade, chair seat, shirts in the closet, sheer curtains and tapestry (finer) | Rico Cilliers, colormass | CC0 | https://polyhaven.com/a/rough_linen |
-| Wool Boucle | the round rug, the accent pillow, the trees' leaves outside (much larger) | Rico Cilliers, colormass | CC0 | https://polyhaven.com/a/wool_boucle |
 | Velour Velvet | the navy rug's pile, the velvet hangers | Rico Cilliers, colormass | CC0 | https://polyhaven.com/a/velour_velvet |
 | White Oak Veneer | grain on every wooden piece and the floorboards, the guitar | Jenelle van Heerden | CC0 | https://polyhaven.com/a/white_oak_veneer |
 | Terlenka | the backpack's nylon, the bomber jacket | Rico Cilliers, colormass | CC0 | https://polyhaven.com/a/terlenka |

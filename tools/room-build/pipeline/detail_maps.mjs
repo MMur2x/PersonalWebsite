@@ -18,7 +18,7 @@ const N = 1024;   // working size
 export const LAYERS = [
   { name: "linen", scan: ["rough_linen", .65, .35] },
   { name: "knit", draw: "knit" },
-  { name: "boucle", scan: ["wool_boucle", .55, .45] },
+  { name: "boucle", draw: "boucle" },
   { name: "pile", scan: ["velour_velvet", .5, .5] },
   { name: "plaster", draw: "plaster" },
   { name: "oak", scan: ["white_oak_veneer", .35, .65] },
@@ -80,6 +80,8 @@ const DRAW = {
   plaster: () => { const st = norm(blurWrap(highpass(fbm(110, 2, 11), 5), 2)), lap = norm(fbm(3, 2, 17, 1, 1)); return st.map((v, i) => .85 * v + .5 * lap[i]); },
   paper: () => { const f = norm(highpass(fbm(128, 3, 23), 3)), s = norm(highpass(fbm(256, 1, 29, 1, .125), 2)); return f.map((v, i) => .7 * v + .5 * s[i]); },
   metal: () => { const w = fbm(8, 2, 37); return norm(highpass(fbm(512, 1, 31, 1 / 64, 1), 1)).map((v, i) => v + .25 * (w[i] - .5)); },
+  // small round loops of uneven yarn, no rows or bands (the scanned boucle was a plaid cloth: its stripes showed across a cushion)
+  boucle: () => { const a = norm(highpass(blobs(9000, 6, 13, 61), 14)), f = norm(highpass(fbm(128, 2, 67), 3)); return a.map((v, i) => (v < 0 ? .4 * v : v) + .45 * f[i]); },   // the gaps between loops kept shallow: deep ones look like cracks
   cork: () => { const b = blobs(9000, 2, 6, 41), n = fbm(64, 3, 43); return norm(highpass(b, 8)).map((v, i) => v + .6 * (n[i] - .9)); },
   pebble: () => norm(highpass(blobs(14000, 3, 5, 47), 6)),
   fine: () => norm(highpass(fbm(128, 2, 53), 3)),
