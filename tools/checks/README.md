@@ -68,6 +68,8 @@ line per test and exit 1 if any failed. Run browser checks one at a time (this P
 - `pets-look.mjs`: Every pet model on the bed, close up
 - `rec-look.mjs`: Quick look at the record player while building it: walk up, open it, screenshot each screen.
 - `montage.mjs`: Pictures side by side, two to a row
+- `stills.mjs`: The still pictures of the room (assets/images/room-still*.webp)
+- `views.mjs`: 25 fixed views at chosen hours, desktop and phone, for before/after pairs
 - `still-diff.mjs`: The still (sharp) frame at each tour stop, from two builds, compared pixel by pixel (pixelmatch).
 
 ## lib/: shared
