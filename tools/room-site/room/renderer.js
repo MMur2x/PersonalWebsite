@@ -15,6 +15,7 @@
     (conn.saveData === true || /^(slow-2g|2g)$/.test(conn.effectiveType || '') || (conn.effectiveType === '3g' && conn.downlink > 0 && conn.downlink < .7)));
   if (HOLD) root.classList.add('no-webgl', 'room-hold'); else root.classList.add('has-webgl', 'room-loading');
   if (LOWGPU) root.classList.add('low-gpu');
+  renderer.debug.checkShaderErrors = /[?&]debug/.test(location.search);   // asking each shader for its errors waits for it to compile
   renderer.outputColorSpace = SRGBColorSpace; renderer.toneMapping = AgXToneMapping; renderer.setClearColor(0x050608, 1);
   var q = location.search;
   var coarse = window.matchMedia('(pointer: coarse)').matches, small = Math.min(screen.width, screen.height) < 820;

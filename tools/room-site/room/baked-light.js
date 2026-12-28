@@ -62,6 +62,7 @@
     '  else n = mix(textureLod(lightMap, uv, 0.).rgb, textureLod(lmDay, uv, 0.).rgb * uDT, uW.w);\n' +
     '#endif\n' +
     '  return n; }\n';
+  var mixOk = false;   // the pre-mixed shader is compiled after the first view (load.js); until then every area stays live
   function setLive(G, v) {   // switch an area between the live and the pre-mixed shader (both are compiled up front)
     if (G.live.value === v) return; G.live.value = v;
     for (var i = 0; i < G.mats.length; i++) { var m = G.mats[i]; m.defines = m.defines || {}; if (v) m.defines.MR_LIVE = ''; else delete m.defines.MR_LIVE; m.needsUpdate = true; }
@@ -114,7 +115,7 @@
       var G = groups[g];
       if (!G.stale && Math.abs(G.w.x - wNow.x) + Math.abs(G.w.y - wNow.y) + Math.abs(G.w.z - wNow.z) < .002) continue;
       G.stale = true;
-      if (!COMBINE || (!all && (wStill < .3 || budget <= 0 || hold))) { setLive(G, 1); pending = pending || COMBINE; continue; }
+      if (!COMBINE || !mixOk || (!all && (wStill < .3 || budget <= 0 || hold))) { setLive(G, 1); pending = pending || COMBINE; continue; }
       mixGroup(G); mixed = true; budget -= 2 * G.rt.width * G.rt.height;
     }
     if (mixed) renderer.setRenderTarget(keep);
