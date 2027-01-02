@@ -717,8 +717,6 @@ body.dim .layers, body.dim .spots, body.dim .steps { opacity: 0; pointer-events:
 .hud__keys { display: inline-flex; gap: 3px; }
 .hud kbd { min-width: 22px; height: 22px; display: inline-grid; place-items: center; padding: 0 5px; border-radius: 6px; font: inherit; font-size: .68rem; color: #fff; background: rgba(238, 178, 106, .16); border: 1px solid rgba(255, 238, 214, .3); box-shadow: 0 2px 0 rgba(255, 238, 214, .25); }
 .hud__touch { display: none; }
-.dock__walk svg { width: 16px; height: 16px; }
-.dock__walk[aria-pressed="true"] { background: var(--glow); color: #1d1610; --k: var(--glow); --ke: #9a6428; --kt: #1d1610; border-color: #f6cf9a; }
 .stick { position: fixed; z-index: 7; left: 22px; bottom: calc(26px + env(safe-area-inset-bottom, 0px)); width: 124px; height: 124px; border-radius: 50%; touch-action: none; background: radial-gradient(circle, rgba(238, 178, 106, .1), rgba(22, 19, 16, .62)); border: 1.5px solid rgba(255, 238, 214, .34); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); display: none; }
 .stick__knob { position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, #e9c79a 60%, #b98a52); box-shadow: 0 8px 20px rgba(0, 0, 0, .5); will-change: transform; }
 /* phones and tablets only (html.is-handheld, set by the kind of device in index.html's first script): the walking stick and the
@@ -728,7 +726,7 @@ body.dim .layers, body.dim .spots, body.dim .steps { opacity: 0; pointer-events:
 .is-handheld .hud__keys, .is-handheld .hud__desk { display: none; } .is-handheld .hud__touch { display: inline; }
 .is-handheld.exploring .dock { left: auto; right: 16px; bottom: calc(22px + env(safe-area-inset-bottom, 0px)); }
 .is-handheld.exploring .dock__walk { display: none; }
-@media (max-width: 640px) { .hud { left: 12px; right: 12px; transform: none; justify-content: space-between; top: calc(var(--nav-h) + 14px); animation: none; } .hud__tip { font-size: .64rem; white-space: normal; } .dock__walk { padding-inline: 13px; } }
+@media (max-width: 640px) { .hud { left: 12px; right: 12px; transform: none; justify-content: space-between; top: calc(var(--nav-h) + 14px); animation: none; } .hud__tip { font-size: .64rem; white-space: normal; } }
 .no-webgl [data-explore], html:not(.js) [data-explore], .no-webgl .hud, .no-webgl .stick { display: none; }
 /* the walk controls exist only while walking: never during loading or the intro, and they step aside for a drawer or a game */
 .room-loading .stick, .room-loading .hud, .room-loading .lookpad, html:not(.is-revealed) .stick, html:not(.is-revealed) .hud, html:not(.is-revealed) .lookpad, html:not(.exploring) .stick, html:not(.exploring) .hud, .drawer-open .stick, .drawer-open .lookpad { display: none !important; }
@@ -794,28 +792,64 @@ body.dim .layers, body.dim .spots, body.dim .steps { opacity: 0; pointer-events:
 .low-gpu .found, .low-gpu .chev, .low-gpu .hud { background: rgba(22, 19, 16, .93); }
 
 /* ============================================================ WALK BUTTON (the dock's, the only one): the one thing a first-time visitor should try.
-   An amber key with a light sheen that sweeps across it every few seconds and a warm glow that pulses around it. It keeps
-   going while the dock is in view, pauses behind the detail pages, and goes quiet once walk mode has been used. Only transform and opacity animate (on their own compositor layers), so it costs no repaints. */
-.key--walk { --k: #eeb26a; --ke: #9a6428; --kt: #1d1610; border-color: #f6cf9a; }
-.key--walk:hover { --k: #f2bd7c; }
+   The <button> itself is an invisible box that never moves, so it is always where you aim; what you see is .walkface inside it.
+   On the landing page a little figure walks on the key, the key breathes together with the glow around it, and every 7 s it
+   gives one small hop, sends one ring out behind it and a sheen runs across it. All of it starts once the page is shown, stops
+   when you scroll into the tour or open the detail pages, and is over for the visit once walk mode has been used. Only
+   transform, translate, scale, rotate and opacity animate. Hovering: the figure walks faster (site.js) and an arrow slides in. */
+.key--walk { --k: #eeb26a; --ke: #9a6428; --kt: #1d1610; --kb: #f6cf9a; display: inline-grid; padding: 0; border: 0; background: none; box-shadow: none; }
+.key--walk:hover, .key--walk:active, .key--walk.is-down { transform: none; box-shadow: none; }
+.walkface { position: relative; display: flex; align-items: center; justify-content: center; gap: 7px; min-height: inherit; padding: 0 16px 0 13px; border: 1px solid var(--kb); border-radius: 12px; background: var(--k); color: var(--kt);
+  box-shadow: 0 4px 0 var(--ke), 0 10px 16px -10px rgba(40, 30, 100, .5), inset 0 1px 0 rgba(255, 255, 255, .5); transition: transform .12s var(--ease), box-shadow .12s var(--ease), background .2s; }
+.key--walk:hover .walkface { --k: #f2bd7c; transform: translateY(-1px); box-shadow: 0 5px 0 var(--ke), 0 14px 20px -10px rgba(40, 30, 100, .5), inset 0 1px 0 rgba(255, 255, 255, .5); }
+.key--walk:active .walkface, .key--walk.is-down .walkface { transform: translateY(3px) scale(.96); box-shadow: 0 1px 0 var(--ke), 0 4px 8px -6px rgba(40, 30, 100, .5), inset 0 1px 0 rgba(255, 255, 255, .3); }   /* a small give under the finger */
 /* the halo: a thin warm ring hugging the key and a wide lamplight glow around it that brightens and fades (opacity only: the
    shadow sits outside the key, so growing the box would open a dark gap between the key and its glow) */
-.key--walk::before { content: ""; position: absolute; inset: -1px; border-radius: 13px; pointer-events: none; opacity: .38; will-change: opacity;
-  box-shadow: 0 0 0 2px rgba(250, 214, 160, .95), 0 0 16px 5px rgba(244, 176, 96, .8), 0 0 42px 16px rgba(238, 160, 80, .45); animation: walkGlow 2.2s ease-in-out 1.2s infinite; }
-.key--sm.key--walk::before { border-radius: 13px; }
-.key--walk:active, .key--walk.is-down { transform: translateY(3px) scale(.96); }   /* a small give under the finger */
+.walkface::before { content: ""; position: absolute; inset: -1px; border-radius: inherit; pointer-events: none; opacity: .38; transition: opacity .25s;
+  box-shadow: 0 0 0 2px rgba(250, 214, 160, .95), 0 0 16px 5px rgba(244, 176, 96, .8), 0 0 42px 16px rgba(238, 160, 80, .45); }
+.key--walk:hover .walkface::before, .key--walk:focus-visible .walkface::before { animation: none !important; opacity: 1; }
+.walkring, .walkburst { position: absolute; inset: 0; border-radius: 14px; border: 2px solid #f6cf9a; opacity: 0; pointer-events: none; }
+.walkburst { position: fixed; inset: auto; z-index: 7; animation: walkBurst .55s ease-out both; }   /* pressed: one quick ring as the walk begins (site.js) */
 .sheen { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none; }
-.sheen::after { content: ""; position: absolute; top: -2px; bottom: -2px; left: 0; width: 52%; transform: translateX(-140%) skewX(-18deg); will-change: transform;
-  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .88) 50%, transparent); animation: walkSheen 2.9s ease-in-out 1.2s infinite; }
-.dock__walk::before { animation-delay: 1.6s; } .dock__walk .sheen::after { animation-delay: 2s; }
+.sheen::after { content: ""; position: absolute; top: -2px; bottom: -2px; left: 0; width: 52%; transform: translateX(-140%) skewX(-18deg); background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .88) 50%, transparent); }
+@media (max-width: 640px) { .walkface { padding-inline: 8px 11px; gap: 4px; } }
+/* the figure: head, body, two arms and two legs, each swinging from its own joint; without motion it stands mid-stride */
+.key .walkman { flex: none; width: 20px; height: 20px; } .walkman__body { position: absolute; inset: 0; }
+/* each part is a picture in a box of its own, not a path in one picture: the graphics chip can turn a box by itself, but for anything inside
+   an <svg>, or the <svg> itself, the browser works the page out again every frame (measured: a phone at rest was 1.5 times as busy) */
+.walkman__body > span { position: absolute; inset: 0; }
+.key .walkman svg { display: block; width: 100%; height: 100%; overflow: visible; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.walkman__legA, .walkman__legB { transform-origin: 48.75% 58.33%; } .walkman__armA, .walkman__armB { transform-origin: 50% 37.5%; }
+.walkman__legA { rotate: -25deg; } .walkman__legB { rotate: 27deg; } .walkman__armA { rotate: 30deg; } .walkman__armB { rotate: -42deg; }
+.walkman__legB, .walkman__armB { opacity: .72; }
+.key .walkgo { position: absolute; right: 7px; top: 50%; width: 12px; height: 12px; margin-top: -6px; opacity: 0; translate: -7px 0; transition: opacity .18s, translate .25s var(--ease); }
+.walkman, .walklabel { position: relative; z-index: 1; /* over the sheen: the words stay readable as it passes */ transition: translate .25s var(--ease); }
+.key--walk:hover .walkgo, .key--walk:focus-visible .walkgo { opacity: 1; translate: 0 0; }
+.key--walk:hover .walkman, .key--walk:focus-visible .walkman, .key--walk:hover .walklabel, .key--walk:focus-visible .walklabel { translate: -5px 0; }   /* makes room for the arrow: the key keeps its width */
+.is-revealed.is-landing:not(.walked) .walkface { animation: walkBreathe calc(7s / 3) ease-in-out 1.6s infinite, walkHop 7s linear 1.6s infinite; }
+.is-revealed.is-landing:not(.walked) .walkface::before { animation: walkGlow calc(7s / 3) ease-in-out 1.6s infinite; }
+.is-revealed.is-landing:not(.walked) .walkring { animation: walkRing 7s ease-out 1.6s infinite; }
+.is-revealed.is-landing:not(.walked) .dock__walk .sheen::after { animation: walkSheen 7s ease-in-out 1.6s infinite; }
+.is-revealed.is-landing:not(.walked) .walkman__legA, .is-revealed.is-landing:not(.walked) .walkman__armB { animation: walkSwing .5s ease-in-out infinite alternate; }
+.is-revealed.is-landing:not(.walked) .walkman__legB, .is-revealed.is-landing:not(.walked) .walkman__armA { animation: walkSwing .5s ease-in-out infinite alternate-reverse; }
+.is-revealed.is-landing:not(.walked) .walkman__body { animation: walkBob .25s ease-in-out infinite alternate; }
 @keyframes walkGlow { 0%, 100% { opacity: .38; } 50% { opacity: 1; } }
-@keyframes walkSheen { 0%, 52% { transform: translateX(-140%) skewX(-18deg); } 84%, 100% { transform: translateX(300%) skewX(-18deg); } }
-.js:not(.is-revealed) .key--walk::before, .js:not(.is-revealed) .key--walk .sheen::after { animation: none; }
-/* nothing to see: the hero layer has faded out, or the dock is hidden behind the detail pages */
-body.dim .dock__walk::before, body.dim .dock__walk .sheen::after { animation-play-state: paused; }
-.walked .key--walk::before, .walked .key--walk .sheen::after { animation: none; opacity: 0; }
-.walked .key--walk:not([aria-pressed="true"]) { --k: #2a2520; --ke: #0b0907; --kt: #f4efe6; border-color: rgba(238, 178, 106, .4); }
-@media (prefers-reduced-motion: reduce) { .key--walk::before { animation: none; opacity: .75; transform: none; } .sheen::after { animation: none; opacity: 0; } .walked .key--walk::before { opacity: 0; } }
+@keyframes walkBreathe { 0%, 100% { scale: 1; } 50% { scale: 1.03; } }
+@keyframes walkHop { 0% { translate: 0 0; rotate: 0deg; animation-timing-function: cubic-bezier(.2, .7, .4, 1); } 2.9% { translate: 0 -7px; rotate: -2.4deg; animation-timing-function: cubic-bezier(.6, 0, .8, .5); } 5.2% { translate: 0 1px; rotate: .7deg; } 6.4%, 100% { translate: 0 0; rotate: 0deg; } }   /* 450 ms */
+@keyframes walkRing { 0%, 4.6% { opacity: 0; scale: 1; } 5.2% { opacity: .85; } 17%, 100% { opacity: 0; scale: 1.22 1.75; } }
+@keyframes walkSheen { 0%, 7% { transform: translateX(-140%) skewX(-18deg); } 19%, 100% { transform: translateX(300%) skewX(-18deg); } }
+@keyframes walkSwing { from { rotate: -28deg; } to { rotate: 28deg; } }
+@keyframes walkBob { from { translate: 0 .4px; } to { translate: 0 -.6px; } }
+@keyframes walkBurst { from { opacity: 1; scale: 1; } to { opacity: 0; scale: 1.5 2.3; } }
+/* nothing to see behind the detail pages; quiet once walk mode has been used */
+body.dim .dock__walk .walkface, body.dim .dock__walk .walkface::before, body.dim .dock__walk .walkface *, body.dim .walkring, body.dim .dock__walk .sheen::after { animation: none !important; }
+.walked .walkface::before { opacity: 0; }
+.walked .key--walk:not([aria-pressed="true"]) { --k: #2a2520; --ke: #0b0907; --kt: #f4efe6; --kb: rgba(238, 178, 106, .4); }
+.walked .key--walk:not([aria-pressed="true"]):hover .walkface { --k: #38312a; }
+@media (prefers-reduced-motion: reduce) {
+  .dock__walk .walkface, .dock__walk .walkface::before, .dock__walk .walkface *, .walkring, .dock__walk .sheen::after { animation: none !important; transition: none !important; }
+  .walkface::before { opacity: 0 !important; } .js:not(.walked) .walkface { outline: 2px solid #f6b45f; outline-offset: 3px; } .walkburst { display: none; }
+}
 
 /* room.js draws the vignette and the hero scrim inside the 3D frame (cheaper than two full-screen layers); these CSS copies are for no-WebGL visitors */
 .room-shade:not(.no-webgl) .shade, .room-shade:not(.no-webgl) .layer--hero::before { display: none; }
@@ -835,7 +869,7 @@ body.dim .dock__walk::before, body.dim .dock__walk .sheen::after { animation-pla
 .walknote__text { display: grid; gap: 2px; }
 .walknote b { font-size: 1.02rem; font-weight: 750; letter-spacing: -.01em; }
 .walknote__sub { font-size: .86rem; color: #1a1714; }
-.walknote__arrow { flex: none; width: 26px; height: 26px; color: #94541d; will-change: transform; animation: noteArrow 1.8s ease-in-out .8s infinite; }
+.walknote__arrow { flex: none; width: 26px; height: 26px; color: #94541d; will-change: transform; animation: noteArrow 1.8s ease-in-out .8s infinite; } .walknote__arrow svg { display: block; width: 100%; height: 100%; }
 .walknote__arrow--up { animation-name: noteArrowUp; }
 @keyframes noteArrow { 0%, 100% { transform: translateY(-3px); } 50% { transform: translateY(4px); } }
 @keyframes noteArrowUp { 0%, 100% { transform: translateY(3px); } 50% { transform: translateY(-4px); } }
@@ -845,6 +879,42 @@ body.dim .dock__walk::before, body.dim .dock__walk .sheen::after { animation-pla
 .has-scrolled .walknote__arrow, .js:not(.is-revealed) .walknote__arrow { animation-play-state: paused; }
 @media (prefers-reduced-motion: reduce) { .walknote__arrow { animation: none; } .walknote { transition: none; } }
 @media (max-width: 980px) { .walknote { rotate: -1.4deg; padding: 13px 16px 11px 13px; } .walknote b { font-size: .96rem; } .walknote__sub { font-size: .8rem; } }
+/* the second note, to the right of the first and tilted the other way: a real button that starts the walk (site.js). It drops in a
+   second after the first one, like a slip of paper let go, and an arrow is drawn from it to the Walk around button. Both are
+   gone once you scroll or walk. Where there is no room for it (site.js measures), a small paper tag on the button says it instead. */
+.hero__note { display: flex; align-items: flex-end; gap: 22px; position: relative; } .hero__note > .walknote { flex: none; }
+.walknote--invite { font: inherit; text-align: left; border: 0; flex: none; width: max-content; max-width: 262px; padding: 17px 18px 14px; cursor: pointer; pointer-events: auto; rotate: 2.4deg; visibility: hidden; opacity: 0; transition: opacity .45s ease, translate .25s var(--ease), box-shadow .25s, visibility 0s linear .45s; -webkit-tap-highlight-color: transparent; }
+.walknote--invite::before { rotate: -4deg; margin-left: -24px; }
+.walknote--invite b { display: block; }
+.is-revealed .walknote--invite { visibility: visible; opacity: 1; transition-delay: 0s; animation: inviteDrop .95s linear 1.9s backwards; }
+.walknote--invite:hover { translate: 0 -4px; box-shadow: 0 1px 0 rgba(255, 255, 255, .6) inset, 0 30px 44px -16px rgba(0, 0, 0, .8), 0 6px 12px rgba(0, 0, 0, .35); }
+.walknote--invite:active { translate: 0 0; }
+.walknote--invite:focus-visible, .walktag:focus-visible { outline: 3px solid #f6b45f; outline-offset: 4px; }
+@keyframes inviteDrop { 0% { opacity: 0; translate: 26px -64px; rotate: 11deg; animation-timing-function: ease-in; } 38% { opacity: 1; translate: -9px -20px; rotate: -4deg; animation-timing-function: ease-in-out; } 68% { translate: 3px 2px; rotate: 4.4deg; animation-timing-function: ease-in-out; } 86% { translate: 0 -2px; rotate: 1.6deg; animation-timing-function: ease-out; } 100% { opacity: 1; translate: 0 0; rotate: 2.4deg; } }
+.invitepath { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; stroke: #f6cf9a; stroke-width: 3; opacity: 0; filter: drop-shadow(0 1px 3px rgba(0, 0, 0, .7)); transition: opacity .35s; }
+.invitepath.is-on { opacity: 1; }
+.invitepath path { stroke-dasharray: 1 1; stroke-dashoffset: 1; }
+.invitepath.is-on .invitepath__line { animation: inviteDraw .7s ease-in-out forwards; } .invitepath.is-on .invitepath__head { animation: inviteDraw .25s ease-out .65s forwards; }
+.invitepath.is-on { animation: inviteNudge 2.33s ease-in-out 1.4s infinite; }   /* the box around the picture: see .walkman */
+.invitepath svg { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; }
+@keyframes inviteDraw { to { stroke-dashoffset: 0; } }
+@keyframes inviteNudge { 0%, 100% { translate: 0 0; } 50% { translate: -3px 4px; } }
+.walktag { display: none; }
+/* the sneakers on the rug (play/sneakers.js): on the landing page pressing them starts the walk too */
+.shoebtn { position: fixed; left: 0; top: 0; z-index: 3; padding: 0; border: 0; border-radius: 50%; background: none; visibility: hidden; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.is-landing.is-revealed .shoebtn.is-on { visibility: visible; } .exploring .shoebtn { visibility: hidden !important; }
+.walk-tagged:not(.walk-measure) .walknote--invite, .walk-tagged .invitepath { display: none; } .walk-tagged .walknote--invite { visibility: hidden; animation: none; }
+.walk-tagged .walktag { display: block; position: absolute; bottom: calc(100% + 11px); left: var(--tx, 0); padding: 7px 24px 6px 11px; border: 0; border-radius: 8px 3px 3px 8px; cursor: pointer; white-space: nowrap; font: 700 .84rem/1.3 var(--sans); color: #1c1610; rotate: -1.6deg; visibility: hidden; opacity: 0; transition: opacity .35s, visibility 0s linear .35s;
+  background: #f3ecdd radial-gradient(circle at calc(100% - 12px) 50%, #3a2f24 0 3px, transparent 3.6px); box-shadow: 0 10px 20px -8px rgba(0, 0, 0, .7), 0 2px 5px rgba(0, 0, 0, .35); -webkit-tap-highlight-color: transparent; }
+.walk-tagged .walktag::before { content: ""; position: absolute; inset: -9px -8px; }   /* 44 px to press */
+.walk-tagged .walktag::after { content: ""; position: absolute; right: 11px; top: 50%; width: 2px; height: 31px; transform-origin: 50% 0; rotate: 16deg; background: #e6c894; border-radius: 2px; pointer-events: none; }   /* its string, down to the key */
+.walk-tagged.is-revealed .walktag { visibility: visible; opacity: 1; transition-delay: 0s; animation: tagDrop .8s ease-out 1.9s backwards; }
+@keyframes tagDrop { 0% { opacity: 0; translate: 0 -26px; rotate: 9deg; } 40% { opacity: 1; translate: 0 0; rotate: -7deg; } 65% { rotate: 2deg; } 84% { rotate: -3deg; } 100% { rotate: -1.6deg; } }   /* swings on its string */
+.invite-in .walknote--invite, .invite-in.walk-tagged .walktag { animation: none; }   /* they have dropped in once */
+.has-scrolled .walknote--invite, .exploring .walknote--invite, .walked .walknote--invite, .walk-tagged.has-scrolled .walktag, .walk-tagged.exploring .walktag, .walk-tagged.walked .walktag { opacity: 0; visibility: hidden; pointer-events: none; animation: none; transition-delay: 0s, 0s, 0s, .45s; }
+.has-scrolled .invitepath, .exploring .invitepath, .walked .invitepath { opacity: 0; visibility: hidden; } .has-scrolled .invitepath, .walked .invitepath, .exploring .invitepath, body.dim .invitepath { animation: none; }
+@media (prefers-reduced-motion: reduce) { .is-revealed .walknote--invite, .walk-tagged.is-revealed .walktag, .invitepath.is-on, .invitepath.is-on .invitepath__line, .invitepath.is-on .invitepath__head { animation: none; } .walknote--invite, .walktag, .invitepath { transition: none; } .invitepath path { stroke-dashoffset: 0; } }
+@media (max-width: 980px) { .hero__note { gap: 14px; } .walknote--invite { rotate: 1.8deg; padding: 13px 14px 11px; max-width: 232px; } }
 
 /* the experience list: one paper card per role, most recent first, everything on show (no flipping, no illustrations) */
 .jobs { display: grid; gap: 18px; max-width: 900px; }
@@ -900,6 +970,9 @@ body.dim .found { background: rgba(22, 19, 16, .94); }
    When it ends, the dots and labels fade in with their own transitions (none with reduced motion). */
 .is-landing .spot, .is-landing .playchip, .is-landing .boardcard, .is-landing .pettag, .is-landing .tryme, .is-landing .daynight { visibility: hidden !important; pointer-events: none !important; }
 .is-landing .spot { transition: none; }
+/* the tour: things are played with in walk mode only, so their chips, "Try me" labels and the pet's tag are not there (room/frame.js
+   setFree sets the class; canInteract in room/pointing.js is the rule). The information dots stay. */
+.is-touring .playchip, .is-touring .pettag, .is-touring .tryme { visibility: hidden !important; pointer-events: none !important; }
 .is-landing.room-hover, .is-landing.room-hover body, .is-landing.room-hover .lookpad { cursor: auto; }
 /* "Try me" over the cube, the guitar and the record player: the chips' cream pill with an amber arrow pointing down at the toy,
    floating slowly (still with reduced motion). A hint only: no pointer, hidden from screen readers (room.js placeTry) */
@@ -907,8 +980,8 @@ body.dim .found { background: rgba(22, 19, 16, .94); }
 .tryme.is-on { opacity: 1; visibility: visible; transition: opacity .4s ease; }
 .tryme__in { display: block; transform: translate(-50%, -100%) scale(var(--k, 1)); transform-origin: 50% 100%; }
 .tryme__float { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; animation: tryFloat 2.4s ease-in-out infinite; }
-.tryme__label { transform: translateX(var(--dx, 0px)); display: block; padding: 7px 13px; border-radius: 999px; font: 700 .875rem/1 var(--sans); letter-spacing: .01em; white-space: nowrap; color: #14110e; background: #f7efe2; border: 2px solid #eeb26a; box-shadow: 0 10px 22px -10px rgba(0, 0, 0, .85), 0 0 0 3px rgba(20, 17, 14, .3); }
-.tryme__arrow { display: block; width: 18px; height: 13px; fill: #eeb26a; stroke: rgba(20, 17, 14, .7); stroke-width: 1.2; stroke-linejoin: round; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .55)); }
+.tryme__label { transform: translateX(var(--dx, 0px)); display: block; padding: 5px 10px; border-radius: 999px; font: 700 .75rem/1 var(--sans); letter-spacing: .01em; white-space: nowrap; color: #14110e; background: #f7efe2; border: 1.5px solid #eeb26a; box-shadow: 0 10px 22px -10px rgba(0, 0, 0, .85), 0 0 0 3px rgba(20, 17, 14, .3); }
+.tryme__arrow { display: block; width: 14px; height: 10px; fill: #eeb26a; stroke: rgba(20, 17, 14, .7); stroke-width: 1.2; stroke-linejoin: round; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .55)); }
 .tryme__stem { position: absolute; left: 50%; top: calc(100% - 1px); width: 2px; height: var(--stem, 0px); margin-left: -1px; border-radius: 1px; background: #eeb26a; box-shadow: 0 0 0 1px rgba(20, 17, 14, .45); }
 .tryme.is-below .tryme__in { transform: translate(-50%, 0) scale(var(--k, 1)); transform-origin: 50% 0; }
 .tryme.is-below .tryme__float { flex-direction: column-reverse; }
@@ -1122,6 +1195,10 @@ html:not(.js) .skills { grid-template-columns: minmax(0, 1fr); }
 /* the first time you walk in: a sticky note with what you can play with (once per visit, gone once you open one) */
 .walktip { position: fixed; z-index: 7; right: clamp(16px, 4vw, 48px); top: calc(var(--nav-h) + 86px); max-width: 290px; padding-right: 48px; pointer-events: auto; animation: tipIn .5s var(--ease) .4s both; }
 .walktip[hidden] { display: none; }
+/* in the tour, once a visit: where the toys went (site.js). Above the Walk around button, in the dock's own dark glass */
+.dock__hint { position: absolute; left: 0; bottom: calc(100% + 12px); margin: 0; width: max-content; max-width: min(300px, calc(100vw - 32px)); padding: 9px 14px; border-radius: 14px; font: 600 .84rem/1.35 var(--sans); color: #f7efe2; background: rgba(22, 19, 16, .88); border: 1px solid rgba(238, 178, 106, .55); text-wrap: balance; pointer-events: none; animation: tipIn .5s var(--ease) both; }
+.dock__hint[hidden], .exploring .dock__hint, .playing .dock__hint, .drawer-open .dock__hint, .is-landing .dock__hint, body.dim .dock__hint { display: none; }
+@media (prefers-reduced-motion: reduce) { .dock__hint { animation: none; } }
 /* the close button: a 44 x 44 px target, with the x drawn on a small round chip so it reads as a button on the paper */
 .walktip__close { position: absolute; top: 4px; right: 4px; width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 50%; background: none; color: #2a221a; cursor: pointer; }
 .walktip__close::before { content: ""; position: absolute; inset: 8px; border-radius: 50%; background: rgba(60, 45, 25, .1); box-shadow: inset 0 0 0 1px rgba(60, 45, 25, .22); transition: background .15s; }
@@ -1236,8 +1313,8 @@ html:not(.js) .lead-index { display: none; }
   /* phones, on the detail pages: the round arrow button joins the dock's row at the right (instead of floating over the text above
      it); to make room the Walk button shows only its figure there (its name, "Walk around", is still read out) */
   body.dim .chev { bottom: calc(20px + env(safe-area-inset-bottom, 0px)); }
-  body.dim .dock__walk { width: 44px; padding: 0; }
-  body.dim .dock__walk > span:not(.sheen) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  body.dim .walkface { width: 44px; padding: 0; } body.dim .walkgo { display: none; }
+  body.dim .walklabel { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 }
 html { scroll-padding-top: var(--nav-h); scroll-padding-bottom: calc(var(--lane) + 16px); }
 .after h2, .after h3, .after [id], .after :focus { scroll-margin-top: 12px; }

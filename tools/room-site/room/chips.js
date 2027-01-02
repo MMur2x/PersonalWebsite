@@ -26,8 +26,7 @@
       if (canUse(U) && settled) {
         tmp.copy(P).project(camera);
         var on = tmp.z < 1 && tmp.z > -1 && Math.abs(tmp.x) < .92 && Math.abs(tmp.y) < .9, dx = P.x - eye.x, dy = P.y - eye.y, dz = P.z - eye.z, od = Math.hypot(dx, dy, dz);
-        show = on && od < (free ? USE_RANGE + .15 : TOUR_RANGE) && (od < .5 || inSight(eye, P) || (U.top && inSight(eye, U.top)));   // its middle or its top in view (the guitar's middle hides behind the bed from some places)
-        if (U.kind !== 'door' && !free) show = false;
+        show = on && od < USE_RANGE + .15 && (od < .5 || inSight(eye, P) || (U.top && inSight(eye, U.top)));   // its middle or its top in view (the guitar's middle hides behind the bed from some places)
         if (show) { c.x = (tmp.x * .5 + .5) * vw; c.y = (1 - (tmp.y * .5 + .5)) * vh - (U.kind === 'door' ? 0 : 40); c.od = od; }
       }
       c.want = show;

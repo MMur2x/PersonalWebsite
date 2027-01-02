@@ -26,6 +26,7 @@ line per test and exit 1 if any failed. Run browser checks one at a time (this P
 - `exit-check.mjs`: every toy leaves the room as it found it (the cube, the guitar with a song on, the record player)
 - `export-check.mjs`: An exported room GLB checked against the one on the site (export-pipeline skill's checklist, for the web)
 - `load-check.mjs`: The loading screen always ends: a hung, missing or failed file, a lost graphics context
+- `invite-check.mjs`: The invitation to walk on the landing page: the button, the second note (or the paper tag) and the sneakers, at seven sizes. They cover nothing, all start the walk, and are gone and still when they should be.
 - `landing-check.mjs`: The landing page (tour stop 0, before the first scroll, not walking): nothing in the room is clickable.
 - `mf-bfcache.mjs`: Walk mode, leave the page (a link), come back with Back: is the joystick still up? (the back/forward cache restores the page as it was)
 - `mf-check.mjs`: Browser checks for the mobile-fixes round (real Edge, phone emulation with touch, and desktop). Exits 1 if any check fails.
@@ -55,6 +56,7 @@ line per test and exit 1 if any failed. Run browser checks one at a time (this P
 - `mf-contrast.mjs`: Text colours on the page, measured with getComputedStyle
 - `mf-stickdiag.mjs`: watch #stick/#hud/#lookpad from the first byte: every moment they become visible, and why
 - `pair.mjs`: Two versions side by side, taking turns in short bursts, so a warm or busy PC slows both alike (use this one to compare frame times)
+- `light-match.mjs`: Is an object lit like the room around it? Brightness, colour, direction, contact shadow and exposure against the surface it stands on, at six hours, lamps on and off. The second half of `/depth-anything`.
 - `pet-bright.mjs`: How bright the pet is against the duvet, hour by hour
 - `rec-measure.mjs`: the record player, measured: how soon the music starts, clicks, levels, frame time
 - `render.mjs`: Render benchmark: GPU cost of the room standing still at a tour stop, with vsync off so the real headroom shows.
@@ -63,6 +65,7 @@ line per test and exit 1 if any failed. Run browser checks one at a time (this P
 
 ## look/: screenshots and renders
 
+- `depth.mjs`: Does an object read as a solid, separate thing standing on its surface? Depth Anything V2 Small's guess from a screenshot against the true depth, and the real gap under it. The first half of `/depth-anything`; shape only, never lighting. The model (95 MB) is kept in the git-ignored `tmp/`.
 - `look-at.mjs`: close-up walk-mode screenshots of points in the room (Blender coordinates), for checking objects by eye
 - `mf-shots.mjs`: Screenshots for the mobile-fixes round (before / after), on phone sizes and desktop, with touch emulation on phones.
 - `og-image.mjs`: The link-preview picture (assets/images/og-room.jpg)
@@ -75,6 +78,7 @@ line per test and exit 1 if any failed. Run browser checks one at a time (this P
 
 ## lib/: shared
 
+- `object.mjs`: One object in the room for `depth.mjs` and `light-match.mjs`: finds it by name, looks at it from three sides, and draws it in software (outline, distance, facing)
 - `lib.mjs`: What the bench scripts share
 - `pw.mjs`: Loads Playwright for the QA scripts in this folder without adding it to the repo's dependencies
 - `serve.mjs`: A local server that behaves like GitHub Pages for this site, so local measurements match the live one

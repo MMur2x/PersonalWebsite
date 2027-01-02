@@ -381,7 +381,7 @@
     exploring = on; root.classList.toggle('exploring', on); exploreY = window.pageYOffset;
     if (on) root.classList.add('walked');   // the walk buttons stop calling for attention once you have tried it
     if (hud) hud.hidden = !on; if (stick) stick.hidden = !on;
-    $$('.dock__walk').forEach(function (b) { b.setAttribute('aria-pressed', on ? 'true' : 'false'); var t = $('span:not(.sheen)', b); if (t) t.textContent = on ? 'Walking' : 'Walk around'; });
+    $$('.dock__walk').forEach(function (b) { b.setAttribute('aria-pressed', on ? 'true' : 'false'); var t = $('.walklabel', b); if (t) t.textContent = on ? 'Walking' : 'Walk around'; });
     if (!on) closeDrawer(true);
   }
   function setExplore(on) {
@@ -483,6 +483,56 @@
   if (soundBtn) soundBtn.addEventListener('click', function () { if (!window.Room || !window.Room.sound) return; var on = window.Room.sound(!window.Room.sound()); paintSound(on); say(on ? 'Sound on' : 'Sound off'); });
   document.addEventListener('room:sound', function (e) { paintSound(!!e.detail.on); });
   $$('[data-explore]').forEach(function (b) { b.addEventListener('click', function () { setExplore(!exploring); }); });
+  /* ------------------------------------------------------------ the invitation to walk, on the landing page: the second sticky note,
+     its drawn arrow, and the paper tag that stands in for both where there is no room. The styles are in site.css. */
+  (function () {
+    var btn = $('.dock__walk'), note = $('#walkInvite'), tag = $('#walkTag'), svg = $('#invitePath'), man = btn && $('.walkman', btn), T = 0;
+    if (!btn) return;
+    [note, tag].forEach(function (b) { if (b) b.addEventListener('click', function () { setExplore(true); var s = $('.dock__walk'); if (s && s.offsetParent) s.focus({ preventScroll: true }); }); });
+    // pointing at the key, or focus on it: the figure steps along faster (same animation, so it never jumps)
+    function pace(k) { if (man && man.getAnimations) man.getAnimations({ subtree: true }).forEach(function (a) { if (a.updatePlaybackRate) a.updatePlaybackRate(k); }); }
+    ['pointerenter', 'focus'].forEach(function (e) { btn.addEventListener(e, function () { pace(1.8); }); });
+    ['pointerleave', 'blur'].forEach(function (e) { btn.addEventListener(e, function () { pace(1); }); });
+    // one quick ring as the walk begins. It is drawn on the page, not in the key: on a phone the key is put away at once
+    document.addEventListener('room:explore', function (e) {
+      if (!e.detail.on || calm || !seat || inAfter) return;
+      var b = document.createElement('span'); b.className = 'walkburst'; b.style.cssText = 'left:' + seat.left + 'px;top:' + seat.top + 'px;width:' + seat.width + 'px;height:' + seat.height + 'px';
+      b.addEventListener('animationend', function () { b.remove(); }); document.body.appendChild(b); setTimeout(function () { b.remove(); }, 900);
+    });
+    var seat = null;
+    btn.addEventListener('click', function () { seat = btn.getBoundingClientRect(); }, true);
+    if (!note || !svg) return;
+    [note, tag].forEach(function (b) { if (b) b.addEventListener('click', function () { seat = btn.getBoundingClientRect(); }, true); });
+    // an element's box as laid out (offsets), so its tilt and its drop do not count
+    function slide(el) { var m = getComputedStyle(el).transform; return m && m !== 'none' ? new DOMMatrix(m).m42 : 0; }   // how far it still has to slide
+    function box(el) { var r = el.parentNode.getBoundingClientRect(), x = r.left + el.offsetLeft, y = r.top + el.offsetTop - slide(el.parentNode); return { l: x, t: y, r: x + el.offsetWidth, b: y + el.offsetHeight }; }   // both notes' offsetParent is .hero__note, which is still sliding in at first
+    function place() {
+      if (root.classList.contains('has-scrolled') || root.classList.contains('exploring')) { late = true; return; }
+      late = false; root.classList.add('walk-measure');   // lays the note out to be measured, unseen, without taking the tag away: taking it away would start its drop again
+      var n = box(note), d = btn.getBoundingClientRect(), first = box(note.previousElementSibling), W = window.innerWidth, bad = [].some.call(document.querySelectorAll('#chev, #steps, #dock, .layer--hero h1, .layer--hero .lede'), function (e) { var q = e.getBoundingClientRect(), dy = slide(e); return q.width && q.left < n.r + 8 && q.right > n.l - 8 && q.top - dy < n.b + 6 && q.bottom - dy > n.t - 10; });
+      root.classList.remove('walk-measure'); var tagged = n.r > W - 14 || n.l < first.r + 4 || bad || d.top - n.b < 16; root.classList.toggle('walk-tagged', tagged);
+      if (tagged) {
+        svg.classList.remove('is-on');
+        // the tag hangs over the key by the string at its right end, and stops short of the round arrow button
+        var c = $('#chev').getBoundingClientRect(), t = tag.offsetWidth, x = d.left + d.width * .72 - t + 12, dock = tag.parentNode.getBoundingClientRect(); if (c.width && c.top < d.top) x = Math.min(x, c.left - 10 - t);
+        tag.style.setProperty('--tx', (Math.max(8, x) - dock.left).toFixed(0) + 'px'); return;
+      }
+      // the arrow: from under the note, a lazy curve down and to the left, ending just above the key's right half
+      var o = note.parentNode.getBoundingClientRect(), x0 = n.l + Math.min(118, (n.r - n.l) * .46) - o.left, y0 = n.b + 5 - o.top, x1 = d.right - 26 - o.left, y1 = d.top - 9 - o.top, h = y1 - y0;
+      if (x0 - x1 < 30) x0 = x1 + 30; var w = x0 - x1, f = function (v) { return v.toFixed(1); };
+      $('.invitepath__line', svg).setAttribute('d', 'M' + f(x0) + ' ' + f(y0) + 'C' + f(x0 + 5) + ' ' + f(y0 + h * .62) + ' ' + f(x1 + w * .52) + ' ' + f(y0 + h * .34) + ' ' + f(x1 + w * .3) + ' ' + f(y0 + h * .4) + 'S' + f(x1 + 1) + ' ' + f(y0 + h * .55) + ' ' + f(x1) + ' ' + f(y1));
+      $('.invitepath__head', svg).setAttribute('d', 'M' + f(x1 - 6.5) + ' ' + f(y1 - 8.5) + 'L' + f(x1) + ' ' + f(y1) + 'L' + f(x1 + 8) + ' ' + f(y1 - 7));
+    }
+    var late = false;   // the page changed size while you were further down or walking: look again when you are back
+    function again() { (calm || root.classList.contains('invite-in') ? arrow : place)(); }
+    window.addEventListener('resize', function () { clearTimeout(T); T = setTimeout(again, 150); });
+    window.addEventListener('scroll', function () { if (late && !root.classList.contains('has-scrolled')) again(); }, { passive: true });
+    // the arrow is drawn once the note has landed. They drop in once (invite-in): back at the top they only fade in
+    function arrow() { place(); if (!root.classList.contains('walk-tagged')) svg.classList.add('is-on'); }
+    [note, tag].forEach(function (b) { if (b) b.addEventListener('animationend', function (e) { if (/Drop$/.test(e.animationName)) { root.classList.add('invite-in'); arrow(); } }); });
+    whenReady(function () { again(); setTimeout(again, 1500); setTimeout(again, 3000); });   // and once more when the heading has slid in
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(place);
+  })();
   if ($('#exploreExit')) $('#exploreExit').addEventListener('click', function () { setExplore(false); });
   function inGame() { return !!(window.Room && window.Room.playing && window.Room.playing()); }   // the cube or the guitar is open: Esc and scrolling belong to it
   var dialogShut = 0;   // the browser closes a dialog on Esc before the page hears the key: that Esc was the dialog's, not a step back out of walking
@@ -555,6 +605,17 @@
     });
     document.addEventListener('visibilitychange', function () { tipClock(!document.hidden); });
     $('#walkTipClose').addEventListener('click', hideTip);
+  }
+  /* the toys, the closet and the pet answer in walk mode only: the first time the tour leaves the landing page, a short line by the
+     Walk around button says so. Once per visit, for 9 seconds, or until you walk in. */
+  var hint = $('#playHint'), hintSeen = false;
+  function endHint() { if (hint) hint.hidden = true; }
+  if (hint) {
+    document.addEventListener('room:landing', function (e) {
+      if (e.detail.on || hintSeen) return;
+      whenReady(function () { if (hintSeen || exploring || inGame()) return; hintSeen = true; hint.hidden = false; hint.textContent = 'Enter walk mode to play with things in the room'; setTimeout(endHint, 9000); });
+    });
+    document.addEventListener('room:explore', function (e) { if (e.detail.on) { hintSeen = true; endHint(); } });
   }
   // the back/forward cache brings a page back exactly as it was left: never come back mid-walk with the stick showing
   window.addEventListener('pagehide', function () { if (exploring && window.Room && window.Room.explore) window.Room.explore(false); });

@@ -565,7 +565,7 @@ function done() { setOrder(0); ctx.hook(null); ctx.exit(); }
 
 if (typeof window !== 'undefined') window.__mrPlay = window.__mrPlay || {};
 if (typeof window !== 'undefined') window.__mrPlay.guitar = {
-  open,
+  open, close,
   debug: {   // for the automated checks
     state: () => game && { id: game.chart.id, lv: game.lv, t: songNow(), over: game.over, paused: game.clock.paused, score: game.sc.score, P: game.sc.P, G: game.sc.G, M: game.sc.M, total: game.notes.length, best: game.sc.best, mult: game.sc.mult, meter: game.sc.meter, failed: game.sc.failed, canFail: game.sc.canFail, hits: game.hits.slice(), screen: ui && ui.root.getAttribute('data-s'), live: A.live.size, late: game.late, lead: game.lead, pos: game.clock.pos, travel: travelTime(game.lv, settings.speed) },
     screen: () => ui && ui.root.getAttribute('data-s'),

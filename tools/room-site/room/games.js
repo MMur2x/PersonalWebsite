@@ -1,7 +1,7 @@
   // room/games.js: the games, loaded the first time you start one. A part of room.src.js, joined into it at build time (build-room.mjs): it shares the
   // closure's variables with the other parts, so it is not a module of its own.
   /* the games: loaded the first time you start one (assets/js/play-cube.js, play-guitar.js) */
-  var PLAY_V = '11';
+  var PLAY_V = '13';
   function loadPlay(k) {
     var P = window.__mrPlay = window.__mrPlay || {};
     if (P[k]) return Promise.resolve(P[k]);
@@ -11,7 +11,7 @@
       document.head.appendChild(s);
     });
   }
-  var playFrom = null, bonus = false, playSong, refocus = null;
+  var playOpen = false, playFrom = null, bonus = false, playSong, refocus = null;
   var music = new MusicLock(), musicH = {};   // one music source at a time: a guitar song pauses a record (it carries on afterwards); a record stops the guitar
   function claimMusic(src, h) { if (h) musicH[src] = h; var p = music.claim(src); if (p && musicH[p] && musicH[p].pause) musicH[p].pause(); }
   function releaseMusic(src) { var r = music.release(src); if (r && musicH[r] && musicH[r].resume) musicH[r].resume(); }
@@ -44,15 +44,22 @@
       exit: function () { stopPlay(); }
     };
     playSong = undefined;
-    loadPlay(U.kind).then(function (mod) { if (playing === U.kind) mod.open(ctx); }, function (e) { if (window.console) console.warn('Mayne\'s Room:', e.message); stopPlay(); });
+    loadPlay(U.kind).then(function (mod) { if (playing === U.kind) { playOpen = true; mod.open(ctx); } }, function (e) { if (window.console) console.warn('Mayne\'s Room:', e.message); stopPlay(); });
     kick();
+  }
+  /* leaving walk mode with something open: the game closes itself the way its own Done / Esc does (its listeners and sounds go,
+     the cube or the guitar goes back in its place, then it calls exit); one still loading never opens */
+  function closePlay() {
+    if (!playing) return; var m = window.__mrPlay && window.__mrPlay[playing];
+    if (playOpen && m && m.close) m.close(); else stopPlay();
   }
   function stopPlay() {
     if (!playing) return;
-    var k = playing; playing = null; playView = null; playDimTo = 0; keys = {}; joy[0] = joy[1] = 0; vel[0] = vel[1] = 0;
+    var k = playing; playing = null; playOpen = false; playView = null; playDimTo = 0; keys = {}; joy[0] = joy[1] = 0; vel[0] = vel[1] = 0;
     root.classList.remove('playing', 'playing-' + k); document.dispatchEvent(new CustomEvent('room:play', { detail: { on: false, kind: k } }));
     var back = chips.filter(function (c) { return c.U.kind === k; })[0];
-    if (back && back.shown) back.el.focus({ preventScroll: true });
+    if (!free) { refocus = null; var W = $('#dock [data-explore]'); if (W) W.focus({ preventScroll: true }); }   // it closed because you left walk mode: its chip is gone, so focus goes to the button that brings you back
+    else if (back && back.shown) back.el.focus({ preventScroll: true });
     else if (back) { refocus = { c: back, until: performance.now() + 3000 }; if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); }   // its chip shows once the camera is back: focus goes there then
     else if (playFrom && playFrom.focus && document.contains(playFrom)) playFrom.focus({ preventScroll: true });
     kick();

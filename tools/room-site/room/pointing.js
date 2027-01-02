@@ -1,15 +1,21 @@
   // room/pointing.js: what is under the pointer, within reach and not behind furniture. A part of room.src.js, joined into it at build time (build-room.mjs): it shares the
   // closure's variables with the other parts, so it is not a module of its own.
   /* pointing: what is under the pointer (or the middle of the screen), within reach, and not behind furniture */
+  /* the one rule for playing with things: only in walk mode. The cube, the guitar, the record player, the closet doors and the pet
+     do nothing during the tour. The pinboard is not a toy: it is its hotspot's target (the same as its dot), so it answers in both.
+     Everything asks canUse, and so this: a click, a tap, a press, Enter, the pointer's glow, the chips and the pet's tag. */
+  function canInteract(U) { return free || (!!U && U.kind === 'board'); }
   function canUse(U) {
+    if (!canInteract(U)) return false;
     if (!ready || playing || landing || document.body.classList.contains('dim') || document.querySelector('dialog[open]')) return false;
     if (U.kind === 'door') return !focus;
     if (U.kind === 'board') return !focus && !boardOpen;   // the pinboard: from the tour too, until its drawer is open (then its cards are the targets)
-    if (U.kind === 'pets') return settled && !focus && !boardOpen && !!U.meshes.length;   // the pet on the bed: from the tour and while walking
-    return free && !focus;   // the cube and the guitar: walking only
+    if (U.kind === 'pets') return settled && !focus && !boardOpen && !!U.meshes.length;   // the pet on the bed
+    return !focus;
   }
   function pickAt(x, y) {
     if (!useList.length || !cur) return null;
+    var L = pickTry(x, y); if (L) return L;   // a "Try me" label is drawn on top of the room: a press on it is a press on its toy, from any distance
     ndc.set(x / VW * 2 - 1, -(y / VH) * 2 + 1); ray.setFromCamera(ndc, camera);
     var best = null;
     for (var i = 0; i < useList.length; i++) {

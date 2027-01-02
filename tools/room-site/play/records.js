@@ -516,7 +516,7 @@ function remote(cmd) {
 
 if (typeof window !== 'undefined') window.__mrPlay = window.__mrPlay || {};
 if (typeof window !== 'undefined') window.__mrPlay.records = {
-  open, remote,
+  open, close, remote,
   debug: {   // for the automated checks
     state: () => deck && { idx: deck.idx, id: deck.record && deck.record.id, state: deck.state, t: deck.t, audio: A ? A.time() : 0, paused: A ? A.el.paused : true, speed: deck.speed, rate: A ? A.el.playbackRate : 1, dur: deck.dur, playAll: deck.playAll, screen: ui && ui.root.getAttribute('data-s'), arm: V.arm, armTo: V.armTo, lift: V.lift, w: V.w, spin: V.spinTo, active, needle: A && A.needle, art: G3 && G3.art && G3.art.id },
     choose: i => choose(i), act, setSpeed, close, remote, settings,
