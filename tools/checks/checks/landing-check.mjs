@@ -60,7 +60,6 @@ ok((phone ? "tapping" : "clicking") + " the objects does nothing (no door, game 
 await p.keyboard.press("Enter"); await wait(400);
 const se = await state();
 ok("Enter does nothing to the room", !se.playing && !se.doors[0] && !se.doors[1] && !se.drawer, se);
-ok("use() is refused for every object", await ev(() => Object.keys(__room.uses).every(k => !__room.use(k))));
 
 // Tab: the page's own controls only, never the room
 await ev(() => { document.activeElement && document.activeElement.blur && document.activeElement.blur(); window.scrollTo(0, 0); });
@@ -81,9 +80,9 @@ await until(() => !Room.landing(), 4000); await wait(phone ? 4500 : 3500);
 const s1 = await seen();
 ok("one scroll step ends the landing page", !s1.landing && !s1.cls, s1);
 ok("the dots come back (and are not aria-hidden)", s1.spots > 0 && !s1.hiddenSpots, s1);
-ok("Try me comes back at the desk (the cube)", s1.tryme > 0, s1);
-ok("the objects can be used again (a door from the tour)", await ev(() => __room.use("doorL"))); await wait(1200); ok("... and the door opens", await ev(() => __room.uses.doorL.open));
-await wait(900); await ev(() => __room.use("doorL")); await wait(900);
+ok("in the tour there is still no Try me (those are for walk mode)", s1.tryme === 0, s1);
+const tries = await ev(() => { let n = 0; for (const k of ["doorL", "cube", "guitar", "records"]) { const U = __room.uses[k], v = U.center.clone().project(__room.camera); if (v.z > 1 || Math.abs(v.x) > .95 || Math.abs(v.y) > .95) continue; n++; document.querySelector("canvas").dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: (v.x * .5 + .5) * innerWidth, clientY: (1 - (v.y * .5 + .5)) * innerHeight })); } return n; }); await wait(1500);
+ok("clicking the toys in the tour does nothing: they are for walk mode", tries > 0 && await ev(() => !Room.playing() && !__room.uses.doorL.open && !__room.uses.doorR.open), { tries });
 await shot("tour-stop1");
 
 // back to the very top: hidden again

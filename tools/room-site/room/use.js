@@ -3,8 +3,8 @@
   /* ------------------------------------------------------------ things you can use: the closet doors, the Rubik's cube, the guitar.
      Each is its own node in room.glb with its own materials (so only it lights up when you point at it). You point at it
      (within about 1.8 m when walking) and click, tap or press Enter. Hit tests run on pointer moves and clicks, and while
-     the camera moves at most every 150 ms, never every frame. The doors also work from the tour; the cube and the guitar
-     start only while you walk around. While a game is open every walking control is off; leaving it puts them back. */
+     the camera moves at most every 150 ms, never every frame. All of it only while you walk around (canInteract in
+     room/pointing.js). While a game is open every walking control is off; leaving it puts them back. */
   var USE_NODES = { closet_door_L: 'doorL', closet_door_L_in: 'doorL', closet_door_R: 'doorR', closet_door_R_in: 'doorR', rubik: 'cube', guitar: 'guitar',
     record_player: 'records', record_player_platter: 'records', record_player_disc: 'records', record_player_label: 'records', record_player_arm: 'records', records: 'records',   // records: the turntable and the crate of records beside it
     projects: 'board' };   // the pinboard: pointing at it glows it grey like the toys, and clicking it opens its drawer (the same as its dot)
@@ -79,6 +79,7 @@
     d.open = want; d.from = d.a; d.to = to; d.t = 0; d.dur = calm ? .25 : (want ? OPEN_DUR : SHUT_DUR);
     creak(want); kick(); return true;
   }
+  function shutDoors() { ['doorL', 'doorR'].forEach(function (k) { var d = uses[k]; if (d && d.open) toggleDoor(d); }); }   // leaving walk mode
   function doorStep(dt) {
     var moving = false;
     for (var k in uses) {

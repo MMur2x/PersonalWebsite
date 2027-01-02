@@ -1,5 +1,6 @@
 // The pet on the bed in a real browser, the way a visitor meets it: mouse, touch or keys only.
 //   node checks/pets-check.mjs <url> [shotsDir] [--phone] [--calm] [--frames]
+// The tag, hovering and clicking are for walk mode: in the tour he is only there to look at.
 // --phone 390x844 (touch); --calm: reduced motion; --frames: also measures the frame time with the pet against the record player
 // spinning (Room.bench, 4 s each).
 // Checks: Osiris loads after the room's first view and from his own GLB (under 400 KB); asleep, breathing; the tag ("My cat:
@@ -52,17 +53,24 @@ ok("he faces you: the face points within 35° of the doorway (where a visit star
 ok("asleep: eyes shut, head down, breathing", st.wake < .05 && st.open < .05 && st.anims.includes("breathe"), { wake: st.wake, open: st.open, anims: st.anims });
 ok("not a hotspot: no dot for it, the found total is still 19", await ev(() => !document.querySelector('.spot[data-spot*="pet"]') && /of 19/.test((document.querySelector(".found, [data-found], .hud") || document.body).textContent)));
 
-/* ---- the tour stop at the bed: the tag */
+/* ---- the tour: no tag, and clicking him does nothing. Walking, beside the bed: the tag */
 await ev(() => Room.goTo(4)); await wait(calmM ? 1500 : 4000);
+const inTour = await ev(() => { const v = __room.uses.pet.center.clone().project(__room.camera), x = (v.x * .5 + .5) * innerWidth, y = (1 - (v.y * .5 + .5)) * innerHeight, t = document.querySelector(".pettag"); document.querySelector("canvas").dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: x, clientY: y })); return { on: t.classList.contains("is-on"), shown: getComputedStyle(t).visibility !== "hidden" && getComputedStyle(t).display !== "none", seen: v.z < 1 && Math.abs(v.x) < 1 && Math.abs(v.y) < 1 }; }); await wait(900);
+ok("in the tour he is there but there is no tag, and a click on him does nothing", inTour.seen && !inTour.on && !inTour.shown && !(await ev(() => Room.playing())), inTour);
+// walk to the foot of the bed and look at him from there
+const atBed = async ms => { await ev(() => { if (!Room.exploring()) Room.explore(true); }); await wait(1300); await ev(() => { const c = __room.uses.pet.center; let best = null; for (const r of [1.9, 2.1, 2.3, 2.6, 1.7]) { for (const a of [0, .15, -.15, .3, -.3, .5, -.5]) { const t = Math.atan2(4.0 - c.x, 4.5 - c.z) + a, x = c.x + Math.sin(t) * r, z = c.z + Math.cos(t) * r, q = __room.collide(x, z); if (Math.hypot(q[0] - x, q[2] - z) < 1e-6) { best = [x, z]; break; } } if (best) break; }
+  const dx = c.x - best[0], dz = c.z - best[1]; __room.place(best[0], best[1], Math.atan2(dx, -dz), -Math.atan2(1.6 - c.y, Math.hypot(dx, dz)) * .8); }); await wait(ms); };
+await atBed(calmM ? 1200 : 2500);
 await until(() => __mrPlay.pets.state().tag, 6000);
 const T = await ev(() => { const t = document.querySelector(".pettag"), r = t.firstChild.getBoundingClientRect(), pen = t.querySelector(".pettag__pen").getBoundingClientRect();
   const others = [...document.querySelectorAll(".playchip.is-on > span, .spot.is-on, .boardcard.is-on")].map(e => e.getBoundingClientRect()).filter(o => o.width && o.right > r.left && o.left < r.right && o.bottom > r.top && o.top < r.bottom);
-  return { on: t.classList.contains("is-on"), chip: t.querySelector(".pettag__txt").textContent, hint: t.querySelector("[data-hint]").textContent, pen: [Math.round(pen.width), Math.round(pen.height)], label: t.querySelector(".pettag__pen").getAttribute("aria-label"), overlaps: others.length,
+  return { on: t.classList.contains("is-on"), chip: t.querySelector(".pettag__txt").textContent, hint: t.querySelector("[data-hint]").textContent, h: Math.round(t.querySelector('.pettag__chip').getBoundingClientRect().height), pen: [Math.round(pen.width), Math.round(pen.height)], label: t.querySelector(".pettag__pen").getAttribute("aria-label"), overlaps: others.length,
     bg: getComputedStyle(t.querySelector(".pettag__chip")).backgroundColor }; });
 ok("the tag reads 'My cat: Osiris' with '" + (touch ? "Tap" : "Click") + " to change pets!' under it", T.on && T.chip === "My cat: Osiris" && T.hint === (touch ? "Tap" : "Click") + " to change pets!", T);
+ok("the tag is small: a chip under 32 px high", T.h < 32, T.h);
 ok("the pencil is 44x44 and labelled 'Rename your pet'", T.pen[0] >= 44 && T.pen[1] >= 44 && T.label === "Rename your pet", T.pen);
 ok("the tag sits on no other chip or dot", T.overlaps === 0, T.overlaps);
-await shot("tour");
+await shot("bed");
 
 /* ---- hover wakes him (a mouse) */
 const petXY = () => ev(() => { const v = __room.uses.pet.center.clone().project(__room.camera); return [(v.x * .5 + .5) * innerWidth, (1 - (v.y * .5 + .5)) * innerHeight]; });
@@ -95,7 +103,7 @@ ok("the name is only ever text", await ev(() => !document.querySelector(".pettag
 if (!touch) {
   const [x, y] = await petXY(); await p.mouse.move(x, y); await p.mouse.down(); for (let i = 1; i <= 8; i++) { await p.mouse.move(x + i * 14, y); await wait(16); } await p.mouse.up(); await wait(600);
   ok("a drag that starts on the pet opens nothing", !(await ev(() => !!Room.playing())));
-  await ev(() => Room.goTo(4)); await wait(1500);
+  await atBed(1500);
 }
 
 /* ---- the picker: the hint opens it */
@@ -134,7 +142,7 @@ for (const [sp, model] of [["chameleon", "chameleon"], ["snake", "snake"], ["ham
   await click('.petui [data-tab="' + sp + '"]');
   await until(m => __mrPlay.pets.state().model === m && !__mrPlay.pets.state().loading, 20000, 100, model); await wait(1000);
   st = await S(); ok("the " + sp + " tab: its own model and options, the name kept", st.model === model && st.pet.name === "Biscuit", st.pet);
-  if (sp !== "hamster") { await press("Escape"); await until(() => !Room.playing(), 6000); await wait(800); fe = await faceErr(); ok("the " + sp + " faces you too", fe.doorway <= 35 && fe.bedStop <= 35, fe); await tagStill(); await click(".pettag [data-hint]"); await until(() => !!document.querySelector(".petui"), 10000); await wait(600); }
+  if (sp !== "hamster") { await press("Escape"); await until(() => !Room.playing(), 6000); await wait(800); fe = await faceErr(); const most = sp === "chameleon" ? 65 : 35; ok("the " + sp + (most > 35 ? " stands side-on, its head your way (within 65°; an eye looks at you)" : " faces you too"), fe.doorway <= most && fe.bedStop <= most, fe); await tagStill(); await click(".pettag [data-hint]"); await until(() => !!document.querySelector(".petui"), 10000); await wait(600); }
   await shot(sp);
 }
 ok("the hamster has the four patterns", await ev(() => [...document.querySelectorAll('.petui [data-k="pattern"]')].map(b => b.textContent).join()) === "None,Banded,Dominant spot,Roan");
@@ -176,13 +184,13 @@ if (drawer) {
 const occ = await ev(() => { const c = __room.uses.pet.center; return __room.OCC.filter(o => c.x > o[0] - .05 && c.x < o[3] + .05 && c.z > o[2] - .05 && c.z < o[5] + .05 && (o[3] - o[0] < .8 || o[5] - o[2] < .8)).length; });
 ok("the pet adds no wall: only the bed's own box is under it (no pet-sized box)", occ === 0, occ);
 if (calmM) {
-  await ev(() => Room.goTo(4)); await wait(8000);
+  await atBed(8000);
   st = await S(); ok("reduced motion: only the breathing (no ear, tail or other idle clips)", st.anims.every(a => a === "breathe" || a === "lift" || a === "eyes"), st.anims);
 }
 
 /* ---- frame time: the pet against the record player spinning */
 if (frames) {
-  await ev(() => Room.goTo(4)); await wait(3000);
+  await atBed(3000);
   const pet = await ev(() => Room.bench(4));
   await ev(() => { __room.scene.traverse(o => { if (o.userData && o.userData.petGroup) o.visible = false; }); });
   await ev(() => Room.explore(true)); await wait(1300);

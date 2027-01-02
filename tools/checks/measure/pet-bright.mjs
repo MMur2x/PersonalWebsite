@@ -1,5 +1,6 @@
 // The pet against the duvet it lies on, at several hours: each hour renders the same view twice, with the pet and
 // without, so the pixels it covers are known exactly; prints the pet's mean brightness over the duvet's in those pixels.
+// srgb is the pet's plain average on screen, 0-255 (the grey cat should be about 110-140 by day: 200 is washed out).
 // The ratio should stay about the same at every hour (the pet lit like the room around it).
 //   node measure/pet-bright.mjs <url with ?debug> [--phone] [--hours=22.5,6.5,9,12.5,17.5,19.5] [--shots=dir]
 import sharp from "sharp";
@@ -25,8 +26,8 @@ for (const h of hours) {
   const A = await shot(true), B = await shot(false); await ev(() => __mrPlay.pets.debugVisible && __mrPlay.pets.debugVisible(true));
   if (shots) { await sharp(A).toFile(`${shots}/pet-${h}.png`); }
   const a = await sharp(A).removeAlpha().raw().toBuffer(), bb = await sharp(B).removeAlpha().raw().toBuffer(), la = toLum(a), lb = toLum(bb);
-  let sa = 0, sb = 0, n = 0; for (let i = 0; i < la.length; i++) { const d = Math.abs(a[i * 3] - bb[i * 3]) + Math.abs(a[i * 3 + 1] - bb[i * 3 + 1]) + Math.abs(a[i * 3 + 2] - bb[i * 3 + 2]); if (d > 24) { sa += la[i]; sb += lb[i]; n++; } }
-  rows.push({ hour: h, px: n, pet: +(sa / n).toFixed(4), duvet: +(sb / n).toFixed(4), ratio: +(sa / sb).toFixed(3) });
+  let sa = 0, sb = 0, n = 0, sg = 0; for (let i = 0; i < la.length; i++) { const d = Math.abs(a[i * 3] - bb[i * 3]) + Math.abs(a[i * 3 + 1] - bb[i * 3 + 1]) + Math.abs(a[i * 3 + 2] - bb[i * 3 + 2]); if (d > 24) { sa += la[i]; sb += lb[i]; sg += (a[i * 3] + a[i * 3 + 1] + a[i * 3 + 2]) / 3; n++; } }
+  rows.push({ hour: h, px: n, srgb: Math.round(sg / n), pet: +(sa / n).toFixed(4), duvet: +(sb / n).toFixed(4), ratio: +(sa / sb).toFixed(3) });
 }
 console.table(rows);
 await b.close();

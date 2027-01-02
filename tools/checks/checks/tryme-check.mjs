@@ -1,6 +1,6 @@
 // "Try me" above the cube, the guitar and the record player.
 //   node checks/tryme-check.mjs <url> [shotsDir] [--phone]
-// Checks: each label shows above its toy in the tour and while walking (arrow just above the toy, centred on it), from anywhere
+// Checks: no label in the tour (the toys are for walk mode; clicking one there does nothing); each label shows above its toy while walking (arrow just above the toy, centred on it), from anywhere
 // in the room: far away and behind furniture too; it goes once that toy's "Click to play" chip shows; it never overlaps a chip,
 // a dot, the pet tag or the page's panels; it is a hint only (aria-hidden, no pointer); it floats (not with reduced motion); playing a toy removes its
 // label for the rest of the visit (also after a reload). No console errors.
@@ -42,7 +42,7 @@ const look = () => ev(TOYS => {
     const U = __room.uses[k], v = (U.peak || U.top).clone().project(__room.camera), top = [(v.x * .5 + .5) * innerWidth, (1 - (v.y * .5 + .5)) * innerHeight];
     const chip = [...document.querySelectorAll(".playchip.is-on")].find(c => (k === "cube" ? /cube/i : k === "guitar" ? /guitar/i : /record/i).test(c.getAttribute("aria-label")));
     const box = { l: Math.min(lab.l, arr.l), t: Math.min(lab.t, arr.t), r: Math.max(lab.r, arr.r), b: Math.max(lab.b, arr.b) }, below = el.classList.contains("is-below");
-    out[k] = { on, box, top, below, arrowTop: Math.round(arr.t - top[1]), arrowGap: Math.round(top[1] - arr.b), stem: Math.round(el.querySelector(".tryme__stem").getBoundingClientRect().height), dx: Math.round((arr.l + arr.r) / 2 - top[0]), chipTop: chip ? Math.round(chip.firstElementChild.getBoundingClientRect().top) : null,
+    out[k] = { on, w: Math.round(lab.r - lab.l), h: Math.round(lab.b - lab.t), box, top, below, arrowTop: Math.round(arr.t - top[1]), arrowGap: Math.round(top[1] - arr.b), stem: Math.round(el.querySelector(".tryme__stem").getBoundingClientRect().height), dx: Math.round((arr.l + arr.r) / 2 - top[0]), chipTop: chip ? Math.round(chip.firstElementChild.getBoundingClientRect().top) : null,
       overlaps: on ? others.filter(o => hit(box, o[1])).map(o => o[0]) : [], aria: el.getAttribute("aria-hidden"), pe: getComputedStyle(el).pointerEvents };
   }
   for (const a of TOYS) for (const c of TOYS) if (a < c && out[a] && out[c] && out[a].on && out[c].on && hit(out[a].box, out[c].box)) out[a].overlaps.push("Try me " + c);
@@ -53,26 +53,17 @@ const placed = L => TOYS.every(k => !L[k] || !L[k].on || (L[k].below ? L[k].arro
 
 ok("three labels, hints only (aria-hidden, no pointer events), none on the landing page", await ev(() => Room.landing() && document.querySelectorAll(".tryme").length === 3 && [...document.querySelectorAll(".tryme")].every(e => e.getAttribute("aria-hidden") === "true" && getComputedStyle(e).pointerEvents === "none" && !e.classList.contains("is-on"))));
 
-// the tour: every stop, which labels show
-const tour = {}; let allTourClean = true, allTourPlaced = true;
+// the tour: no label at any stop or in between, and clicking a toy does nothing
+const ever = {}; let clicked = 0, started = [];
 for (const s of [1, 2, 3, 4]) {
   await ev(s => Room.goTo(s), s); await wait(phone ? 4500 : 3500);
-  const L = await look(); tour[s] = TOYS.filter(k => L[k] && L[k].on);
-  if (!clean(L)) { allTourClean = false; console.log("  overlap at stop " + s, JSON.stringify(TOYS.map(k => L[k] && [k, L[k].overlaps]))); }
-  if (!placed(L)) { allTourPlaced = false; console.log("  placement at stop " + s, JSON.stringify(TOYS.map(k => L[k] && L[k].on && [k, L[k].arrowGap, L[k].dx]))); }
-  if (tour[s].length) await shot("tour-stop" + s);
+  const L = await look(); TOYS.forEach(k => { if (L[k] && L[k].on) ever[k] = (ever[k] || 0) + 1; });
+  const n = await ev(TOYS => { let n = 0; for (const k of TOYS) { const v = __room.uses[k].center.clone().project(__room.camera); if (v.z > 1 || Math.abs(v.x) > .95 || Math.abs(v.y) > .95) continue; n++; document.querySelector("canvas").dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: (v.x * .5 + .5) * innerWidth, clientY: (1 - (v.y * .5 + .5)) * innerHeight })); } return n; }, TOYS);
+  clicked += n; await wait(1000); const pl = await ev(() => Room.playing()); if (pl) started.push(pl);
 }
-// between the stops too: the whole scroll in small steps, which labels ever show, and which toys are ever on screen
-const ever = {}, seenEver = {};
-for (let f = .02; f <= .96; f += .03) {
-  await ev(f => { const max = document.getElementById("film").offsetHeight - innerHeight; window.scrollTo(0, f * max); }, f); await wait(700);
-  const t = await ev(TOYS => __room.tries().map(x => { const U = __room.uses[x.key], v = (U.peak || U.top).clone().project(__room.camera); return { ...x, scr: v.z < 1 && v.z > -1 && Math.abs(v.x) < .92 && Math.abs(v.y) < .9 }; }), TOYS);
-  t.forEach(x => { if (x.on) ever[x.key] = (ever[x.key] || 0) + 1; if (x.scr) seenEver[x.key] = (seenEver[x.key] || 0) + 1; });
-}
-console.log("  labels over the whole scroll (steps shown):", JSON.stringify(ever), " steps each toy is on screen:", JSON.stringify(seenEver));
-ok("in the tour every toy that comes on screen gets its label, at any distance (the stops: " + JSON.stringify(tour) + ")", TOYS.every(k => !seenEver[k] || ever[k]) && Object.keys(ever).length >= Math.min(2, Object.keys(seenEver).length), { stops: tour, ever, seenEver });
-ok("in the tour the arrows sit just above their toys (8-75 px, centred; a lifted label's stem reaches down to there)", allTourPlaced);
-ok("in the tour no label overlaps a chip, dot, the pet tag or a panel", allTourClean);
+for (let f = .02; f <= .96; f += .06) { await ev(f => { const max = document.getElementById("film").offsetHeight - innerHeight; window.scrollTo(0, f * max); }, f); await wait(500); (await ev(() => __room.tries())).forEach(x => { if (x.on) ever[x.key] = (ever[x.key] || 0) + 1; }); }
+ok("in the tour no toy has a label, at any stop or in between", !Object.keys(ever).length, ever);
+ok("in the tour clicking a toy does nothing (" + clicked + " tried)", clicked > 0 && !started.length, started);
 const floatAnim = await ev(() => getComputedStyle(document.querySelector(".tryme__float")).animationName);
 ok("the labels float (a slow up-and-down)", floatAnim === "tryFloat", floatAnim);
 
@@ -88,13 +79,13 @@ for (const k of TOYS) {
   await shot("walk-" + k);
   const at = await near(k, [4.2, 3.8, 3.5]); await wait(1800);
   const F = await look(), f = F[k];
+  ok("the " + k + "'s label is small (at most 64 x 30 px)", f && f.w <= 64 && f.h <= 30, f && [f.w, f.h]);
   ok("walking, " + (at ? at[2] : "?") + " m from the " + k + " (out of reach): its label shows, clear of everything, no chip", at && f && f.on && f.chipTop === null && !f.overlaps.length && placed(F), f && { on: f.on, below: f.below, chipTop: f.chipTop, gap: f.arrowGap, stem: f.stem, dx: f.dx, overlaps: f.overlaps });
   await shot("far-" + k);
 }
 
 // behind furniture: the camera (the room's debug view, window.__cam) low beside the bed, looking across it at the record player,
 // where the furniture is between the eye and both the player's middle and its top. The label still shows.
-await ev(() => Room.explore(false)); await ev(() => Room.goTo(4)); await wait(3500);
 const rp = await ev(() => { const c = __room.uses.records.center; return [c.x, c.y, c.z]; });
 let hid = null;
 for (const y of [.62, .55, .48, .7]) { for (const x of [3.25, 3.6, 2.9]) {
@@ -121,7 +112,7 @@ for (const k of TOYS) {
   ok("after playing the " + k + " its label is gone (remembered for the visit)", !L[k].on && stored === "1", { on: L[k].on, stored });
 }
 await p.reload({ waitUntil: "load" }); await p.waitForFunction(() => window.Room && Room.ready && Room.ready() && window.__room, { timeout: 180000 }); await wait(2500);
-await ev(() => Room.goTo(1)); await wait(4000);
+await ev(() => Room.explore(true)); await wait(2000); await near("cube", [3.5, 3, 2.5]); await wait(1500);
 ok("after a reload (same visit) the played toys keep no label", await ev(() => __room.tries().every(t => !t.on && t.tried)));
 
 // reduced motion: no float

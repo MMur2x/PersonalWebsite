@@ -68,13 +68,10 @@ await ev(() => __room.use("doorL")); await wait(1200);
 const tr = await ev(() => { const d = __room.uses.doorL, w = __room.walker(), tip = [d.hinge[0] + Math.sin(d.a0 + d.sign * d.a) * d.len, d.hinge[1] + Math.cos(d.a0 + d.sign * d.a) * d.len]; const vx = tip[0] - d.hinge[0], vz = tip[1] - d.hinge[1], t = Math.max(0, Math.min(1, ((w.pos[0] - d.hinge[0]) * vx + (w.pos[2] - d.hinge[1]) * vz) / (vx * vx + vz * vz))); return { deg: d.a * 180 / Math.PI, dist: Math.hypot(w.pos[0] - d.hinge[0] - vx * t, w.pos[2] - d.hinge[1] - vz * t) }; });
 ok("standing in the door's way: it stops short (or stays shut), never through you", tr.deg < 100 && tr.dist > .2, tr);
 await ev(() => { if (__room.uses.doorL.open) __room.use("doorL"); }); await wait(900);
-// tour mode: the doors still work (past the landing page: at the very top nothing in the room reacts)
-await ev(() => { Room.explore(false); }); await wait(1500);
-ok("on the landing page (top of the tour) the doors do not open", await ev(() => Room.landing() && !__room.use("doorR") && !__room.uses.doorR.open));
-await ev(() => Room.goTo(1)); await wait(2500);
-ok("doors work from the tour too", await ev(() => { const r = __room.use("doorR"); return r; }));
-await wait(1000); await ev(() => __room.use("doorR")); await wait(900);
-ok("the cube and the guitar do not start from the tour", !(await ev(() => __room.use("cube"))) && !(await ev(() => __room.use("guitar"))));
+// leaving walk mode shuts the doors (in the tour nothing in the room reacts: landing-check and tryme-check click the toys there)
+await ev(() => __room.use("doorR")); await wait(1000); const wasOpen = await ev(() => __room.uses.doorR.open);
+await ev(() => Room.explore(false)); await wait(2000);
+ok("leaving walk mode shuts an open door", wasOpen && await ev(() => !__room.uses.doorR.open && !__room.uses.doorL.open && __room.uses.doorR.a < .01), { wasOpen });
 
 /* ---- the Rubik's cube */
 const cubeIdle = (ms = 15000) => p.waitForFunction(() => window.__mrPlay && __mrPlay.cube && !__mrPlay.cube.debug().busy, { timeout: ms, polling: 100 }).then(() => wait(150));   // every queued turn done (~0.5 s a turn)

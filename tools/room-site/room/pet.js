@@ -10,7 +10,7 @@
     loadPlay('pets').then(function (mod) {
       mod.init({
         T: { Group: Group, Mesh: Mesh, SphereGeometry: SphereGeometry, PlaneGeometry: PlaneGeometry, MeshBasicMaterial: MeshBasicMaterial, MeshStandardMaterial: MeshStandardMaterial,
-             CanvasTexture: CanvasTexture, SRGBColorSpace: SRGBColorSpace, Color: Color, Vector2: Vector2, Vector3: Vector3, Quaternion: Quaternion, Box3: Box3,
+             CanvasTexture: CanvasTexture, Data3DTexture: Data3DTexture, RedFormat: RedFormat, UnsignedByteType: UnsignedByteType, LinearFilter: LinearFilter, LinearMipmapLinearFilter: LinearMipmapLinearFilter, RepeatWrapping: RepeatWrapping, SRGBColorSpace: SRGBColorSpace, Color: Color, Vector2: Vector2, Vector3: Vector3, Quaternion: Quaternion, Box3: Box3,
              AnimationMixer: AnimationMixer, LoopOnce: LoopOnce, LoopRepeat: LoopRepeat },
         scene: scene, camera: camera, calm: calm, gltf: gltfLoader, kick: function () { dirty = true; kick(); },
         audio: audio, out: function () { return SND.output(); }, sound: function () { return SND.on; }, sfx: SFX,
@@ -19,6 +19,7 @@
         register: function (U) { uses[U.key] = U; useList.push(U); return U; },
         use: function () { return use(uses.pet); },
         usable: function () { return !!uses.pet && canUse(uses.pet); },
+        scale: function (d) { return labelScale(d); },   // the tag's size: the same rule as the "Try me" labels
         inSight: function (P) { return inSight(eye, P); },
         hook: function (f) { hooks.petIdle = f; kick(); },
         onPlace: function (f) { petPlace = f; },

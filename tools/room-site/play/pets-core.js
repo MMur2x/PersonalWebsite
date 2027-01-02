@@ -12,36 +12,36 @@ const C = (id, name, base, dark, light, extra) => ({ id, name, base, dark, light
 export const SPECIES = {
   cat: {
     word: 'cat', label: 'Cat', ages: [['kitten', 'Kitten'], ['adult', 'Adult']], sleeps: true, eyelids: true, pupil: 'slit', eye: '#7fb53f', nose: '#6f6a6d',
-    colors: [C('black', 'Black', '#1d1b1a', '#0e0d0d', '#ebe5da'), C('orange', 'Orange', '#c8742f', '#93501e', '#efe3cf'), C('grey', 'Grey', '#7d8288', '#565a60', '#e9e5de'),
-      C('brown', 'Brown', '#6b4630', '#462c1d', '#ece3d4'), C('white', 'White', '#e9e4da', '#c9c1b4', '#8d9096')],   // light: the One-spot patch (white on a dark coat, grey on white)
+    colors: [C('black', 'Black', '#1d1b1a', '#0e0d0d', '#ebe5da', { pale: '#2b2827' }), C('orange', 'Orange', '#c8742f', '#8a4517', '#efe3cf', { pale: '#e6b680' }), C('grey', 'Grey', '#6f757c', '#3f444a', '#e9e5de', { pale: '#9aa0a6' }),
+      C('brown', 'Brown', '#6b4630', '#382215', '#ece3d4', { pale: '#987254' }), C('white', 'White', '#e9e4da', '#b9b0a2', '#8d9096', { pale: '#f4f0e8' })],   // light: the One-spot patch (white on a dark coat, grey on white)
     patterns: [['none', 'None'], ['spot', 'One spot'], ['stripes', 'Stripes'], ['spots', 'Spots']],
     model: o => (o.age === 'kitten' ? 'cat_kitten' : 'cat_adult'), sound: 'purr'
   },
   dog: {
     word: 'dog', label: 'Dog', ages: [['puppy', 'Puppy'], ['adult', 'Adult']], coats: [['short', 'Short hair'], ['long', 'Long hair']], sleeps: true, eyelids: true, pupil: 'round', eye: '#5a3a22', nose: '#1f1a18',
-    colors: [C('black', 'Black', '#1c1a19', '#0f0e0d'), C('grey', 'Grey', '#8a8b8c', '#6a6b6d'), C('white', 'White', '#ebe6dc', '#cfc7ba'),
-      C('blonde', 'Blonde', '#d9b27a', '#b98f58'), C('brown', 'Brown', '#5e3a26', '#432819')],
+    colors: [C('black', 'Black', '#1c1a19', '#0f0e0d', null, { pale: '#2a2726' }), C('grey', 'Grey', '#808285', '#5c5e61', null, { pale: '#a3a5a8' }), C('white', 'White', '#ebe6dc', '#cbbfa9', null, { pale: '#f5f1e9' }),
+      C('blonde', 'Blonde', '#c9923f', '#a8742e', null, { pale: '#e0b878' }), C('brown', 'Brown', '#5e3a26', '#432819', null, { pale: '#7d543a' })],
     patterns: [['none', 'None'], ['dogspots', 'All over']], patternLabel: 'Spots',
     model: o => 'dog_' + (o.age === 'puppy' ? 'puppy' : 'adult') + (o.coat === 'long' ? '_long' : ''), sound: 'sigh'
   },
   chameleon: {
     word: 'chameleon', label: 'Chameleon', sleeps: false, eyelids: false, pupil: 'pin', eye: null, nose: null,
-    colors: [C('veiled', 'Veiled green', '#5f9a3a', '#d8c24a', '#c9a46a', { casque: 1 }), C('nosybe', 'Nosy Be blue', '#2f8fa4', '#2a6f86', '#a9d9d4', { casque: 0 }),
-      C('ambilobe', 'Ambilobe red', '#c4452f', '#e08a3a', '#e3b07a', { casque: 0 })],
+    colors: [C('veiled', 'Veiled green', '#4f9a2e', '#e0b02c', '#c8d86a', { casque: 1, accent: '#1f8a78' }), C('nosybe', 'Nosy Be blue', '#25a0b0', '#1f5f9c', '#b6e6dc', { casque: 0, accent: '#4fc98e' }),
+      C('ambilobe', 'Ambilobe red', '#bf3a26', '#3f8f4a', '#ecc690', { casque: 0, accent: '#e08a3a' })],
     patterns: [['cham', 'Natural']], fixedPattern: true,
     model: () => 'chameleon', sound: null
   },
   snake: {
     word: 'snake', label: 'Snake', sleeps: false, eyelids: false, pupil: 'round', eye: '#1d1a14', nose: null,
-    colors: [C('green', 'Dark green', '#4a5a2c', '#1b1d14', '#c9b98a', { accent: '#c9902f', belly: '#c9b98a', eye: '#4a4526' }),
-      C('corn', 'Corn orange-red', '#d9772f', '#b2341f', '#e8e0d0', { accent: '#1a1310', belly: '#e8e0d0', eye: '#b8562a' }),   // corn snakes: a round pupil in an orange-red iris
+    colors: [C('green', 'Green', '#4fb52c', '#2c7d22', '#d8d66a', { accent: '#8fd05a', belly: '#dcd65e', eye: '#c9b23a' }),
+      C('corn', 'Corn orange-red', '#e0772a', '#b2341f', '#e8e0d0', { accent: '#1a1310', belly: '#e8e0d0', eye: '#b8562a' }),   // corn snakes: a round pupil in an orange-red iris
       C('ball', 'Ball python brown', '#3a2a1c', '#b8935a', '#e3d8bf', { accent: '#1c140d', belly: '#e3d8bf', eye: '#4b3527', pupil: 'slit' })],   // pythons: a vertical pupil
     patterns: [['snake', 'Spotted'], ['none', 'Plain']],
     model: () => 'snake', sound: null
   },
   hamster: {
-    word: 'hamster', label: 'Hamster', sleeps: true, eyelids: true, pupil: 'none', eye: '#0d0b0b', nose: '#c98f8a',
-    colors: [C('golden', 'Golden', '#c0823e', '#3b2a1c', '#efe4cf'), C('cream', 'Cream', '#e2c28f', '#c9a46e', '#f1e9da'), C('black', 'Black', '#1f1c1b', '#121010', '#e9e3d8')],
+    word: 'hamster', label: 'Hamster', sleeps: true, eyelids: true, pupil: 'none', eye: '#0d0b0b', nose: '#d98f86',
+    colors: [C('golden', 'Golden', '#b5742f', '#3b2a1c', '#f1e6d2', { accent: '#8a5424' }), C('cream', 'Cream', '#e2c28f', '#c9a46e', '#f3ecdf', { accent: '#cfa468' }), C('black', 'Black', '#1f1c1b', '#121010', '#e9e3d8', { accent: '#161413' })],
     patterns: [['none', 'None'], ['banded', 'Banded'], ['domspot', 'Dominant spot'], ['roan', 'Roan']],
     model: () => 'hamster', sound: 'squeak'
   }
@@ -80,7 +80,7 @@ export function looks(pet) {
   let code = PAT[p] ?? 0;
   if (pet.species === 'snake') code = p === 'snake' ? PAT.snake : PAT.none;
   if (pet.species === 'chameleon') code = PAT.cham;
-  return { code, base: c.base, dark: c.dark, light: c.light, accent: c.accent || c.dark, belly: c.belly || null, variant: S.colors.indexOf(c),
+  return { code, base: c.base, dark: c.dark, light: c.light, accent: c.accent || c.dark, pale: c.pale || c.light, belly: c.belly || null, variant: S.colors.indexOf(c),
     eye: c.eye || S.eye, pupil: c.pupil || S.pupil, nose: S.nose, casque: c.casque ?? 0, white: pet.species === 'cat' && pet.color === 'white' };
 }
 

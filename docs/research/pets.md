@@ -9,6 +9,35 @@ are marked *(secondary)*.
 Colours are given as the sRGB hex values the site uses, picked to match the descriptions under the room's warm light. They
 are starting points for a believable coat, not measurements.
 
+
+## Target proportions
+
+The numbers the models are built to (`tools/room-build/pets/pets_species.py`). "Skull" is the radius of the skull, `hs` in the
+script. Pictures looked at are on Wikimedia Commons; for the ones marked *(no picture)* the site could not be reached at the
+time, and the proportions come from the breed and species notes below.
+
+| | Head : body | Muzzle | Ears | Legs and tail |
+|---|---|---|---|---|
+| Dog, adult | skull 1/10 of the length from nose to tail | as long as the skull (1.0), boxy, flat on top, a clear stop | hang, folded at the top, wide above and pointed below, to the jaw line | front paws crossed under the chin, a hind foot by the muzzle, tail thick at the root and tapering |
+| Dog, puppy | bigger: skull 1/8 of a shorter body, body 1.27 x as thick | .5 to .6 of the skull | the same, larger for its face | paws 1.25 x as big for the legs |
+| Cat, adult *(no picture)* | skull about 1/8 | short: .55 of the skull, two whisker pads, a chin | upright triangles, 1/3 of the head high, set wide, turned out | paws under the chin, tail as thick as a front leg, round the front to the nose |
+| Cat, kitten *(no picture)* | head 1 : 2.5 of the body | .8 of the adult's | 1.2 x the adult's for its face | as the adult |
+| Hamster | head a third of the body, no neck | blunt | round, thin, 2/3 of the head wide | pear-shaped, widest at the rump; pink feet; a stub of a tail |
+| Chameleon (veiled) | body a leaf: about 1/3 as wide as it is high | | the casque about as tall as the head | feet like mittens round the branch; tail a flat spiral of two turns |
+| Snake | head 1.3 x the neck's width | a rounded spear | | three layers of coil, the head on top; the last 15% thins to a point |
+
+Pictures: dog, [curled up on a blanket](https://commons.wikimedia.org/wiki/File:Dog_sleeping_curled_up_on_his_blanket_during_the_day_at_his_master%27s_workplace_in_a_shop.jpg)
+(hind foot at the nose, tail round the front) and [asleep in Syria](https://commons.wikimedia.org/wiki/File:Sleeping_dog_in_Syria.jpg); puppy,
+[a grey Labrador](https://commons.wikimedia.org/wiki/File:Sleeping_grey_labrador_puppy.jpg) (head between the paws); chameleon,
+[a Yemen chameleon](https://commons.wikimedia.org/wiki/File:Yemen_Chameleon.jpg); hamster,
+[a golden hamster from the front](https://commons.wikimedia.org/wiki/File:Golden_hamster_front_1.jpg); snake, [a corn snake](https://commons.wikimedia.org/wiki/File:CornSnake.jpg).
+Nothing from them is used on the site.
+
+**Colours changed in this round** (the first ones came out washed out): blonde dog `#c9923f` with a paler belly `#e0b878` and a
+darker back `#a8742e`; grey cat `#6f757c`, belly `#9aa0a6`, stripes `#3f444a`; golden hamster `#b5742f`, ticking `#8a5424`, belly
+`#f1e6d2`; veiled chameleon `#4f9a2e` with `#e0b02c` bands; corn snake `#e0772a`. The green snake is now an even bright green
+(`#4fb52c`) with a yellow belly, not the anaconda described below.
+
 ---
 
 ## Cat (Osiris, and the cat options)

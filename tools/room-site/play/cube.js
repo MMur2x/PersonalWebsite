@@ -429,4 +429,4 @@ function finishClose() {   // back on the desk: the cube keeps its state there f
 function h2() { place(); return false; }   // on the desk it still follows the room's light
 
 if (typeof window !== 'undefined') window.__mrPlay = window.__mrPlay || {};
-if (typeof window !== 'undefined') window.__mrPlay.cube = { open, debug: () => S && { state: S.q.state, solved: isSolved(S.q.state), moves: S.moves, running: S.running, scrambled: S.scrambled, busy: S.q.busy() || !!S.anim || !!S.lift, pose: S.pose, active, speed: speedOf(), single: TURN.single } };
+if (typeof window !== 'undefined') window.__mrPlay.cube = { open, close, debug: () => S && { state: S.q.state, solved: isSolved(S.q.state), moves: S.moves, running: S.running, scrambled: S.scrambled, busy: S.q.busy() || !!S.anim || !!S.lift, pose: S.pose, active, speed: speedOf(), single: TURN.single } };

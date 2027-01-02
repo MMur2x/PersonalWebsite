@@ -37,7 +37,8 @@
   function aimFromCamera() { var dx = tgt[0] - cur[0], dy = tgt[1] - cur[1], dz = tgt[2] - cur[2]; yaw = Math.atan2(dx, -dz); pitch = clamp(Math.atan2(dy, Math.hypot(dx, dz)), -.9, .9); fpos[0] = cur[0]; fpos[1] = cur[1]; fpos[2] = cur[2]; }
   function setFree(v, quiet) {
     if (v === free || !cur) return; free = v; vel[0] = vel[1] = 0;
-    if (v) { focus = null; aimFromCamera(); }
+    root.classList.toggle('is-touring', !v);   // the labels, chips and pet tag hide at once (site.css)
+    if (v) { focus = null; aimFromCamera(); } else { setHover(null); closePlay(); shutDoors(); }   // what you were playing with closes with walk mode
     if (!quiet) document.dispatchEvent(new CustomEvent('room:explore', { detail: { on: v } })); kick();
   }
   /* resolution. While the view moves, a weak GPU draws at most 1 canvas pixel per CSS pixel (and fewer if it falls behind: the tiers).
@@ -80,7 +81,7 @@
      the room can be pointed at, clicked or reached with Tab there: no dots, chips, pet tag, cards or "Try me" (canUse is false,
      the dots and labels hide). Scrolling or walking in ends it; scrolling back to the very top brings it back. One place decides
      it (setLanding), and html.is-landing and Room.landing() give everyone the same answer; 'room:landing' says when it changes. */
-  var landing = false;
+  var landing = false; root.classList.toggle('is-touring', !free);
   function setLanding() {
     var v = !free && !focus && !playing && scrollTop < 1 && pShown < .01;
     if (v === landing) return;
@@ -231,7 +232,7 @@
       for (var j = 0; j < spots.length; j++) { var B = spots[j]; if (j !== i && B.want && B.od < A.od && Math.hypot(A.qv[0] - B.qv[0], A.qv[1] - B.qv[1]) < 34) { A.want = false; break; } }
     }
     for (i = 0; i < spots.length; i++) { s = spots[i]; if (s.shown !== s.want) { s.shown = s.want; s.el.classList.toggle('is-on', !!s.want); s.el.tabIndex = s.want ? 0 : -1; } }
-    placeChips(); placeTry(); placeDN(); placeCards(); if (petPlace) petPlace();
+    placeChips(); placeTry(); placeDN(); placeCards(); if (petPlace) petPlace(); if (shoePlace) shoePlace();
     // frame timing: struggling? draw fewer pixels. Room.bench() reads the same numbers.
     frames.push(dt * 1000); if (frames.length > (bench ? 4000 : 240)) frames.shift();
     // only while the camera moves: a changing sky alone (dawn, dusk) never lowers the resolution

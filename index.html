@@ -53,7 +53,7 @@
 <link rel="preload" href="assets/images/room-still.webp" as="image" type="image/webp" media="(min-aspect-ratio: 801/1000)" fetchpriority="high">
 <link rel="preload" href="assets/images/room-still-portrait.webp" as="image" type="image/webp" media="(max-aspect-ratio: 4/5)" fetchpriority="high">
 <link rel="preload" href="assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/css/site.css?v=227">
+<link rel="stylesheet" href="assets/css/site.css?v=229">
 </head>
 <body>
 <!-- The room. It is fixed behind the whole page and never leaves the screen. -->
@@ -135,10 +135,12 @@
       <p class="lede hi">I’m Mayne Murray, a Computer Science student at UMass Lowell, joining Fidelity Investments full-time as a Software Engineer in the LEAP program. Everything in this room is something I built, earned or care about.</p>
       <div class="hero__note hi">
         <p class="walknote" role="note">
-          <svg class="walknote__arrow walknote__arrow--down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v15M6 13l6 6 6-6"/></svg>
-          <svg class="walknote__arrow walknote__arrow--up" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20V5M6 11l6-6 6 6"/></svg>
+          <span class="walknote__arrow walknote__arrow--down" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v15M6 13l6 6 6-6"/></svg></span>
+          <span class="walknote__arrow walknote__arrow--up" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V5M6 11l6-6 6 6"/></svg></span>
           <span class="walknote__text"><b><span class="for-pointer">Scroll down</span><span class="for-touch">Swipe up</span> to walk in</b><span class="walknote__sub"><span class="for-pointer">Click</span><span class="for-touch">Tap</span> anything that glows.</span></span>
         </p>
+        <button class="walknote walknote--invite" type="button" id="walkInvite"><span class="walknote__text"><b>Or walk around the room</b><span class="walknote__sub"><span class="for-pointer">Press here, then use WASD or the arrow keys.</span><span class="for-touch">Tap here, then use the joystick.</span></span></span></button>
+        <span class="invitepath" id="invitePath" aria-hidden="true"><svg fill="none" stroke-linecap="round" stroke-linejoin="round"><path class="invitepath__line" pathLength="1"/><path class="invitepath__head" pathLength="1"/></svg></span>
       </div>
       <p class="hero__hold">You seem to be on a slow or data-saving connection, so this is a picture of the room. The 3D room is a large download.</p>
       <button class="key key--ink roomload" type="button" data-room-load>Load the 3D room</button>
@@ -227,8 +229,10 @@
 
 <!-- Fixed controls -->
 <div class="dock" id="dock">
+  <p class="dock__hint" id="playHint" role="status" hidden></p>
   <button class="found" type="button" id="foundBtn"><span class="sr-only">Things in the room: </span><span class="found__ring" aria-hidden="true"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15"/><circle id="foundArc" cx="18" cy="18" r="15" pathLength="100"/></svg></span><span><b id="foundN">0</b> of <span id="foundT">19</span> found</span></button>
-  <button class="key key--sm key--walk dock__walk" type="button" data-explore aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="5" r="2"/><path d="M12 8v6l-3 6M12 14l3 6M8 11l4-2 4 2"/></svg><span>Walk around</span><span class="sheen" aria-hidden="true"></span></button>
+  <button class="walktag" type="button" id="walkTag">Walk around the room!</button>
+  <button class="key key--sm key--walk dock__walk" type="button" data-explore aria-pressed="false"><span class="walkring" aria-hidden="true"></span><span class="walkface"><span class="walkman" aria-hidden="true"><span class="walkman__body"><span class="walkman__armB"><svg viewBox="0 0 24 24"><path d="M12 9l-.6 3.2 1.9 2.1"/></svg></span><span class="walkman__legB"><svg viewBox="0 0 24 24"><path d="M11.7 14l.9 3.8-.9 3.9"/></svg></span><span class="walkman__trunk"><svg viewBox="0 0 24 24"><path d="M12.2 8.2L11.7 14"/><circle cx="12.9" cy="4.2" r="2.2" fill="currentColor" stroke="none"/></svg></span><span class="walkman__legA"><svg viewBox="0 0 24 24"><path d="M11.7 14l.9 3.8-.9 3.9"/></svg></span><span class="walkman__armA"><svg viewBox="0 0 24 24"><path d="M12 9l-.6 3.2 1.9 2.1"/></svg></span></span></span><span class="walklabel">Walk around</span><svg class="walkgo" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 6h7.5M6.5 2.8L9.8 6 6.5 9.2"/></svg><span class="sheen" aria-hidden="true"></span></span></button>
   <button class="dock__sound" type="button" id="soundBtn" aria-pressed="false" aria-label="Sound" title="Sound is off"><svg class="off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></svg><svg class="on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18.3 6.4a8 8 0 0 1 0 11.2"/></svg></button>
   <div class="nowpill" id="nowPill" role="group" aria-label="Record player" hidden>
     <button class="nowpill__name" type="button" id="nowOpen"><span class="nowpill__eq" aria-hidden="true"><i></i><i></i><i></i></span><span class="nowpill__txt"><small>Now playing</small><b id="nowTitle"></b></span></button>
@@ -673,8 +677,8 @@
 <p class="sr-only" id="rewardLive" aria-live="polite"></p>
 
 
-<script src="assets/js/room.js?v=243" defer></script>
+<script src="assets/js/room.js?v=245" defer></script>
 <script src="assets/js/found.js?v=1" defer></script>
-<script src="assets/js/site.js?v=217" defer></script>
+<script src="assets/js/site.js?v=219" defer></script>
 </body>
 </html>

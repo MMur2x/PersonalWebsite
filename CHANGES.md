@@ -5,6 +5,8 @@ One file per round in `docs/changes/` (`YYYY-MM-DD-name.md`, newest first). Each
 
 | Date | Round | What |
 |---|---|---|
+| 2027-01-02 | [walk-invite](docs/changes/2027-01-02-walk-invite.md) | the landing page invites you to walk: a living button, a second note, a pair of sneakers; the `/depth-anything` check |
+| 2027-01-02 | [walk-only-pets](docs/changes/2027-01-02-walk-only-pets.md) | toys and the pet only in walk mode, smaller labels, pets that look like the animals |
 | 2026-12-19 | [daynight-small](docs/changes/2026-12-19-daynight-small.md) | the day/night switch kept small and quiet until the window is open |
 | 2026-12-19 | [lighting](docs/changes/2026-12-19-lighting.md) | sunlight through the window; the pet and the cube lit by the room's light |
 | 2026-12-19 | [daynight](docs/changes/2026-12-19-daynight.md) | a day/night switch on the window |
